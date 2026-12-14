@@ -22,6 +22,7 @@ class InputPickerActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (android.os.Build.VERSION.SDK_INT < 21) { finish(); return }  // TV inputs need Android 5.0+
         val tim = getSystemService(Context.TV_INPUT_SERVICE) as TvInputManager
         val inputs = runCatching { tim.tvInputList }.getOrDefault(emptyList()).mapNotNull { info ->
             val l = runCatching { info.loadLabel(this)?.toString() }.getOrNull()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null

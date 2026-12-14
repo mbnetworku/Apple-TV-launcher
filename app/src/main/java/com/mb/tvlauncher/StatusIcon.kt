@@ -31,6 +31,9 @@ class StatusIcon(context: Context, private val kind: Int) : View(context) {
     }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
 
+    // Lets a parent tile turn the icon dark when the tile itself turns white.
+    fun setInk(c: Int) { paint.color = c; fill.color = c; invalidate() }
+
     override fun onDraw(c: Canvas) {
         val w = width.toFloat()
         val h = height.toFloat()

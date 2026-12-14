@@ -1,6 +1,6 @@
 # Apple TV Home: notes for Claude and other contributors
 
-Android TV launcher in Kotlin (no AndroidX, minSdk 21, targetSdk 22). Package `com.mb.appletvlauncher`, code in `com.mb.tvlauncher`. This repo also holds `VolumeBar/`, a tiny separate app that puts a volume control in the notification area.
+Android TV launcher in Kotlin (no AndroidX, minSdk 17, targetSdk 22; 1.2.6 runs on Android 4.2, newer-API calls are guarded by SDK_INT checks). Package `com.mb.appletvlauncher`, code in `com.mb.tvlauncher`. This repo also holds `VolumeBar/`, a tiny separate app that puts a volume control in the notification area.
 
 Target device the project was built and tested on: an Android 5.1.1 TV box (Amlogic, model KII PRO, 1.8 GB RAM, 32-bit ARM, rooted, controlled with a USB mouse, no remote). Everything below assumes a box like that.
 
