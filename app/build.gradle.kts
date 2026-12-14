@@ -7,10 +7,10 @@ android {
     compileSdk = 34
     defaultConfig {
         applicationId = "com.mb.appletvlauncher"
-        minSdk = 21
+        minSdk = 17
         targetSdk = 22
-        versionCode = 26
-        versionName = "1.2.5"
+        versionCode = 61
+        versionName = "1.2.40"
     }
     // Release = not debuggable, so ART fully compiles it (much smoother on slow TV CPUs).
     // Signed with the same debug key as before, so it installs over the current build and keeps its settings.

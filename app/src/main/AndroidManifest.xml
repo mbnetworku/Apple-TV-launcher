@@ -26,7 +26,7 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:stateNotNeeded="true"
-            android:screenOrientation="landscape"
+            android:screenOrientation="fullSensor"
             android:resumeWhilePausing="true"
             android:excludeFromRecents="true">
             <intent-filter>
@@ -68,6 +68,6 @@
         <activity
             android:name=".SettingsActivity"
             android:exported="false"
-            android:screenOrientation="landscape" />
+            android:screenOrientation="fullSensor" />
     </application>
 </manifest>
