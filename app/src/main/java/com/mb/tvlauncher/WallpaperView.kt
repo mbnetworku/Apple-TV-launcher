@@ -20,7 +20,7 @@ class WallpaperView(context: Context) : FrameLayout(context) {
         // Settings > Wallpaper writes these to the "home" preferences.
         const val PREF_FIXED = "wp_fixed"       // file name of the one wallpaper to keep, or absent = rotate all
         const val PREF_INTERVAL = "wp_interval" // ms between wallpapers when rotating
-        const val PREF_ZOOM = "wp_zoom"         // slow zoom while a wallpaper is shown
+        const val PREF_ZOOM = "wp_zoom_v2"         // slow zoom while a wallpaper is shown
         const val DEFAULT_INTERVAL = 40_000L
         const val FIXED_OFF = "off"             // PREF_FIXED value: no wallpaper, plain dark background
 
@@ -41,7 +41,7 @@ class WallpaperView(context: Context) : FrameLayout(context) {
     private var front = 0
     private var running = false
     private var interval = DEFAULT_INTERVAL
-    private var zoom = true
+    private var zoom = false
     private var fixed: String? = null
     private var off = false
     private var shownFixed: String? = null
@@ -50,10 +50,10 @@ class WallpaperView(context: Context) : FrameLayout(context) {
 
     private fun readPrefs() {
         interval = prefs.getLong(PREF_INTERVAL, DEFAULT_INTERVAL).coerceAtLeast(5_000L)
-        zoom = prefs.getBoolean(PREF_ZOOM, true)
+        zoom = prefs.getBoolean(PREF_ZOOM, false)
         val f = prefs.getString(PREF_FIXED, null)
         off = f == FIXED_OFF
-        fixed = f?.takeIf { it in names }
+        fixed = f?.takeIf { it in names } ?: names.singleOrNull()
     }
 
     // Wallpaper off: drop the pictures (frees their memory) and show only the plain background.
@@ -82,7 +82,11 @@ class WallpaperView(context: Context) : FrameLayout(context) {
     fun reload() {
         halt()
         shownFixed = null
-        if (isAttachedToWindow && windowVisibility == VISIBLE) begin()
+        if (android.os.Build.VERSION.SDK_INT >= 19) {
+            if (isAttachedToWindow && windowVisibility == VISIBLE) begin()
+        } else if (windowVisibility == VISIBLE) {
+            begin()
+        }
     }
 
     init {

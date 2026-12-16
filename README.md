@@ -364,9 +364,9 @@ tools/Setup-New-Box.ps1 one-command box setup
 
 ---
 
-<div align="center">
+Needs JDK 17 and the Android SDK (platform 34, build-tools 34.0.0). Create `local.properties` with your `sdk.dir`, then run `gradle assembleModernRelease` for Android 12+ or `gradle assembleLegacyRelease` for older Wi-Fi firmware.
 
-🖼️ The sample wallpapers belong to their photographers and artists. Replace them with your own (`app/src/main/assets/wallpapers`, about 1920x1080).
+The `legacy` APK targets SDK 22 for Android 8 TV firmware where newer targets can return an empty Wi-Fi scan list. The `modern` APK targets SDK 26, which removes Android 12's old-target warning while keeping minSdk 17.
 
 Released under the [MIT License](LICENSE).
 

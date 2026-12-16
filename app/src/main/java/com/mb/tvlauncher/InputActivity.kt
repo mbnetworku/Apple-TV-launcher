@@ -11,8 +11,12 @@ import android.view.KeyEvent
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
+import android.annotation.TargetApi
+import android.annotation.SuppressLint
 
 // Plays one TV input (HDMI 1-3, AV, VGA, antenna) full screen. Back returns to the home screen.
+@TargetApi(21) // The activity exits on older Android versions before creating or using platform TV APIs.
+@SuppressLint("SetTextI18n")
 class InputActivity : Activity() {
 
     private lateinit var tv: TvView
@@ -23,6 +27,7 @@ class InputActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (android.os.Build.VERSION.SDK_INT < 21) { finish(); return }  // TV inputs need Android 5.0+
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
             View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
             View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION

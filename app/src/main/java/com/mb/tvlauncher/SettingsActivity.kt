@@ -1,6 +1,8 @@
 package com.mb.tvlauncher
 
 import android.Manifest
+import android.annotation.SuppressLint
+import android.annotation.TargetApi
 import android.app.Activity
 import android.app.ActivityManager
 import android.app.AlertDialog
@@ -33,6 +35,7 @@ import android.widget.TextView
 import android.widget.Toast
 import java.util.Locale
 
+@SuppressLint("MissingPermission", "SetTextI18n") // Bluetooth operations have a guarded permission flow; UI strings are currently English-only.
 class SettingsActivity : Activity() {
 
     private lateinit var iconBox: FrameLayout
@@ -72,43 +75,76 @@ class SettingsActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
-            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
-            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+        SystemBar.apply(this)
 
         val root = FrameLayout(this)
         wallpaper = WallpaperView(this)
         root.addView(wallpaper, FrameLayout.LayoutParams(-1, -1))
-        root.addView(View(this).apply { setBackgroundColor(0xC0000000.toInt()) }, FrameLayout.LayoutParams(-1, -1))
+        root.addView(View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xF2DCE8F8.toInt(), 0xF2EEF4FC.toInt())) }, FrameLayout.LayoutParams(-1, -1))
 
+        // Portrait: the title block sits on top and the list fills the rest. Landscape: title block left, list right.
+        val portrait = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
         val content = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(dp(64), dp(48), dp(64), dp(32))
+            orientation = if (portrait) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+            if (portrait) setPadding(dp(24), dp(24), dp(24), dp(16)) else setPadding(dp(64), dp(48), dp(64), dp(32))
         }
         val left = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
         iconBox = FrameLayout(this)
-        leftTitle = TextView(this).apply { setTextColor(Color.WHITE); textSize = 34f; gravity = Gravity.CENTER; setPadding(0, dp(24), 0, 0) }
-        leftSub = TextView(this).apply { setTextColor(0xCCFFFFFF.toInt()); textSize = 18f; gravity = Gravity.CENTER; setPadding(dp(16), dp(8), dp(16), 0) }
-        left.addView(iconBox, LinearLayout.LayoutParams(dp(180), dp(180)).apply { topMargin = dp(70) })
+        leftTitle = TextView(this).apply { setTextColor(0xFF1D2430.toInt()); textSize = 30f; gravity = Gravity.CENTER; setPadding(0, dp(24), 0, 0) }
+        leftSub = TextView(this).apply { setTextColor(0xFF6B7585.toInt()); textSize = 18f; gravity = Gravity.CENTER; setPadding(dp(16), dp(8), dp(16), 0) }
+        val iconSize = if (portrait) dp(90) else dp(180)
+        left.addView(iconBox, LinearLayout.LayoutParams(iconSize, iconSize).apply { topMargin = if (portrait) dp(0) else dp(70) })
         left.addView(leftTitle, LinearLayout.LayoutParams(-1, -2))
         left.addView(leftSub, LinearLayout.LayoutParams(-1, -2))
-        content.addView(left, LinearLayout.LayoutParams(0, -1, 4f))
+        content.addView(left, if (portrait) LinearLayout.LayoutParams(-1, -2) else LinearLayout.LayoutParams(0, -1, 4f))
 
-        list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; clipChildren = false; clipToPadding = false; setPadding(dp(8), dp(8), dp(8), dp(80)) }
+        list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; clipChildren = false; clipToPadding = false; setPadding(dp(8), dp(40), dp(8), dp(80)) }
         listScroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false; clipChildren = false; clipToPadding = false }
         listScroll.addView(list)
-        content.addView(listScroll, LinearLayout.LayoutParams(0, -1, 6f))
+        content.addView(listScroll, if (portrait) LinearLayout.LayoutParams(-1, 0, 1f) else LinearLayout.LayoutParams(0, -1, 6f))
         root.addView(content, FrameLayout.LayoutParams(-1, -1))
+        // tvOS puts a small grey Settings title in the middle at the top.
+        root.addView(TextView(this).apply { text = "Settings"; setTextColor(0xFF7C8699.toInt()); textSize = 22f; gravity = Gravity.CENTER }, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL or Gravity.TOP).apply { topMargin = dp(22) })
         setContentView(root)
 
-        if (android.os.Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION), 1)
+        val runtimePermissions = buildList {
+            if (android.os.Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                add(Manifest.permission.ACCESS_COARSE_LOCATION)
+                add(Manifest.permission.ACCESS_FINE_LOCATION)
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 31 && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+                add(Manifest.permission.BLUETOOTH_CONNECT)
+                add(Manifest.permission.BLUETOOTH_SCAN)
+            }
         }
+        if (runtimePermissions.isNotEmpty()) requestAppPermissions(runtimePermissions.toTypedArray(), 1)
         when (intent.getStringExtra("page")) {
             "wifi" -> { direct = true; showWifi(0) }
             "bt" -> { direct = true; showBluetooth(0) }
+            "network" -> { direct = true; showNetwork(0) }
             else -> showMain(0)
         }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) SystemBar.apply(this)  // keep the bottom system bar hidden (or shown) as chosen
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 1 || requestCode == 2) {
+            when (page) {
+                "bt" -> showBluetooth(0)
+                "wifi" -> showWifi(0)
+                "main" -> showMain(lastMainIndex)
+            }
+        }
+    }
+
+    @TargetApi(23)
+    private fun requestAppPermissions(permissions: Array<String>, requestCode: Int) {
+        requestPermissions(permissions, requestCode)
     }
 
     override fun onResume() {
@@ -131,6 +167,7 @@ class SettingsActivity : Activity() {
     }
 
     override fun onPause() {
+        SystemBar.stop()
         handler.removeCallbacks(storageLive)
         runCatching { unregisterReceiver(receiver) }
         runCatching { bt?.cancelDiscovery() }
@@ -139,26 +176,53 @@ class SettingsActivity : Activity() {
 
     @Deprecated("Back goes up one level")
     override fun onBackPressed() {
-        if (page != "main" && !direct) showMain(lastMainIndex) else finish()
+        if (direct) { finish(); return }
+        when (page) {
+            "main" -> finish()
+            "wallpaper", "favs" -> showHomeScreen(0)
+            "storage", "boost" -> showGeneral(0)
+            "network" -> showWifi(0)
+            else -> showMain(lastMainIndex)
+        }
     }
 
     private fun setLeft(title: String, sub: String, kind: Int = -1, color: Int = 0xFF3A6FF7.toInt()) {
         leftTitle.text = title
         leftSub.text = sub
         iconBox.removeAllViews()
-        iconBox.background = GradientDrawable().apply { cornerRadius = dp(40).toFloat(); setColor(color) }
+        iconBox.background = GradientDrawable().apply { cornerRadius = dp(44).toFloat(); setColor(0xFF8B9BB5.toInt()) }
         if (kind >= 0) {
-            iconBox.addView(StatusIcon(this, kind), FrameLayout.LayoutParams(dp(100), dp(100), Gravity.CENTER))
+            iconBox.addView(StatusIcon(this, kind), FrameLayout.LayoutParams(minOf(dp(100), iconBox.layoutParams?.width ?: dp(100)), minOf(dp(100), iconBox.layoutParams?.width ?: dp(100)), Gravity.CENTER))
         } else {
-            iconBox.addView(TextView(this).apply { text = title.take(1); setTextColor(Color.WHITE); textSize = 64f; gravity = Gravity.CENTER }, FrameLayout.LayoutParams(-1, -1))
+            // No icon was given: pick a drawn icon that matches the page (never just a letter).
+            val t = title.lowercase()
+            val g = when {
+                t.contains("home screen") -> GlyphView.HOME
+                t.contains("icon size") -> GlyphView.GRID
+                t.contains("favorite") -> GlyphView.STAR
+                t.contains("picture") || t.contains("wallpaper") || t.contains("change every") || t.contains("motion") -> GlyphView.IMAGE
+                t.contains("date") || t.contains("time") || t.contains("clock") -> GlyphView.CLOCK
+                t.contains("storage") -> GlyphView.STORAGE
+                t.contains("speed") || t.contains("animation") -> GlyphView.BOLT
+                else -> -1
+            }
+            val k2 = when {
+                t.contains("sound") || t.contains("audio") -> StatusIcon.VOLUME
+                t.contains("start-up") -> StatusIcon.INPUT
+                else -> StatusIcon.GEAR
+            }
+            val sz = dp(110)
+            if (g >= 0) iconBox.addView(GlyphView(this, g), FrameLayout.LayoutParams(sz, sz, Gravity.CENTER))
+            else iconBox.addView(StatusIcon(this, k2), FrameLayout.LayoutParams(dp(100), dp(100), Gravity.CENTER))
         }
     }
 
     private fun row(title: String, sub: String? = null, onFocus: (() -> Unit)? = null, onClick: () -> Unit): View {
         val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(8), dp(18), dp(8))
-            background = GradientDrawable().apply { cornerRadius = dp(12).toFloat(); setColor(0x33FFFFFF) }
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(20), dp(11), dp(18), dp(11))
+            background = GradientDrawable().apply { cornerRadius = dp(16).toFloat(); setColor(0x99FFFFFF.toInt()) }
             isFocusable = true
             isClickable = true
             isFocusableInTouchMode = true
@@ -167,18 +231,21 @@ class SettingsActivity : Activity() {
                 false
             }
         }
-        val t = TextView(this).apply { text = title; setTextColor(Color.WHITE); textSize = 17f; maxLines = 1 }
-        box.addView(t)
+        val t = TextView(this).apply { text = title; setTextColor(0xFF1D2430.toInt()); textSize = 17f; maxLines = 1 }
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(t)
         var s: TextView? = null
         if (!sub.isNullOrBlank()) {
-            s = TextView(this).apply { text = sub; setTextColor(0xB3FFFFFF.toInt()); textSize = 12f; maxLines = 1 }
-            box.addView(s)
+            s = TextView(this).apply { text = sub; setTextColor(0xFF6B7585.toInt()); textSize = 12f; maxLines = 1 }
+            col.addView(s)
         }
+        box.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
+        box.addView(TextView(this).apply { text = "\u203A"; setTextColor(0xFF8A93A6.toInt()); textSize = 24f })
         box.setOnFocusChangeListener { v, has ->
-            (v.background as GradientDrawable).setColor(if (has) 0xF2FFFFFF.toInt() else 0x33FFFFFF)
-            t.setTextColor(if (has) 0xFF111111.toInt() else Color.WHITE)
-            s?.setTextColor(if (has) 0xFF555555.toInt() else 0xB3FFFFFF.toInt())
-            v.animate().scaleX(if (has) 1.03f else 1f).scaleY(if (has) 1.03f else 1f).setDuration(140).start()
+            (v.background as GradientDrawable).setColor(if (has) 0xFFFFFFFF.toInt() else 0x99FFFFFF.toInt())
+            t.setTextColor(if (has) 0xFF111111.toInt() else 0xFF1D2430.toInt())
+            s?.setTextColor(if (has) 0xFF555555.toInt() else 0xFF6B7585.toInt())
+            v.animate().scaleX(if (has) 1.02f else 1f).scaleY(if (has) 1.02f else 1f).setDuration(140).start()
             if (has) { Tick.play(this, 0); onFocus?.invoke() }
         }
         box.setOnClickListener { Tick.play(this, 1); onClick() }
@@ -204,7 +271,10 @@ class SettingsActivity : Activity() {
     private fun currentSsid(): String {
         if (!wm.isWifiEnabled) return "Wi-Fi is off"
         val s = realSsid()
-        return if (s.isBlank()) "Not connected" else "Connected to $s"
+        if (s.isNotBlank()) return "Connected to $s"
+        // Android hides the network name while Location is off, but the TV can still be online.
+        val onWifi = runCatching { (getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager).activeNetworkInfo?.let { it.isConnected && it.type == android.net.ConnectivityManager.TYPE_WIFI } == true }.getOrDefault(false)
+        return if (onWifi) "Connected" else "Not connected"
     }
 
     // Some firmware answers "0x" or "<unknown ssid>" when Wi-Fi is on but not connected.
@@ -215,71 +285,98 @@ class SettingsActivity : Activity() {
         return s
     }
 
+    // Main list, grouped the way tvOS groups Settings: seven rows instead of twenty-three.
     private fun showMain(focusIndex: Int) {
         startPage("main")
-        val btState = if (bt == null) "Not available" else if (bt.isEnabled) "On" else "Off"
-        row("Wi-Fi", currentSsid(), { setLeft("Wi-Fi", currentSsid(), StatusIcon.WIFI) }) { lastMainIndex = 0; showWifi(0) }
-        row("Bluetooth", btState, { setLeft("Bluetooth", btState, StatusIcon.BLUETOOTH) }) { lastMainIndex = 1; showBluetooth(0) }
-        row("Speed boost", "Free memory and faster animations", { setLeft("Speed boost", "Make the TV feel faster", -1, 0xFFE8590C.toInt()) }) { lastMainIndex = 2; showBoost(0) }
-        val storage = storageSummary()
-        row("Storage", storage, { setLeft("Storage", storage, -1, STORAGE_COLOR) }) { lastMainIndex = 3; showStorage(0) }
         val home = getSharedPreferences("home", Context.MODE_PRIVATE)
-        val sizes = listOf("Small" to 8, "Medium" to 6, "Large" to 5, "Extra large" to 4)
+        val canReadBt = android.os.Build.VERSION.SDK_INT < 31 || checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+        val btState = if (bt == null) "Not available" else if (!canReadBt) "Permission needed" else if (bt.isEnabled) "On" else "Off"
+        lastFree = dataSpace().free
+        val net = networks()
+        val netSummary = if (net.isEmpty()) "Not connected" else net.joinToString("  \u00B7  ") { "${it.kind} ${it.ip ?: ""}".trim() }
+        row("Network", netSummary, { setLeft("Network", netSummary, StatusIcon.WIFI) }) { lastMainIndex = 0; showWifi(0) }
+        row("Bluetooth", btState, { setLeft("Bluetooth", btState, StatusIcon.BLUETOOTH) }) { lastMainIndex = 1; showBluetooth(0) }
+        row("Home screen", "Icon size, favorite apps, start-up input and wallpaper", { setLeft("Home screen", "Icons and wallpaper") }) { lastMainIndex = 2; showHomeScreen(0) }
+        val h24 = home.getBoolean("clock24", false)
+        row("Date and time", if (h24) "24-hour clock" else "12-hour clock", { setLeft("Date and time", if (h24) "24-hour clock" else "12-hour clock") }) { lastMainIndex = 3; showDateTime(0) }
+        val tickOn = Tick.enabled(this)
+        row("Sound", "Sound effects: " + if (tickOn) "On" else "Off", { setLeft("Sound", "Sound effects: " + if (tickOn) "On" else "Off") }) { lastMainIndex = 4; showSound(0) }
+        val storage = storageSummary()
+        row("Storage and speed", storage, { setLeft("Storage and speed", storage) }) { lastMainIndex = 5; showGeneral(0) }
+        row("System", "Display, apps, language, accessibility and more", { setLeft("System", "Open the TV settings") }) { lastMainIndex = 6; showSystem(0) }
+        focusAt(focusIndex)
+    }
+
+    // Goes back to the page that is open after a picker dialog closes.
+    private fun reshow() { when (page) { "home" -> showHomeScreen(0); "datetime" -> showDateTime(0); else -> showMain(lastMainIndex) } }
+
+    private fun showHomeScreen(focusIndex: Int) {
+        startPage("home")
+        val home = getSharedPreferences("home", Context.MODE_PRIVATE)
+        val sizes = listOf("Tiny" to 10, "Small" to 8, "Medium" to 6, "Large" to 5, "Extra large" to 4)
         val cols = home.getInt("cols", 6)
         val sizeName = sizes.firstOrNull { it.second == cols }?.first ?: "Medium"
-        row("Icon size: $sizeName", "How big the app icons are on the home screen", { setLeft("Icon size", sizeName, -1, 0xFFD9480F.toInt()) }) {
+        row("Icon size: $sizeName", "How big the app icons are on the home screen", { setLeft("Icon size", sizeName) }) {
             AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
                 .setTitle("Icon size")
-                .setItems(sizes.map { "${it.first}  (${it.second} per row)" }.toTypedArray()) { _, w ->
-                    home.edit().putInt("cols", sizes[w].second).apply(); lastMainIndex = 4; showMain(4)
+                .setSingleChoiceItems(sizes.map { "${it.first}  (${it.second} per row)" }.toTypedArray(), sizes.indexOfFirst { it.second == cols }.coerceAtLeast(0)) { d, w ->
+                    home.edit().putInt("cols", sizes[w].second).apply(); d.dismiss(); showHomeScreen(0)
                 }.show()
         }
         val favList = (home.getString("favs", "") ?: "").split("|").filter { it.isNotEmpty() }
-        row("Favorite apps", if (favList.isEmpty()) "Pick the apps shown first on the home screen" else "${favList.size} chosen", { setLeft("Favorite apps", if (favList.isEmpty()) "None chosen" else "${favList.size} chosen", -1, 0xFFF59F00.toInt()) }) {
-            lastMainIndex = 5; pickFavorites(home)
-        }
+        row("Favorite apps", if (favList.isEmpty()) "Pick the apps shown first on the home screen" else "${favList.size} chosen", { setLeft("Favorite apps", if (favList.isEmpty()) "None chosen" else "${favList.size} chosen") }) { pickFavorites(home) }
         val startLabel = home.getString("startup_label", null)
-        row("Start-up input: " + (startLabel ?: "Off"), "Open this input automatically when the TV starts", { setLeft("Start-up input", startLabel ?: "Off", -1, 0xFF2F9E44.toInt()) }) {
-            lastMainIndex = 6; pickStartupInput(home)
-        }
-        val barHidden = home.getBoolean("hide_bar", false)
-        row("Status bar: " + if (barHidden) "Hidden" else "Shown", "Wi-Fi, Bluetooth and clock on the home screen", { setLeft("Status bar", if (barHidden) "Hidden" else "Shown", -1, 0xFF0B7285.toInt()) }) {
-            home.edit().putBoolean("hide_bar", !barHidden).apply(); lastMainIndex = 7; showMain(7)
-        }
+        row("Start-up input: " + (startLabel ?: "Off"), "Open this input automatically when the TV starts", { setLeft("Start-up input", startLabel ?: "Off") }) { pickStartupInput(home) }
+        val wpSummary = wallpaperSummary(home)
+        row("Wallpaper", wpSummary, { setLeft("Wallpaper", wpSummary) }) { showWallpaper(0) }
+        focusAt(focusIndex)
+    }
+
+    private fun showDateTime(focusIndex: Int) {
+        startPage("datetime")
+        val home = getSharedPreferences("home", Context.MODE_PRIVATE)
         val h24 = home.getBoolean("clock24", false)
-        row("Clock: " + if (h24) "24-hour" else "12-hour", "Press OK to switch", { setLeft("Clock", if (h24) "24-hour" else "12-hour", -1, 0xFF5F3DC4.toInt()) }) {
-            home.edit().putBoolean("clock24", !h24).apply(); lastMainIndex = 8; showMain(8)
-        }
-        lastFree = dataSpace().free
-        val net = networks()
-        val netSummary = if (net.isEmpty()) "Not connected" else net.joinToString("  ·  ") { "${it.kind} ${it.ip ?: ""}".trim() }
-        row("Network", netSummary, { setLeft("Network", netSummary, StatusIcon.LAN, 0xFF1C7ED6.toInt()) }) { lastMainIndex = 9; showNetwork(0) }
-        val tickOn = Tick.enabled(this)
-        row("Sound effects: " + if (tickOn) "On" else "Off", "A soft tick when you move with the arrows or press OK", { setLeft("Sound effects", if (tickOn) "On" else "Off", -1, 0xFFE64980.toInt()) }) {
-            home.edit().putBoolean("tick_sound", !tickOn).apply(); lastMainIndex = 10; showMain(10)
-            if (!tickOn) Tick.play(this, 1)
+        row("Clock: " + if (h24) "24-hour" else "12-hour", "Press OK to switch", { setLeft("Clock", if (h24) "24-hour" else "12-hour") }) {
+            home.edit().putBoolean("clock24", !h24).apply(); showDateTime(0)
         }
         val tzId = home.getString("clock_tz", null)
         val tzName = if (tzId == null) "System (" + java.util.TimeZone.getDefault().getDisplayName(false, java.util.TimeZone.SHORT) + ")" else zoneLabel(tzId)
-        row("Clock time zone: $tzName", "Show another time zone in the launcher if the device's clock is off", { setLeft("Clock time zone", tzName, -1, 0xFF0CA678.toInt()) }) {
-            lastMainIndex = 11; pickClockZone(home)
+        row("Time zone: $tzName", "Show another time zone in the launcher if the clock is off", { setLeft("Time zone", tzName) }) { pickClockZone(home) }
+        row("Set date and time", "Open the own date and time settings of the TV", { setLeft("Date and time", "TV settings") }) { openSystem(Settings.ACTION_DATE_SETTINGS) }
+        focusAt(focusIndex)
+    }
+
+    private fun showSound(focusIndex: Int) {
+        startPage("sound")
+        val home = getSharedPreferences("home", Context.MODE_PRIVATE)
+        val tickOn = Tick.enabled(this)
+        row("Sound effects: " + if (tickOn) "On" else "Off", "A soft tick when you move with the arrows or press OK", { setLeft("Sound effects", if (tickOn) "On" else "Off") }) {
+            home.edit().putBoolean("tick_sound", !tickOn).apply(); showSound(0)
+            if (!tickOn) Tick.play(this, 1)
         }
-        val wpSummary = wallpaperSummary(home)
-        row("Wallpaper", wpSummary, { setLeft("Wallpaper", wpSummary, -1, 0xFF1971C2.toInt()) }) { lastMainIndex = 12; showWallpaper(0) }
+        row("Audio output and volume", "Open the own sound settings of the TV", { setLeft("Sound", "TV settings") }) { openSystem(Settings.ACTION_SOUND_SETTINGS) }
+        focusAt(focusIndex)
+    }
+
+    private fun showGeneral(focusIndex: Int) {
+        startPage("general")
+        val storage = storageSummary()
+        row("Storage", storage, { setLeft("Storage", storage) }) { showStorage(0) }
+        row("Speed boost", "Free memory and faster animations", { setLeft("Speed boost", "Make the TV feel faster") }) { showBoost(0) }
+        focusAt(focusIndex)
+    }
+
+    private fun showSystem(focusIndex: Int) {
+        startPage("system")
         val items = listOf(
-            Triple("Network and Internet", Settings.ACTION_WIRELESS_SETTINGS, 0xFF2B8A3E),
-            Triple("Sound", Settings.ACTION_SOUND_SETTINGS, 0xFFC2255C),
-            Triple("Display", Settings.ACTION_DISPLAY_SETTINGS, 0xFF7048E8),
-            Triple("Apps", Settings.ACTION_APPLICATION_SETTINGS, 0xFF1098AD),
-            Triple("Date and time", Settings.ACTION_DATE_SETTINGS, 0xFF495057),
-            Triple("Language", Settings.ACTION_LOCALE_SETTINGS, 0xFF5F3DC4),
-            Triple("Accessibility", Settings.ACTION_ACCESSIBILITY_SETTINGS, 0xFF1864AB),
-            Triple("About this TV", Settings.ACTION_DEVICE_INFO_SETTINGS, 0xFF343A40),
-            Triple("All system settings", Settings.ACTION_SETTINGS, 0xFF212529)
+            "Display" to Settings.ACTION_DISPLAY_SETTINGS,
+            "Apps" to Settings.ACTION_APPLICATION_SETTINGS,
+            "Language" to Settings.ACTION_LOCALE_SETTINGS,
+            "Accessibility" to Settings.ACTION_ACCESSIBILITY_SETTINGS,
+            "About this TV" to Settings.ACTION_DEVICE_INFO_SETTINGS,
+            "All system settings" to Settings.ACTION_SETTINGS
         )
-        items.forEachIndexed { n, it ->
-            row(it.first, null, { setLeft(it.first, "Open", -1, it.third.toInt()) }) { lastMainIndex = 13 + n; openSystem(it.second) }
-        }
+        items.forEach { it -> row(it.first, null, { setLeft(it.first, "Open") }) { openSystem(it.second) } }
         focusAt(focusIndex)
     }
 
@@ -338,7 +435,7 @@ class SettingsActivity : Activity() {
                     d.dismiss(); showWallpaper(1)
                 }.show()
         }
-        val zoom = home.getBoolean(WallpaperView.PREF_ZOOM, true)
+        val zoom = home.getBoolean(WallpaperView.PREF_ZOOM, false)
         row("Motion: " + if (zoom) "On" else "Off", "Slow zoom on the wallpaper (Off is lighter on slow boxes)", { setLeft("Motion", if (zoom) "On" else "Off", -1, color) }) {
             home.edit().putBoolean(WallpaperView.PREF_ZOOM, !zoom).apply()
             wallpaper.reload()
@@ -369,12 +466,13 @@ class SettingsActivity : Activity() {
             .setTitle("Clock time zone")
             .setItems(names) { _, w ->
                 if (w == 0) home.edit().remove("clock_tz").apply() else home.edit().putString("clock_tz", zones[w - 1].first).apply()
-                showMain(11)
+                reshow()
             }.show()
     }
 
     // Pick the input (HDMI 1-3, AV, VGA, antenna) that opens by itself a few seconds after the TV starts.
     private fun pickStartupInput(home: android.content.SharedPreferences) {
+        if (android.os.Build.VERSION.SDK_INT < 21) { Toast.makeText(this, "This TV has no inputs", Toast.LENGTH_SHORT).show(); return }
         val tim = getSystemService(Context.TV_INPUT_SERVICE) as android.media.tv.TvInputManager
         val inputs = runCatching { tim.tvInputList }.getOrDefault(emptyList()).mapNotNull { info ->
             val l = runCatching { info.loadLabel(this)?.toString() }.getOrNull()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
@@ -388,33 +486,62 @@ class SettingsActivity : Activity() {
                 if (w == 0) e.remove("startup_input").remove("startup_label")
                 else e.putString("startup_input", inputs[w - 1].first).putString("startup_label", inputs[w - 1].second)
                 e.apply()
-                showMain(6)
+                reshow()
             }.show()
     }
 
-    // Tick the apps that should come first on the home screen (in the order they were ticked).
-    private fun pickFavorites(home: android.content.SharedPreferences) {
+    // Favorite apps is a normal page: every app is a row with its own icon and a tick circle; OK ticks or unticks it.
+    private fun pickFavorites(home: android.content.SharedPreferences, focusIndex: Int = 0) {
         val apps = (home.getString("applist", "") ?: "").split("\n").mapNotNull {
             val p = it.split("\t", limit = 2); if (p.size == 2 && p[0].isNotEmpty()) p[0] to p[1] else null
         }
         if (apps.isEmpty()) { Toast.makeText(this, "Open the home screen once, then try again", Toast.LENGTH_LONG).show(); return }
-        val old = (home.getString("favs", "") ?: "").split("|").filter { it.isNotEmpty() }
+        startPage("favs")
         val sorted = apps.sortedBy { it.second.lowercase() }
-        val checked = BooleanArray(sorted.size) { sorted[it].first in old }
-        AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
-            .setTitle("Favorite apps: tick to show first")
-            .setMultiChoiceItems(sorted.map { it.second }.toTypedArray(), checked) { _, i, c -> checked[i] = c }
-            .setPositiveButton("Save") { _, _ ->
-                val chosen = sorted.indices.filter { checked[it] }.map { sorted[it].first }
-                val ordered = old.filter { it in chosen } + chosen.filter { it !in old }
-                home.edit().putString("favs", ordered.joinToString("|")).apply()
-                showMain(5)
+        val old = (home.getString("favs", "") ?: "").split("|").filter { it.isNotEmpty() }.toMutableList()
+        fun summary() = if (old.isEmpty()) "None chosen" else "${old.size} chosen"
+        setLeft("Favorite apps", summary())
+        for ((pkg, name) in sorted) {
+            val icon = runCatching { packageManager.getApplicationIcon(pkg) }.getOrNull()
+            val r = row(name, if (pkg in old) "Shown first on the home screen" else null, { setLeftApp(name, summary(), icon) }) {
+                if (pkg in old) old.remove(pkg) else old.add(pkg)
+                home.edit().putString("favs", old.joinToString("|")).apply()
+                pickFavorites(home, list.indexOfChild(currentFocus).coerceAtLeast(0))
             }
-            .setNegativeButton("Cancel", null)
-            .show()
+            // App icon on the left of the row, tick circle on the right (replaces the arrow).
+            val iv = android.widget.ImageView(this).apply { setImageDrawable(icon); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER }
+            (r as LinearLayout).addView(iv, 0, LinearLayout.LayoutParams(dp(44), dp(44)).apply { rightMargin = dp(16) })
+            val chev = r.getChildAt(r.childCount - 1) as TextView
+            chev.text = ""
+            val on = pkg in old
+            chev.background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                if (on) setColor(0xFF0A84FF.toInt()) else { setColor(0x00000000); setStroke(dp(2), 0xFF9AA3B5.toInt()) }
+            }
+            chev.text = if (on) "\u2713" else ""
+            chev.setTextColor(Color.WHITE); chev.gravity = Gravity.CENTER; chev.textSize = 16f
+            chev.layoutParams = LinearLayout.LayoutParams(dp(30), dp(30))
+        }
+        focusAt(focusIndex)
+    }
+
+    // Big app icon on the left side (used by Favorite apps).
+    private fun setLeftApp(title: String, sub: String, icon: android.graphics.drawable.Drawable?) {
+        leftTitle.text = title
+        leftSub.text = sub
+        iconBox.removeAllViews()
+        iconBox.background = GradientDrawable().apply { cornerRadius = dp(44).toFloat(); setColor(0xFFE9EEF7.toInt()) }
+        iconBox.addView(android.widget.ImageView(this).apply { setImageDrawable(icon); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER },
+            FrameLayout.LayoutParams(dp(150), dp(150), Gravity.CENTER))
     }
 
     private fun secured(r: ScanResult) = r.capabilities.contains("WPA") || r.capabilities.contains("WEP") || r.capabilities.contains("PSK")
+
+    // Android 12 returns no Wi-Fi networks and no Bluetooth devices to an app while the TV Location setting is off.
+    @TargetApi(19)
+    private fun locationOff(): Boolean = if (android.os.Build.VERSION.SDK_INT >= 19) runCatching {
+        Settings.Secure.getInt(contentResolver, Settings.Secure.LOCATION_MODE) == 0
+    }.getOrDefault(false) else false
 
     private fun showWifi(focusIndex: Int) {
         startPage("wifi")
@@ -423,6 +550,7 @@ class SettingsActivity : Activity() {
             wm.isWifiEnabled = !on
             handler.postDelayed({ showWifi(0) }, 1500)
         }
+        if (on && locationOff()) row("Turn on Location", "Needed to list nearby Wi-Fi networks. Press OK", { setLeft("Location is off", "Turn it on to see networks", StatusIcon.WIFI) }) { openSystem(Settings.ACTION_LOCATION_SOURCE_SETTINGS) }
         if (on) {
             row("Scan for networks", "Looking for nearby networks", { setLeft("Wi-Fi", "Scan again", StatusIcon.WIFI) }) {
                 wm.startScan(); Toast.makeText(this, "Scanning", Toast.LENGTH_SHORT).show()
@@ -441,7 +569,8 @@ class SettingsActivity : Activity() {
                 }
                 row(r.SSID, status, { setLeft(r.SSID, status, StatusIcon.WIFI) }) { connectWifi(r, r.SSID in saved) }
             }
-            if (results.isEmpty()) row("No networks found yet", "Press Scan and wait a few seconds") { }
+            if (results.isEmpty()) row("No networks found yet", if (locationOff()) "Location is off - turn it on above" else "Press Scan and wait a few seconds") { }
+            row("Connection details", "IP address, gateway and DNS", { setLeft("Network", "Connection details", StatusIcon.LAN) }) { showNetwork(0) }
             row("Other options", "Open the TV's own Wi-Fi settings", { setLeft("Wi-Fi", "System Wi-Fi settings", StatusIcon.WIFI) }) { openSystem(Settings.ACTION_WIFI_SETTINGS) }
             if (results.isEmpty()) handler.postDelayed({ if (page == "wifi") wm.startScan() }, 2500)
         }
@@ -490,16 +619,26 @@ class SettingsActivity : Activity() {
         startPage("bt")
         val b = bt
         if (b == null) { row("Bluetooth is not available on this TV", null) { }; return }
+        if (android.os.Build.VERSION.SDK_INT >= 31 && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+            row("Allow Bluetooth access", "Needed to show and manage paired devices", { setLeft("Bluetooth access", "Permission is needed") }) {
+                requestAppPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN), 2)
+            }
+            focusAt(focusIndex)
+            return
+        }
         val on = b.isEnabled
         row("Bluetooth: " + if (on) "On" else "Off", null, { setLeft("Bluetooth", if (on) "On" else "Off", StatusIcon.BLUETOOTH) }) {
             if (on) b.disable() else b.enable()
             handler.postDelayed({ showBluetooth(0) }, 1500)
         }
+        if (on && locationOff()) row("Turn on Location", "Needed to find nearby Bluetooth devices. Press OK", { setLeft("Location is off", "Turn it on to find devices", StatusIcon.BLUETOOTH) }) { openSystem(Settings.ACTION_LOCATION_SOURCE_SETTINGS) }
         if (on) {
             row(if (b.isDiscovering) "Searching…" else "Scan for devices", "Put your device in pairing mode", { setLeft("Bluetooth", "Scan for devices", StatusIcon.BLUETOOTH) }) {
                 found.clear(); b.cancelDiscovery(); b.startDiscovery()
                 Toast.makeText(this, "Searching for devices", Toast.LENGTH_SHORT).show()
-                handler.postDelayed({ showBluetooth(1) }, 400)
+                // Keep the focus on the row that was pressed (its position moves when the Location row is showing).
+                val keep = list.indexOfChild(currentFocus).coerceAtLeast(0)
+                handler.postDelayed({ showBluetooth(keep) }, 400)
             }
             b.bondedDevices.orEmpty().forEach { d ->
                 row(d.name ?: d.address, "Paired", { setLeft(d.name ?: d.address, "Paired", StatusIcon.BLUETOOTH) }) {
@@ -514,7 +653,7 @@ class SettingsActivity : Activity() {
             val paired = b.bondedDevices.orEmpty().map { it.address }.toSet()
             found.values.filter { it.address !in paired }.forEach { d ->
                 row(d.name ?: d.address, "Tap to pair", { setLeft(d.name ?: d.address, "Tap to pair", StatusIcon.BLUETOOTH) }) {
-                    b.cancelDiscovery(); d.createBond()
+                    b.cancelDiscovery(); pair(d)
                     Toast.makeText(this, "Pairing with ${d.name}", Toast.LENGTH_LONG).show()
                 }
             }
@@ -534,7 +673,20 @@ class SettingsActivity : Activity() {
         else if (bytes >= 1_000_000_000L) String.format(Locale.US, "%.2f GB", bytes / 1e9)
         else String.format(Locale.US, "%d MB", bytes / 1_000_000L)
 
-    private fun space(path: String): Space? = runCatching { StatFs(path).let { Space(it.totalBytes, it.availableBytes) } }.getOrNull()
+    // Total and free bytes of a folder. The *Bytes calls need Android 4.3+, so older Android multiplies block counts instead.
+    @Suppress("DEPRECATION")
+    private fun space(path: String): Space? = runCatching {
+        StatFs(path).let {
+            if (android.os.Build.VERSION.SDK_INT >= 18) Space(it.totalBytes, it.availableBytes)
+            else Space(it.blockCount.toLong() * it.blockSize, it.availableBlocks.toLong() * it.blockSize)
+        }
+    }.getOrNull()
+
+    // Starts pairing with a Bluetooth device. createBond is public from Android 4.4; before that it is reached by reflection.
+    private fun pair(d: BluetoothDevice) {
+        if (android.os.Build.VERSION.SDK_INT >= 19) d.createBond()
+        else runCatching { d.javaClass.getMethod("createBond").invoke(d) }
+    }
 
     private fun dataSpace(): Space = space(Environment.getDataDirectory().path) ?: Space(0, 0)
 
@@ -577,7 +729,8 @@ class SettingsActivity : Activity() {
         }
         track.addView(View(this).apply { background = GradientDrawable().apply { cornerRadius = dp(4).toFloat(); setColor(color) } }, LinearLayout.LayoutParams(0, -1, p.toFloat()))
         track.addView(View(this), LinearLayout.LayoutParams(0, -1, (100 - p).toFloat()))
-        (box as LinearLayout).addView(track, LinearLayout.LayoutParams(-1, dp(10)).apply { topMargin = dp(10) })
+        // The bar goes inside the text column (under the title), because the row itself lays out sideways.
+        ((box as LinearLayout).getChildAt(0) as LinearLayout).addView(track, LinearLayout.LayoutParams(-1, dp(10)).apply { topMargin = dp(10) })
     }
 
     private fun showStorage(focusIndex: Int, measure: Boolean = true) {
@@ -611,6 +764,23 @@ class SettingsActivity : Activity() {
 
     // ---- Network: connection type, IPv4 address, gateway, subnet mask and DNS of every connected network ----
 
+    // Android 4.x has no per-network info, so use the active connection plus the first IPv4 address of an up interface.
+    @Suppress("DEPRECATION")
+    private fun networksLegacy(): List<Net> {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        val info = cm.activeNetworkInfo?.takeIf { it.isConnected } ?: return emptyList()
+        val kind = when (info.type) {
+            android.net.ConnectivityManager.TYPE_ETHERNET -> "LAN"
+            android.net.ConnectivityManager.TYPE_WIFI -> { val s = realSsid(); if (s.isBlank()) "Wi-Fi" else "Wi-Fi $s" }
+            else -> return emptyList()
+        }
+        val ip = java.net.NetworkInterface.getNetworkInterfaces().toList()
+            .filter { !it.isLoopback && it.isUp }
+            .flatMap { it.inetAddresses.toList() }
+            .firstOrNull { it is java.net.Inet4Address }?.hostAddress
+        return listOf(Net(kind, ip, null, null, emptyList()))
+    }
+
     private class Net(val kind: String, val ip: String?, val mask: String?, val gateway: String?, val dns: List<String>)
 
     private fun maskOf(prefix: Int): String {
@@ -620,6 +790,7 @@ class SettingsActivity : Activity() {
 
     @Suppress("DEPRECATION")
     private fun networks(): List<Net> = runCatching {
+        if (android.os.Build.VERSION.SDK_INT < 21) return@runCatching networksLegacy()
         val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
         val out = ArrayList<Net>()
         for (n in cm.allNetworks) {

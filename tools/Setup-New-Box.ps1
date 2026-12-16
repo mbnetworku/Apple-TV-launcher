@@ -74,10 +74,12 @@ if (-not $SkipBuild) {
             if (-not $sdkDir) { throw 'Set ANDROID_HOME to your Android SDK folder (needs platform 34 and build-tools 34.0.0).' }
             Set-Content "$p\local.properties" ('sdk.dir=' + ($sdkDir -replace '\\', '\\\\' -replace ':', '\:'))
         }
-        & $gradle -p $p assembleDebug
+        # Build the modern launcher on current TVs; Volume Bar remains a single APK.
+        $task = if ($p -eq $root) { 'assembleModernDebug' } else { 'assembleDebug' }
+        & $gradle -p $p $task
         if ($LASTEXITCODE -ne 0) { throw "Build failed in $p" }
     }
-    $launcherApk = "$root\app\build\outputs\apk\debug\app-debug.apk"
+    $launcherApk = "$root\app\build\outputs\apk\modern\debug\app-modern-debug.apk"
     $volumeApk = "$root\VolumeBar\app\build\outputs\apk\debug\app-debug.apk"
 } else {
     $launcherApk = "$root\dist\AppleTVHome.apk"

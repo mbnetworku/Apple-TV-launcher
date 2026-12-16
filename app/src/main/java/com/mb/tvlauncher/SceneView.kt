@@ -7,7 +7,6 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.RadialGradient
 import android.graphics.Rect
 import android.graphics.Shader
 import android.view.View
@@ -19,6 +18,7 @@ class SceneView(context: Context) : View(context) {
     private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val cloudPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val dst = Rect()
+    private val cloudRect = android.graphics.RectF()
     private var offset = 0f
     private var running = false
     private val step = object : Runnable {
@@ -98,11 +98,11 @@ class SceneView(context: Context) : View(context) {
             val cx = ((w * s[0] + offset * speed * 3f) % (w + cw * 2f)) - cw
             val cy = h * s[1]
             val ch = h * 0.07f
-            val rad = cw / 2f
-            cloudPaint.shader = RadialGradient(cx, cy, rad, Color.argb((s[3] * 255).toInt(), 200, 210, 235), Color.TRANSPARENT, Shader.TileMode.CLAMP)
+            cloudPaint.shader = null
+            cloudPaint.color = Color.argb((s[3] * 120).toInt(), 200, 210, 235)
             canvas.save()
-            canvas.scale(1f, ch / rad, cx, cy)
-            canvas.drawCircle(cx, cy, rad, cloudPaint)
+            cloudRect.set(cx - cw / 2f, cy - ch / 2f, cx + cw / 2f, cy + ch / 2f)
+            canvas.drawOval(cloudRect, cloudPaint)
             canvas.restore()
         }
     }

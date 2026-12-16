@@ -1,6 +1,7 @@
 package com.mb.tvlauncher
 
 import android.app.Activity
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -16,12 +17,14 @@ import android.widget.TextView
 
 // Small Input pop-up shown over whatever is on screen when the remote's Source button is pressed.
 // It does not bring up the launcher. Back or a click outside closes it.
+@SuppressLint("SetTextI18n", "ViewConstructor")
 class InputPickerActivity : Activity() {
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (android.os.Build.VERSION.SDK_INT < 21) { finish(); return }  // TV inputs need Android 5.0+
         val tim = getSystemService(Context.TV_INPUT_SERVICE) as TvInputManager
         val inputs = runCatching { tim.tvInputList }.getOrDefault(emptyList()).mapNotNull { info ->
             val l = runCatching { info.loadLabel(this)?.toString() }.getOrNull()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null

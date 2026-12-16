@@ -1,6 +1,7 @@
 package com.mb.tvlauncher
 
 import android.content.Context
+import android.annotation.SuppressLint
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -8,6 +9,7 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.view.View
 
+@SuppressLint("ViewConstructor") // Directly created by the programmatic launcher UI.
 class StatusIcon(context: Context, private val kind: Int) : View(context) {
 
     companion object {
@@ -21,6 +23,11 @@ class StatusIcon(context: Context, private val kind: Int) : View(context) {
         const val AV = 7
         const val VGA = 8
         const val ANTENNA = 9
+        const val CONTROL_CENTER = 10
+        const val SEARCH = 11
+        const val ACCESSIBILITY = 12
+        const val DND = 13
+        const val GAMEPAD = 14
     }
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -30,6 +37,11 @@ class StatusIcon(context: Context, private val kind: Int) : View(context) {
         strokeJoin = Paint.Join.ROUND
     }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+    private val rect = RectF()
+    private val path = Path()
+
+    // Lets a parent tile turn the icon dark when the tile itself turns white.
+    fun setInk(c: Int) { paint.color = c; fill.color = c; invalidate() }
 
     override fun onDraw(c: Canvas) {
         val w = width.toFloat()
@@ -41,7 +53,8 @@ class StatusIcon(context: Context, private val kind: Int) : View(context) {
                 val cy = h * 0.82f
                 for (i in 1..3) {
                     val r = w * 0.2f * i
-                    c.drawArc(RectF(cx - r, cy - r, cx + r, cy + r), 225f, 90f, false, paint)
+                    rect.set(cx - r, cy - r, cx + r, cy + r)
+                    c.drawArc(rect, 225f, 90f, false, paint)
                 }
                 c.drawCircle(cx, cy, w * 0.06f, fill)
             }
@@ -61,7 +74,8 @@ class StatusIcon(context: Context, private val kind: Int) : View(context) {
                 val teeth = 8
                 val outer = w * 0.48f
                 val inner = w * 0.36f
-                val gear = Path()
+                val gear = path
+                gear.reset()
                 gear.fillType = Path.FillType.EVEN_ODD
                 val steps = teeth * 4
                 for (i in 0 until steps) {
@@ -75,8 +89,53 @@ class StatusIcon(context: Context, private val kind: Int) : View(context) {
                 gear.addCircle(cx, cy, w * 0.16f, Path.Direction.CW)
                 c.drawPath(gear, fill)
             }
+            CONTROL_CENTER -> {
+                // Two vertical sliders make this distinct from the Settings gear beside the panel.
+                val trackWidth = w * 0.16f
+                for (i in 0..1) {
+                    val x = w * (0.38f + 0.28f * i)
+                    rect.set(x - trackWidth / 2f, h * 0.16f, x + trackWidth / 2f, h * 0.84f)
+                    c.drawRoundRect(rect, trackWidth / 2f, trackWidth / 2f, paint)
+                    val knobY = if (i == 0) h * 0.38f else h * 0.66f
+                    c.drawCircle(x, knobY, w * 0.11f, fill)
+                }
+            }
+            SEARCH -> {
+                // A magnifier icon opens the quick app list from the Control Center.
+                c.drawCircle(w * 0.42f, h * 0.42f, w * 0.25f, paint)
+                c.drawLine(w * 0.60f, h * 0.60f, w * 0.88f, h * 0.88f, paint)
+            }
+            ACCESSIBILITY -> {
+                // Simple person glyph for the TV's built-in accessibility settings shortcut.
+                c.drawCircle(w * 0.5f, h * 0.16f, w * 0.07f, fill)
+                c.drawLine(w * 0.5f, h * 0.26f, w * 0.5f, h * 0.62f, paint)
+                c.drawLine(w * 0.2f, h * 0.35f, w * 0.8f, h * 0.35f, paint)
+                c.drawLine(w * 0.5f, h * 0.6f, w * 0.25f, h * 0.92f, paint)
+                c.drawLine(w * 0.5f, h * 0.6f, w * 0.75f, h * 0.92f, paint)
+            }
+            DND -> {
+                // A crescent moon marks Do Not Disturb without relying on a missing TV font glyph.
+                path.reset()
+                path.moveTo(w * 0.66f, h * 0.08f)
+                path.cubicTo(w * 0.35f, h * 0.08f, w * 0.12f, h * 0.30f, w * 0.12f, h * 0.54f)
+                path.cubicTo(w * 0.12f, h * 0.81f, w * 0.35f, h * 0.98f, w * 0.64f, h * 0.92f)
+                path.cubicTo(w * 0.44f, h * 0.75f, w * 0.38f, h * 0.56f, w * 0.42f, h * 0.39f)
+                path.cubicTo(w * 0.45f, h * 0.24f, w * 0.53f, h * 0.14f, w * 0.66f, h * 0.08f)
+                path.close()
+                c.drawPath(path, fill)
+            }
+            GAMEPAD -> {
+                // A compact gamepad shape fills the first small shortcut bubble like the reference.
+                rect.set(w * 0.08f, h * 0.28f, w * 0.92f, h * 0.78f)
+                c.drawRoundRect(rect, h * 0.25f, h * 0.25f, paint)
+                c.drawLine(w * 0.28f, h * 0.42f, w * 0.28f, h * 0.65f, paint)
+                c.drawLine(w * 0.17f, h * 0.535f, w * 0.39f, h * 0.535f, paint)
+                c.drawCircle(w * 0.69f, h * 0.47f, w * 0.035f, fill)
+                c.drawCircle(w * 0.79f, h * 0.61f, w * 0.035f, fill)
+            }
             VOLUME -> {
-                val sp = Path()
+                val sp = path
+                sp.reset()
                 sp.moveTo(w * 0.08f, h * 0.38f)
                 sp.lineTo(w * 0.28f, h * 0.38f)
                 sp.lineTo(w * 0.50f, h * 0.18f)
@@ -87,23 +146,27 @@ class StatusIcon(context: Context, private val kind: Int) : View(context) {
                 c.drawPath(sp, fill)
                 for (i in 1..2) {
                     val r = w * 0.17f * i
-                    c.drawArc(RectF(w * 0.5f - r, h / 2 - r, w * 0.5f + r, h / 2 + r), -45f, 90f, false, paint)
+                    rect.set(w * 0.5f - r, h / 2 - r, w * 0.5f + r, h / 2 + r)
+                    c.drawArc(rect, -45f, 90f, false, paint)
                 }
             }
             INPUT -> {
                 // A screen with an arrow coming in from the left (TV source / input).
                 val r = w * 0.10f
-                c.drawRoundRect(RectF(w * 0.34f, h * 0.16f, w * 0.94f, h * 0.84f), r, r, paint)
+                rect.set(w * 0.34f, h * 0.16f, w * 0.94f, h * 0.84f)
+                c.drawRoundRect(rect, r, r, paint)
                 val cy = h / 2f
                 c.drawLine(w * 0.06f, cy, w * 0.64f, cy, paint)
-                val head = Path()
+                val head = path
+                head.reset()
                 head.moveTo(w * 0.48f, cy - h * 0.16f)
                 head.lineTo(w * 0.64f, cy)
                 head.lineTo(w * 0.48f, cy + h * 0.16f)
                 c.drawPath(head, paint)
             }
             HDMI -> {
-                val p = Path()
+                val p = path
+                p.reset()
                 p.moveTo(w * 0.08f, h * 0.28f); p.lineTo(w * 0.92f, h * 0.28f); p.lineTo(w * 0.92f, h * 0.54f)
                 p.lineTo(w * 0.76f, h * 0.76f); p.lineTo(w * 0.24f, h * 0.76f); p.lineTo(w * 0.08f, h * 0.54f); p.close()
                 c.drawPath(p, paint)
@@ -118,7 +181,8 @@ class StatusIcon(context: Context, private val kind: Int) : View(context) {
                 fill.color = old
             }
             VGA -> {
-                val p = Path()
+                val p = path
+                p.reset()
                 p.moveTo(w * 0.06f, h * 0.26f); p.lineTo(w * 0.94f, h * 0.26f); p.lineTo(w * 0.80f, h * 0.74f); p.lineTo(w * 0.20f, h * 0.74f); p.close()
                 c.drawPath(p, paint)
                 for (i in 0 until 5) c.drawCircle(w * (0.22f + 0.14f * i), h * 0.42f, w * 0.03f, fill)
@@ -131,11 +195,13 @@ class StatusIcon(context: Context, private val kind: Int) : View(context) {
                 c.drawCircle(w * 0.5f, h * 0.28f, w * 0.05f, fill)
                 for (i in 1..2) {
                     val r = w * 0.16f * i
-                    c.drawArc(RectF(w * 0.5f - r, h * 0.28f - r, w * 0.5f + r, h * 0.28f + r), 205f, 130f, false, paint)
+                    rect.set(w * 0.5f - r, h * 0.28f - r, w * 0.5f + r, h * 0.28f + r)
+                    c.drawArc(rect, 205f, 130f, false, paint)
                 }
             }
             else -> {
-                val p = Path()
+                val p = path
+                p.reset()
                 p.moveTo(w * 0.28f, h * 0.30f)
                 p.lineTo(w * 0.72f, h * 0.70f)
                 p.lineTo(w * 0.50f, h * 0.90f)
