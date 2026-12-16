@@ -10,8 +10,8 @@ android {
         minSdk = 17
         // Use modern Android behavior by default; the legacy flavor below keeps old TV Wi-Fi scans working.
         targetSdk = 26
-        versionCode = 82
-        versionName = "1.2.61"
+        versionCode = 83
+        versionName = "1.2.62"
     }
     // Some Android 8 TV firmware returns empty Wi-Fi scans when an app targets SDK 23 or newer.
     flavorDimensions += "compatibility"

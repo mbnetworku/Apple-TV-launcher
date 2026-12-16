@@ -810,8 +810,9 @@ class MainActivity : Activity() {
         fun showConnectionPopup(isWifi: Boolean) {
             val wifiManager = applicationContext.getSystemService(Context.WIFI_SERVICE) as android.net.wifi.WifiManager
             val adapter = android.bluetooth.BluetoothAdapter.getDefaultAdapter()
+            val wifiEnabledAtOpen = runCatching { wifiManager.isWifiEnabled }.getOrDefault(false)
             val wifiLine = when {
-                !runCatching { wifiManager.isWifiEnabled }.getOrDefault(false) -> "Wi-Fi is off"
+                !wifiEnabledAtOpen -> "Wi-Fi is off"
                 networkType == android.net.ConnectivityManager.TYPE_WIFI -> wifiStatus
                 else -> "Not connected"
             }
@@ -839,6 +840,18 @@ class MainActivity : Activity() {
             }
             popup.setCanceledOnTouchOutside(true)
 
+            // Reuse the TV's own network chooser whenever the app cannot change radio state itself.
+            fun openWifiChooser() {
+                val wifiPanel = Intent("android.settings.panel.action.WIFI")
+                val wifiSettings = Intent(Settings.ACTION_WIFI_SETTINGS)
+                val target = when {
+                    wifiPanel.resolveActivity(packageManager) != null -> wifiPanel
+                    wifiSettings.resolveActivity(packageManager) != null -> wifiSettings
+                    else -> Intent(this, SettingsActivity::class.java).putExtra("page", "wifi")
+                }
+                open(target)
+            }
+
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 clipChildren = false
@@ -852,20 +865,104 @@ class MainActivity : Activity() {
                     setStroke(dp(1), 0x77FFFFFF.toInt())
                 }
             }
+            val buttons = ArrayList<View>()
+            val titleLabel = label(if (isWifi) "Wi-Fi" else "Bluetooth", 18f, Color.WHITE).apply {
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            }
+            val stateLabel = label(if (isWifi) wifiLine else bluetoothLine, 12f, 0xE5F5F8FF.toInt()).apply {
+                typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            }
+            val wifiSwitch = if (isWifi) android.widget.Switch(this).apply {
+                isChecked = wifiEnabledAtOpen
+                isFocusable = false
+                isFocusableInTouchMode = false
+                isClickable = false
+                isLongClickable = false
+                contentDescription = if (wifiEnabledAtOpen) "Wi-Fi On" else "Wi-Fi Off"
+                if (android.os.Build.VERSION.SDK_INT >= 23) {
+                    thumbTintList = android.content.res.ColorStateList(
+                        arrayOf(intArrayOf()), intArrayOf(0xFFF5F5F7.toInt())
+                    )
+                    trackTintList = android.content.res.ColorStateList(
+                        arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                        intArrayOf(0xFF92949A.toInt(), 0xFF5B5D62.toInt())
+                    )
+                }
+            } else null
+            val titleRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                contentDescription = when {
+                    !isWifi -> "Bluetooth"
+                    wifiEnabledAtOpen -> "Wi-Fi On. Press OK to turn it off"
+                    else -> "Wi-Fi Off. Press OK to turn it on"
+                }
+                addView(titleLabel, LinearLayout.LayoutParams(0, -2, 1f))
+                wifiSwitch?.let { addView(it, LinearLayout.LayoutParams(-2, dp(40))) }
+            }
             val heading = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(4), 0, dp(4), dp(10))
-                addView(label(if (isWifi) "Wi-Fi" else "Bluetooth", 18f, Color.WHITE).apply {
-                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                })
-                addView(label(if (isWifi) wifiLine else bluetoothLine, 12f, 0xE5F5F8FF.toInt()).apply {
-                    typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-                })
+                addView(titleRow, LinearLayout.LayoutParams(-1, if (isWifi) dp(44) else -2))
+                addView(stateLabel)
             }
             card.addView(heading, LinearLayout.LayoutParams(-1, -2))
 
+            // Poll the radio state so a successful toggle returns to a freshly updated Control Center.
+            fun requestWifiToggle() {
+                val currentlyEnabled = runCatching { wifiManager.isWifiEnabled }.getOrDefault(false)
+                val requestedEnabled = !currentlyEnabled
+                // Android permits this request for our older target; some TV firmware can still reject it.
+                val accepted = runCatching { wifiManager.setWifiEnabled(requestedEnabled) }.getOrDefault(false)
+                if (!accepted) {
+                    wifiSwitch?.isChecked = currentlyEnabled
+                    stateLabel.text = if (currentlyEnabled) "Wi-Fi is on" else "Wi-Fi is off"
+                    Toast.makeText(this, "Opening Wi-Fi settings", Toast.LENGTH_SHORT).show()
+                    popup.dismiss()
+                    openWifiChooser()
+                    return
+                }
+
+                wifiSwitch?.isChecked = requestedEnabled
+                wifiSwitch?.contentDescription = if (requestedEnabled) "Wi-Fi On" else "Wi-Fi Off"
+                titleRow.contentDescription = if (requestedEnabled) "Wi-Fi is turning on" else "Wi-Fi is turning off"
+                stateLabel.text = if (requestedEnabled) "Turning Wi-Fi on…" else "Turning Wi-Fi off…"
+                titleRow.isEnabled = false
+
+                fun waitForRadioState(remainingChecks: Int) {
+                    handler.postDelayed({
+                        val stateMatches = runCatching { wifiManager.isWifiEnabled == requestedEnabled }.getOrDefault(false)
+                        if (stateMatches) {
+                            popup.dismiss()
+                            handler.postDelayed({ showControlCenter() }, 300L)
+                        } else if (remainingChecks > 0) {
+                            waitForRadioState(remainingChecks - 1)
+                        } else {
+                            popup.dismiss()
+                            Toast.makeText(this, "Wi-Fi did not change; opening settings", Toast.LENGTH_LONG).show()
+                            openWifiChooser()
+                        }
+                    }, 500L)
+                }
+                waitForRadioState(10)
+            }
+
+            // The focused header row acts as a remote-friendly Wi-Fi switch; the switch graphic shows its state.
+            if (isWifi) {
+                focusable(
+                    titleRow,
+                    listOf(titleLabel),
+                    1.015f,
+                    emptyList(),
+                    tileBackground(15),
+                    tileBackground(15, focused = true),
+                    minClickDelayMs = 0L,
+                    action = { requestWifiToggle() }
+                )
+                buttons.add(titleRow)
+            }
+
             // Reuse the TV-friendly focus animation, with no opening delay on this second pop-up.
-            val buttons = ArrayList<View>()
             fun popupAction(title: String, action: () -> Unit) {
                 val titleView = label(title, 14f, Color.WHITE).apply {
                     typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
@@ -896,17 +993,7 @@ class MainActivity : Activity() {
             }
 
             if (isWifi) {
-                popupAction("Connect to a network") {
-                    // This TV resolves Android's Wi-Fi panel to its native network chooser.
-                    val wifiPanel = Intent("android.settings.panel.action.WIFI")
-                    val wifiSettings = Intent(Settings.ACTION_WIFI_SETTINGS)
-                    val target = when {
-                        wifiPanel.resolveActivity(packageManager) != null -> wifiPanel
-                        wifiSettings.resolveActivity(packageManager) != null -> wifiSettings
-                        else -> Intent(this, SettingsActivity::class.java).putExtra("page", "wifi")
-                    }
-                    open(target)
-                }
+                popupAction("Connect to a network") { openWifiChooser() }
                 popupAction("Wi-Fi Settings") { settingsPage("wifi")() }
             } else {
                 if (adapter != null && !bluetoothPermissionMissing) {
