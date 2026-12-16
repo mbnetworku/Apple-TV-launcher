@@ -28,6 +28,7 @@ class StatusIcon(context: Context, private val kind: Int) : View(context) {
         const val ACCESSIBILITY = 12
         const val DND = 13
         const val GAMEPAD = 14
+        const val AIRPLAY = 15
     }
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -104,6 +105,17 @@ class StatusIcon(context: Context, private val kind: Int) : View(context) {
                 // A magnifier icon opens the quick app list from the Control Center.
                 c.drawCircle(w * 0.42f, h * 0.42f, w * 0.25f, paint)
                 c.drawLine(w * 0.60f, h * 0.60f, w * 0.88f, h * 0.88f, paint)
+            }
+            AIRPLAY -> {
+                // The outlined screen and solid triangle match the familiar AirPlay receiver mark.
+                rect.set(w * 0.16f, h * 0.10f, w * 0.84f, h * 0.58f)
+                c.drawRoundRect(rect, w * 0.06f, w * 0.06f, paint)
+                path.reset()
+                path.moveTo(w * 0.50f, h * 0.44f)
+                path.lineTo(w * 0.84f, h * 0.90f)
+                path.lineTo(w * 0.16f, h * 0.90f)
+                path.close()
+                c.drawPath(path, fill)
             }
             ACCESSIBILITY -> {
                 // Simple person glyph for the TV's built-in accessibility settings shortcut.

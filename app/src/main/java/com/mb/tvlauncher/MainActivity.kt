@@ -56,6 +56,7 @@ class MainActivity : Activity() {
     private lateinit var lanGroup: View
     private lateinit var wifiGroup: View
     private lateinit var wifiText: TextView
+    private lateinit var airplayGroup: View
     private lateinit var dim: View
     private lateinit var shelfBox: FrameLayout
     private lateinit var shelfBack: ImageView
@@ -315,6 +316,30 @@ class MainActivity : Activity() {
                 v.animate().scaleX(if (has) 1.2f else 1f).scaleY(if (has) 1.2f else 1f).setDuration(140).start()
             }
         }
+        // Show a labeled, one-press shortcut only when the optional receiver app is installed.
+        airplayGroup = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+            background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(Color.TRANSPARENT) }
+            isFocusable = true
+            isClickable = true
+            contentDescription = "Open AirPlay Receiver"
+            hoverFocus(this)
+            addView(StatusIcon(this@MainActivity, StatusIcon.AIRPLAY), LinearLayout.LayoutParams(dp(22), dp(22)))
+            addView(TextView(this@MainActivity).apply {
+                text = "AirPlay"
+                setTextColor(Color.WHITE)
+                textSize = 16f
+                setPadding(dp(6), 0, 0, 0)
+            })
+            setOnClickListener { Tick.play(this@MainActivity, 1); openAirPlayReceiver() }
+            setOnFocusChangeListener { v, has ->
+                if (has) Tick.play(this@MainActivity, 0)
+                (v.background as GradientDrawable).setColor(if (has) 0x55FFFFFF else Color.TRANSPARENT)
+                v.animate().scaleX(if (has) 1.08f else 1f).scaleY(if (has) 1.08f else 1f).setDuration(140).start()
+            }
+        }
         inputGroup = statusGroup(StatusIcon.INPUT, "Input", null, null).apply {
             visibility = View.VISIBLE
             setOnClickListener { openInputs() }
@@ -323,6 +348,7 @@ class MainActivity : Activity() {
         pill.addView(inputGroup, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = gap })
         pill.addView(clock, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
         pill.addView(settingsButton, LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginStart = dp(8) })
+        pill.addView(airplayGroup, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6) })
         pill.addView(controlCenterButton, LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginStart = dp(6) })
 
         val screenH = resources.displayMetrics.heightPixels
@@ -370,6 +396,7 @@ class MainActivity : Activity() {
         Tick.quiet(900) // the first icon is focused by itself when Home appears: no tick for that
         SystemBar.apply(this)
         pill.visibility = if (prefs.getBoolean("hide_bar", false)) View.GONE else View.VISIBLE
+        airplayGroup.visibility = if (airPlayLaunchIntent() != null) View.VISIBLE else View.GONE
         // The Input button is only shown on a TV that actually has inputs (HDMI, AV, antenna...).
         inputGroup.visibility = if (hasInputs()) View.VISIBLE else View.GONE
         if (movingPkg == null) populate()
@@ -887,18 +914,6 @@ class MainActivity : Activity() {
             }
             popup.setCanceledOnTouchOutside(true)
 
-            // Reuse the TV's own network chooser whenever the app cannot change radio state itself.
-            fun openWifiChooser() {
-                val wifiPanel = Intent("android.settings.panel.action.WIFI")
-                val wifiSettings = Intent(Settings.ACTION_WIFI_SETTINGS)
-                val target = when {
-                    wifiPanel.resolveActivity(packageManager) != null -> wifiPanel
-                    wifiSettings.resolveActivity(packageManager) != null -> wifiSettings
-                    else -> Intent(this, SettingsActivity::class.java).putExtra("page", "wifi")
-                }
-                open(target)
-            }
-
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 clipChildren = false
@@ -1065,7 +1080,18 @@ class MainActivity : Activity() {
             buttons.firstOrNull()?.requestFocus()
         }
 
-        val wifiTile = statusTile(StatusIcon(this, StatusIcon.WIFI), "Wi-Fi", wifiStatus) { showConnectionPopup(true) }
+        val wifiTile = statusTile(StatusIcon(this, StatusIcon.WIFI), "Wi-Fi", wifiStatus) {
+            // On HP4105 firmware, open the native network sidebar directly when Wi-Fi needs a network.
+            val wifiEnabled = runCatching {
+                (applicationContext.getSystemService(Context.WIFI_SERVICE) as android.net.wifi.WifiManager).isWifiEnabled
+            }.getOrDefault(false)
+            val wifiConnected = runCatching {
+                val manager = getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+                manager.getNetworkInfo(android.net.ConnectivityManager.TYPE_WIFI)?.isConnected == true
+            }.getOrDefault(false)
+            if (isHp4105Device() && wifiEnabled && !wifiConnected) openWifiChooser()
+            else showConnectionPopup(true)
+        }
         val dndTile = statusTile(
             StatusIcon(this, StatusIcon.DND),
             "Do Not Disturb",
@@ -1149,7 +1175,7 @@ class MainActivity : Activity() {
                 }
                 .show()
         }
-        val actions = listOf(
+        val actions = mutableListOf(
             quickAction(StatusIcon(this, StatusIcon.GAMEPAD), "TV Input") { openInputs() },
             quickAction(GlyphView(this, GlyphView.CLOCK), "Date and time") {
                 open(Intent(Settings.ACTION_DATE_SETTINGS))
@@ -1159,6 +1185,12 @@ class MainActivity : Activity() {
             },
             quickAction(StatusIcon(this, StatusIcon.SEARCH), "Apps") { showAppList() }
         )
+        // AirPlay is optional; its Control Center shortcut opens the matching Settings row, not the receiver home screen.
+        if (airPlayLaunchIntent() != null) {
+            actions.add(quickAction(StatusIcon(this, StatusIcon.AIRPLAY), "AirPlay settings") {
+                open(Intent(this, SettingsActivity::class.java).putExtra("page", "airplay"))
+            })
+        }
         // Give Down a predictable path from the connection tiles through devices and the round shortcuts.
         listOf(wifiTile, dndTile, bluetoothTile, sleepTimerTile).forEach { it.id = View.generateViewId() }
         actions.forEach { it.id = View.generateViewId() }
@@ -1688,6 +1720,37 @@ class MainActivity : Activity() {
         }
         popup.show()
         popup.listView?.requestFocus()
+    }
+
+    // Identify this firmware family without changing the Wi-Fi action on other Android TV models.
+    private fun isHp4105Device(): Boolean =
+        android.os.Build.DEVICE.equals("HP40A", ignoreCase = true) ||
+            android.os.Build.PRODUCT.contains("HP4105", ignoreCase = true)
+
+    // Prefer this TV's native network sidebar so users can see and select nearby access points.
+    private fun openWifiChooser() {
+        val wifiPanel = Intent("android.settings.panel.action.WIFI")
+        val wifiSettings = Intent(Settings.ACTION_WIFI_SETTINGS)
+        val target = when {
+            wifiPanel.resolveActivity(packageManager) != null -> wifiPanel
+            wifiSettings.resolveActivity(packageManager) != null -> wifiSettings
+            else -> Intent(this, SettingsActivity::class.java).putExtra("page", "wifi")
+        }
+        open(target)
+    }
+
+    // Detect the installed AirPlay app each time Home resumes, so the shortcut follows installs and removals.
+    private fun airPlayLaunchIntent(): Intent? =
+        runCatching { packageManager.getLaunchIntentForPackage("com.mb.airplayreceiver") }.getOrNull()
+
+    // Open the receiver; its own Settings screen contains the name, password, and access controls.
+    private fun openAirPlayReceiver() {
+        val target = airPlayLaunchIntent()
+        if (target == null) {
+            Toast.makeText(this, "AirPlay Receiver is not installed", Toast.LENGTH_SHORT).show()
+            return
+        }
+        open(target)
     }
 
     private fun open(i: Intent, opts: Bundle? = null) {

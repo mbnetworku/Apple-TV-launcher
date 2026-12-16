@@ -13,6 +13,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.net.wifi.ScanResult
@@ -122,6 +124,8 @@ class SettingsActivity : Activity() {
             "wifi" -> { direct = true; showWifi(0) }
             "bt" -> { direct = true; showBluetooth(0) }
             "network" -> { direct = true; showNetwork(0) }
+            // Open the AirPlay Settings entry directly when the Control Center shortcut is used.
+            "airplay" -> { direct = true; showMain(7) }
             else -> showMain(0)
         }
     }
@@ -217,11 +221,12 @@ class SettingsActivity : Activity() {
         }
     }
 
-    private fun row(title: String, sub: String? = null, onFocus: (() -> Unit)? = null, onClick: () -> Unit): View {
+    private fun row(title: String, sub: String? = null, onFocus: (() -> Unit)? = null, compact: Boolean = false, onClick: () -> Unit): View {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(20), dp(11), dp(18), dp(11))
+            val verticalPadding = dp(if (compact) 4 else 11)
+            setPadding(dp(20), verticalPadding, dp(18), verticalPadding)
             background = GradientDrawable().apply { cornerRadius = dp(16).toFloat(); setColor(0x99FFFFFF.toInt()) }
             isFocusable = true
             isClickable = true
@@ -249,12 +254,15 @@ class SettingsActivity : Activity() {
             if (has) { Tick.play(this, 0); onFocus?.invoke() }
         }
         box.setOnClickListener { Tick.play(this, 1); onClick() }
-        list.addView(box, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) })
+        list.addView(box, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(if (compact) 4 else 6) })
         return box
     }
 
     private fun startPage(name: String) {
         page = name
+        // Reclaim most of the screen height on the wallpaper page so all photo choices fit together.
+        val compact = name == "wallpaper"
+        list.setPadding(dp(8), dp(if (compact) 8 else 40), dp(8), dp(if (compact) 12 else 80))
         list.removeAllViews()
     }
 
@@ -266,6 +274,17 @@ class SettingsActivity : Activity() {
     private fun openSystem(action: String) {
         runCatching { startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             .onFailure { runCatching { startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+    }
+
+    // Launch the installed receiver so its own screen can configure the advertised AirPlay name and password.
+    private fun openAirPlayReceiver() {
+        val target = packageManager.getLaunchIntentForPackage("com.mb.airplayreceiver")
+        if (target == null) {
+            Toast.makeText(this, "AirPlay Receiver is not installed", Toast.LENGTH_SHORT).show()
+            return
+        }
+        runCatching { startActivity(target) }
+            .onFailure { Toast.makeText(this, "Could not open AirPlay Receiver", Toast.LENGTH_SHORT).show() }
     }
 
     private fun currentSsid(): String {
@@ -304,6 +323,11 @@ class SettingsActivity : Activity() {
         val storage = storageSummary()
         row("Storage and speed", storage, { setLeft("Storage and speed", storage) }) { lastMainIndex = 5; showGeneral(0) }
         row("System", "Display, apps, language, accessibility and more", { setLeft("System", "Open the TV settings") }) { lastMainIndex = 6; showSystem(0) }
+        if (packageManager.getLaunchIntentForPackage("com.mb.airplayreceiver") != null) {
+            row("AirPlay Receiver", "Name, password, and connection approval options", {
+                setLeft("AirPlay Receiver", "Configure the receiver")
+            }) { openAirPlayReceiver() }
+        }
         focusAt(focusIndex)
     }
 
@@ -380,20 +404,61 @@ class SettingsActivity : Activity() {
         focusAt(focusIndex)
     }
 
-    // Wallpaper page: keep one picture or rotate them all, how often they change, and the slow zoom.
+    // Wallpaper page: preview each picture, select one or enable the automatic slideshow.
     private val intervals = listOf("15 seconds" to 15_000L, "40 seconds" to 40_000L, "2 minutes" to 120_000L, "5 minutes" to 300_000L, "15 minutes" to 900_000L)
 
-    private fun wallpaperLabel(name: String, names: List<String>) = "Wallpaper ${names.indexOf(name) + 1}"
+    // Give the supplied photos short labels that make sense from across the room.
+    private fun wallpaperLabel(name: String): String = when (name) {
+        "01-moraine-lake.jpg" -> "Mountain lake"
+        "02-arctic-coast.jpg" -> "Arctic coast"
+        "03-iceland-sunset.jpg" -> "Iceland at sunset"
+        "04-falcon-front.jpg" -> "Falcon · front"
+        "05-falcon-profile.jpg" -> "Falcon · profile"
+        else -> name.substringBeforeLast('.').replace('-', ' ').replaceFirstChar { it.uppercase() }
+    }
 
     private fun intervalLabel(ms: Long) = intervals.firstOrNull { it.second == ms }?.first ?: "${ms / 1000} seconds"
+
+    // Decode a small preview so the wallpaper list remains light on low-memory TV boxes.
+    private fun loadWallpaperThumbnail(name: String): Bitmap? = runCatching {
+        val path = "wallpapers/$name"
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        assets.open(path).use { BitmapFactory.decodeStream(it, null, bounds) }
+        var sample = 1
+        while (bounds.outWidth / sample > 320 || bounds.outHeight / sample > 180) sample *= 2
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredConfig = Bitmap.Config.RGB_565
+        }
+        assets.open(path).use { BitmapFactory.decodeStream(it, null, options) }
+    }.getOrNull()
+
+    // Put a cropped photo preview before its title in the TV-remote-friendly settings row.
+    private fun addWallpaperThumbnail(row: View, name: String) {
+        val preview = android.widget.ImageView(this).apply {
+            setImageBitmap(loadWallpaperThumbnail(name))
+            scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+            contentDescription = wallpaperLabel(name)
+        }
+        (row as LinearLayout).addView(preview, 0, LinearLayout.LayoutParams(dp(96), dp(54)).apply {
+            rightMargin = dp(16)
+        })
+    }
+
+    // Mark the chosen photo or slideshow mode with a check instead of the regular navigation arrow.
+    private fun markWallpaperChoice(row: View, selected: Boolean) {
+        val marker = (row as? LinearLayout)?.getChildAt(row.childCount - 1) as? TextView ?: return
+        marker.text = if (selected) "\u2713" else "\u203A"
+        marker.setTextColor(if (selected) 0xFF1971C2.toInt() else 0xFF8A93A6.toInt())
+    }
 
     private fun wallpaperSummary(home: android.content.SharedPreferences): String {
         if (WallpaperView.isOff(this)) return "Off (plain background)"
         val names = WallpaperView.wallpaperNames(this)
         if (names.isEmpty()) return "Built-in mountain scene"
         val fixed = home.getString(WallpaperView.PREF_FIXED, null)?.takeIf { it in names }
-        return if (fixed != null) wallpaperLabel(fixed, names)
-        else "Rotate all ${names.size}, every " + intervalLabel(home.getLong(WallpaperView.PREF_INTERVAL, WallpaperView.DEFAULT_INTERVAL))
+        return if (fixed != null) wallpaperLabel(fixed)
+        else "Automatic slideshow · ${names.size} photos"
     }
 
     private fun showWallpaper(focusIndex: Int) {
@@ -403,43 +468,86 @@ class SettingsActivity : Activity() {
         val color = 0xFF1971C2.toInt()
         val off = WallpaperView.isOff(this)
         val fixed = home.getString(WallpaperView.PREF_FIXED, null)?.takeIf { it in names }
-        val allLabel = if (names.isEmpty()) "Built-in mountain scene" else "Rotate all ${names.size}"
-        val picture = if (off) "Off" else fixed?.let { wallpaperLabel(it, names) } ?: allLabel
-        row("Picture: $picture", "Turn the wallpaper off, keep one, or show them all in turn", { setLeft("Picture", picture, -1, color) }) {
-            // 0 = Off, 1 = Rotate all (or the built-in scene), 2.. = one wallpaper
-            val choices = listOf("Off (plain background, lightest)", allLabel) + names.map { wallpaperLabel(it, names) }
-            val checked = if (off) 0 else if (fixed == null) 1 else names.indexOf(fixed) + 2
-            AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
-                .setTitle("Wallpaper")
-                .setSingleChoiceItems(choices.toTypedArray(), checked) { d, w ->
-                    home.edit().apply {
-                        when (w) {
-                            0 -> putString(WallpaperView.PREF_FIXED, WallpaperView.FIXED_OFF)
-                            1 -> remove(WallpaperView.PREF_FIXED)
-                            else -> putString(WallpaperView.PREF_FIXED, names[w - 2])
-                        }
-                    }.apply()
-                    wallpaper.reload()
-                    d.dismiss(); showWallpaper(0)
-                }.show()
+        val intervalMs = home.getLong(WallpaperView.PREF_INTERVAL, WallpaperView.DEFAULT_INTERVAL)
+
+        // Save a choice immediately and refresh both the settings preview and the launcher's wallpaper.
+        fun chooseWallpaper(choice: String?) {
+            if (choice == null) home.edit().remove(WallpaperView.PREF_FIXED).apply()
+            else home.edit().putString(WallpaperView.PREF_FIXED, choice).apply()
+            wallpaper.reload()
+            showWallpaper(0)
         }
+
+        val automaticSummary = if (fixed == null && !off) "Selected · every ${intervalLabel(intervalMs)}"
+        else "Cycle through ${names.size} photos · every ${intervalLabel(intervalMs)}"
+        val automatic = row("Automatic slideshow", automaticSummary, {
+            setLeft("Automatic slideshow", automaticSummary, -1, color)
+        }, compact = true) { chooseWallpaper(null) }
+        val autoIcon = TextView(this).apply {
+            text = "\u21BB"
+            textSize = 27f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            background = GradientDrawable().apply {
+                cornerRadius = dp(12).toFloat()
+                setColor(0xFF3878B8.toInt())
+            }
+            contentDescription = "Automatic slideshow"
+        }
+        (automatic as LinearLayout).addView(autoIcon, 0, LinearLayout.LayoutParams(dp(96), dp(54)).apply {
+            rightMargin = dp(16)
+        })
+        markWallpaperChoice(automatic, fixed == null && !off)
+
+        // Each supplied photo is visible as a thumbnail, and selecting a row fixes that wallpaper.
+        names.forEach { name ->
+            val title = wallpaperLabel(name)
+            val selected = fixed == name
+            val subtitle = if (selected) "Selected wallpaper" else "Use this photo"
+            val photoRow = row(title, subtitle, { setLeft(title, subtitle, -1, color) }, compact = true) {
+                chooseWallpaper(name)
+            }
+            addWallpaperThumbnail(photoRow, name)
+            markWallpaperChoice(photoRow, selected)
+        }
+
+        val offRow = row("Off", "Use a plain dark background", {
+            setLeft("Wallpaper off", "Plain dark background", -1, color)
+        }, compact = true) { chooseWallpaper(WallpaperView.FIXED_OFF) }
+        val offIcon = TextView(this).apply {
+            text = "OFF"
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setTextColor(0xFFE7EAF0.toInt())
+            background = GradientDrawable().apply {
+                cornerRadius = dp(12).toFloat()
+                setColor(0xFF343941.toInt())
+            }
+            contentDescription = "Wallpaper off"
+        }
+        (offRow as LinearLayout).addView(offIcon, 0, LinearLayout.LayoutParams(dp(96), dp(54)).apply {
+            rightMargin = dp(16)
+        })
+        markWallpaperChoice(offRow, off)
+
         if (off || names.isEmpty()) { focusAt(focusIndex); return }
-        val ms = home.getLong(WallpaperView.PREF_INTERVAL, WallpaperView.DEFAULT_INTERVAL)
-        val every = if (fixed != null) "Only used when rotating" else intervalLabel(ms)
-        row("Change every: " + intervalLabel(ms), every, { setLeft("Change every", intervalLabel(ms), -1, color) }) {
+        val every = if (fixed != null) "Automatic slideshow only" else "Changes automatically"
+        row("Change every: ${intervalLabel(intervalMs)}", every, {
+            setLeft("Change every", intervalLabel(intervalMs), -1, color)
+        }) {
             AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
                 .setTitle("Change wallpaper every")
-                .setSingleChoiceItems(intervals.map { it.first }.toTypedArray(), intervals.indexOfFirst { it.second == ms }) { d, w ->
+                .setSingleChoiceItems(intervals.map { it.first }.toTypedArray(), intervals.indexOfFirst { it.second == intervalMs }) { d, w ->
                     home.edit().putLong(WallpaperView.PREF_INTERVAL, intervals[w].second).apply()
                     wallpaper.reload()
-                    d.dismiss(); showWallpaper(1)
+                    d.dismiss(); showWallpaper(names.size + 2)
                 }.show()
         }
         val zoom = home.getBoolean(WallpaperView.PREF_ZOOM, false)
         row("Motion: " + if (zoom) "On" else "Off", "Slow zoom on the wallpaper (Off is lighter on slow boxes)", { setLeft("Motion", if (zoom) "On" else "Off", -1, color) }) {
             home.edit().putBoolean(WallpaperView.PREF_ZOOM, !zoom).apply()
             wallpaper.reload()
-            showWallpaper(2)
+            showWallpaper(names.size + 3)
         }
         focusAt(focusIndex)
     }

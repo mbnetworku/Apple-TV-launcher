@@ -7,15 +7,16 @@ Built for old, low-memory TV boxes (tested on Android 5.1.1, 8.0 and 9, 1.5 to 1
 
 ## Download
 
-**[⬇ Download the latest version (AppleTVHome.apk)](https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AppleTVHome.apk)**: always the newest release. Works on Android 5.0 and newer.
+**Build 1.2.66 for review:** [Modern APK](releases/Apple-TV-Home-1.2.66-Modern.apk) · [Legacy APK](releases/Apple-TV-Home-1.2.66-Legacy.apk). Both support Android 4.2 and newer. The Modern build targets API 26; Legacy targets API 22 for older TV Wi-Fi scan behavior.
 
-On a TV, open the **Downloader** app and type: `github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AppleTVHome.apk`
+The tagged **[GitHub Releases](https://github.com/mbnetworku/Apple-TV-launcher/releases)** contain published builds. On a TV, use a browser or file manager to download either APK from this branch, then open it to install.
 
-All releases, with release notes, are on the **[Releases page](https://github.com/mbnetworku/Apple-TV-launcher/releases)**. Older versions:
+Version history:
 
 | Version | Date | What's new | Download |
 |---|---|---|---|
-| **1.2.5** (latest) | 2026-11-05 | Adds the Wallpaper settings (off, one picture or rotate, interval, motion) to 1.2.4 | [AppleTVLauncher-1.2.5.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/download/v1.2.5/AppleTVLauncher-1.2.5.apk) |
+| **1.2.66** (branch build) | 2026-12-16 | Five selectable wallpapers and slideshow; HP4105 Wi-Fi handoff; AirPlay shortcuts; launcher screenshots | [Modern](releases/Apple-TV-Home-1.2.66-Modern.apk) · [Legacy](releases/Apple-TV-Home-1.2.66-Legacy.apk) |
+| 1.2.5 | 2026-11-05 | Adds Wallpaper settings (off, one picture or rotate, interval, motion) to 1.2.4 | [AppleTVLauncher-1.2.5.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/download/v1.2.5/AppleTVLauncher-1.2.5.apk) |
 | 1.2.4 | 2026-11-05 | Clock time zone option in Settings, cleaner app grid | [AppleTVLauncher-1.2.4.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/download/v1.2.4/AppleTVLauncher-1.2.4.apk) |
 | 1.2.2 | 2026-11-05 | Live Storage page, Network page, tick sound, bug fixes | [AppleTVLauncher-1.2.2.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/download/v1.2.2/AppleTVLauncher-1.2.2.apk) |
 | 1.1.9 | 2026-11-05 | Input button only on TVs that have inputs, smaller Settings rows | [AppleTVLauncher-1.1.9.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/download/v1.1.9/AppleTVLauncher-1.1.9.apk) |
@@ -45,7 +46,7 @@ Full step-by-step commands, the debloat list, undo and troubleshooting: [SETUP-N
 - Frosted dock with a row of rounded app tiles. The selected tile pops up with a small bounce and a white outline.
 - Press Down for the "All apps" view: the first row rises, the other rows come up, the background dims and the app name appears under the selected tile. How far it rises depends on how many apps you have.
 - Rotating wallpapers with a slow zoom and cross-fade (`app/src/main/assets/wallpapers`). With no images the launcher draws its own mountain scene.
-- Settings → Wallpaper: turn the wallpaper off (plain dark background, lightest on slow boxes), keep one picture, or rotate them all; choose how often it changes (15 seconds to 15 minutes) and switch the slow zoom on or off.
+- Settings → Wallpaper: preview and choose any of five supplied photos, turn the wallpaper off, or rotate them automatically; set the interval and slow zoom.
 - Fixed top bar: Bluetooth (when on), LAN (when the cable is connected), Wi-Fi network name, a clock that opens Date and time settings, a volume button and a settings button. A large clock and date sit on the left (12 or 24 hour, chosen in Settings). Each item opens the matching Settings page.
 - Press and hold an app with the mouse and drag it to a new place; release without moving (or long-press OK, or press Menu) for Move, Hide, Uninstall (or App info for built-in system apps). A "Hidden apps" tile brings hidden apps back.
 - Apple TV–style Settings: Wi-Fi (scan, connect with password), Bluetooth (on/off, scan, pair, forget), Speed boost (free memory, animation speed) and shortcuts to the system Sound, Display, Apps, Date, Language, Accessibility and About screens.
@@ -54,6 +55,24 @@ Full step-by-step commands, the debloat list, undo and troubleshooting: [SETUP-N
 - **Input** button in the top bar and the remote's Source key open the TV's own input menu (HDMI, AV, VGA, antenna). The button is hidden on devices that have no TV inputs. **Start-up input** can open one input automatically when the TV starts.
 - **Icon size**, **Favorite apps**, **Clock time zone** (for devices whose own time zone is unset) and a soft **tick sound** (on or off) on arrows and OK.
 - Pre-installed system apps that have a screen are shown too; hide any you don't want.
+- On HP4105 only, selecting Wi-Fi while the radio is on but disconnected opens Android's network chooser so nearby networks can be selected. Other TV models keep the launcher Wi-Fi panel.
+- When the separate AirPlay Receiver app is installed, the home bar shows an AirPlay shortcut and Control Center has a shortcut to its Settings entry. Receiver name, password and approval controls remain in the receiver app.
+
+## Screenshots
+
+Captured on the HP4105 Android TV with Apple TV Home 1.2.66. The screenshots show the home screen, app grid, Control Center, settings, wallpaper picker and AirPlay settings shortcut.
+
+| Home | All apps |
+|---|---|
+| ![Launcher home screen](docs/screenshots/home.png) | ![All apps screen](docs/screenshots/all-apps.png) |
+
+| Control Center | Home screen settings |
+|---|---|
+| ![Control Center with AirPlay shortcut](docs/screenshots/control-center.png) | ![Home screen settings](docs/screenshots/settings-home.png) |
+
+| Wallpaper picker | AirPlay settings shortcut |
+|---|---|
+| ![Wallpaper picker with automatic slideshow and five previews](docs/screenshots/wallpaper-picker.png) | ![AirPlay Receiver settings entry](docs/screenshots/airplay-settings.png) |
 
 ## Install, method 1: with USB debugging (adb)
 
@@ -96,4 +115,4 @@ The `legacy` APK targets SDK 22 for Android 8 TV firmware where newer targets ca
 
 ## Wallpapers
 
-The pictures in `app/src/main/assets/wallpapers` are not mine. They belong to their respective photographers and artists, and are included only as sample wallpapers. Replace them with your own images (`.jpg`, `.png` or `.webp`, about 1920x1080) or remove any you do not have the right to share.
+The five wallpapers in `app/src/main/assets/wallpapers` were supplied for this project. The picker lets you select one image or enable the automatic slideshow. Replace or remove any image you do not have the right to redistribute.
