@@ -594,8 +594,14 @@ class MainActivity : Activity() {
 
         // Build a short two-line status tile with enough width for a TV remote's focus highlight.
         fun statusTile(icon: View, titleText: String, detailText: String, action: () -> Unit): View {
-            val title = label(titleText, 12f, Color.WHITE).apply { setShadowLayer(4f, 0f, 1f, 0xAA000000.toInt()) }
-            val detail = label(detailText, 9.5f, 0xDDF5F8FF.toInt())
+            // Medium-weight Roboto keeps short control names crisp and consistent with the launcher headings.
+            val title = label(titleText, 13f, Color.WHITE).apply {
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setShadowLayer(4f, 0f, 1f, 0xAA000000.toInt())
+            }
+            val detail = label(detailText, 10f, 0xDDF5F8FF.toInt()).apply {
+                typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            }
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -849,15 +855,21 @@ class MainActivity : Activity() {
             val heading = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(4), 0, dp(4), dp(10))
-                addView(label(if (isWifi) "Wi-Fi" else "Bluetooth", 18f, Color.WHITE))
-                addView(label(if (isWifi) wifiLine else bluetoothLine, 12f, 0xE5F5F8FF.toInt()))
+                addView(label(if (isWifi) "Wi-Fi" else "Bluetooth", 18f, Color.WHITE).apply {
+                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                })
+                addView(label(if (isWifi) wifiLine else bluetoothLine, 12f, 0xE5F5F8FF.toInt()).apply {
+                    typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+                })
             }
             card.addView(heading, LinearLayout.LayoutParams(-1, -2))
 
             // Reuse the TV-friendly focus animation, with no opening delay on this second pop-up.
             val buttons = ArrayList<View>()
             fun popupAction(title: String, action: () -> Unit) {
-                val titleView = label(title, 13f, Color.WHITE)
+                val titleView = label(title, 14f, Color.WHITE).apply {
+                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                }
                 val button = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
