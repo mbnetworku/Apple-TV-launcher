@@ -92,6 +92,11 @@ class MainActivity : Activity() {
     // Six tiles is the roomy default; the saved choice still controls the grid, capped at three in portrait.
     private val perRow: Int get() = prefs.getInt("cols", 6).coerceIn(3, 10).let { if (portrait) minOf(it, 3) else it }
     private lateinit var pill: LinearLayout
+    private var controlPanelDepth = 0
+    private var panelBackdropSaved = false
+    private var savedShelfLogoAlpha = 0.8f
+    private var savedShelfNameAlpha = 1f
+    private var panelBackdropRestore: Runnable? = null
 
     private var wheelAt = 0L  // time of the last mouse-wheel step
 
@@ -105,6 +110,41 @@ class MainActivity : Activity() {
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    // Fade the enlarged selected-app art while a glass panel is open, without hiding launcher icons.
+    private fun beginControlPanelBackdrop() {
+        panelBackdropRestore?.let(handler::removeCallbacks)
+        panelBackdropRestore = null
+        if (!panelBackdropSaved) {
+            savedShelfLogoAlpha = shelfLogo.alpha
+            savedShelfNameAlpha = shelfName.alpha
+            panelBackdropSaved = true
+        }
+        controlPanelDepth++
+        shelfLogo.animate().cancel()
+        shelfName.animate().cancel()
+        shelfLogo.animate().alpha(0.16f).setDuration(180L).start()
+        shelfName.animate().alpha(0.22f).setDuration(180L).start()
+    }
+
+    // Restore selected-app art only after nested Control Center popups have all closed.
+    private fun endControlPanelBackdrop() {
+        controlPanelDepth = (controlPanelDepth - 1).coerceAtLeast(0)
+        if (controlPanelDepth > 0) return
+        val restore = Runnable {
+            if (controlPanelDepth == 0 && panelBackdropSaved) {
+                shelfLogo.animate().cancel()
+                shelfName.animate().cancel()
+                shelfLogo.animate().alpha(savedShelfLogoAlpha).setDuration(180L).start()
+                shelfName.animate().alpha(savedShelfNameAlpha).setDuration(180L).withEndAction {
+                    if (controlPanelDepth == 0) panelBackdropSaved = false
+                }.start()
+            }
+            panelBackdropRestore = null
+        }
+        panelBackdropRestore = restore
+        handler.postDelayed(restore, 180L)
+    }
 
     // A real pane of glass is never one flat tint: light catches its top edge and it's dimmer
     // lower down. A two-stop diagonal gradient plus a soft white edge gives that in one drawable,
@@ -498,13 +538,15 @@ class MainActivity : Activity() {
     // Draw a neutral, translucent glass Control Center so the TV artwork remains visible behind it.
     private fun showControlCenter() {
         val dlg = android.app.Dialog(this, android.R.style.Theme_Translucent_NoTitleBar)
+        beginControlPanelBackdrop()
+        dlg.setOnDismissListener { endControlPanelBackdrop() }
         dlg.window?.apply {
             addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            attributes = attributes.apply { dimAmount = 0.04f }
-            // Apply only a light blur so wallpaper and app artwork stay recognizable behind the glass.
+            attributes = attributes.apply { dimAmount = 0.14f }
+            // Use a stronger blur on supported Android versions while keeping the wallpaper recognizable.
             if (android.os.Build.VERSION.SDK_INT >= 31) {
                 addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-                attributes = attributes.apply { blurBehindRadius = dp(12) }
+                attributes = attributes.apply { blurBehindRadius = dp(20) }
             }
         }
         dlg.setCanceledOnTouchOutside(true)
@@ -660,12 +702,14 @@ class MainActivity : Activity() {
             val timerIsActive = currentEnd > System.currentTimeMillis()
             val currentMinutes = ((currentEnd - System.currentTimeMillis() + 59_999L) / 60_000L).coerceAtLeast(0L)
             val sleepDialog = android.app.Dialog(this, android.R.style.Theme_Translucent_NoTitleBar)
+            beginControlPanelBackdrop()
+            sleepDialog.setOnDismissListener { endControlPanelBackdrop() }
             sleepDialog.window?.apply {
                 addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-                attributes = attributes.apply { dimAmount = 0.04f }
+                attributes = attributes.apply { dimAmount = 0.14f }
                 if (android.os.Build.VERSION.SDK_INT >= 31) {
                     addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-                    attributes = attributes.apply { blurBehindRadius = dp(10) }
+                    attributes = attributes.apply { blurBehindRadius = dp(18) }
                 }
             }
             sleepDialog.setCanceledOnTouchOutside(true)
@@ -831,12 +875,14 @@ class MainActivity : Activity() {
             }
 
             val popup = android.app.Dialog(this, android.R.style.Theme_Translucent_NoTitleBar)
+            beginControlPanelBackdrop()
+            popup.setOnDismissListener { endControlPanelBackdrop() }
             popup.window?.apply {
                 addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-                attributes = attributes.apply { dimAmount = 0.06f }
+                attributes = attributes.apply { dimAmount = 0.14f }
                 if (android.os.Build.VERSION.SDK_INT >= 31) {
                     addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-                    attributes = attributes.apply { blurBehindRadius = dp(8) }
+                    attributes = attributes.apply { blurBehindRadius = dp(18) }
                 }
             }
             popup.setCanceledOnTouchOutside(true)
