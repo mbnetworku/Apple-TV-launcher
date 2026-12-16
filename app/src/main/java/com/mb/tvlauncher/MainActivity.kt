@@ -551,6 +551,7 @@ class MainActivity : Activity() {
                     when (glyph) {
                         is GlyphView -> { glyph.ink = focusInk; glyph.invalidate() }
                         is StatusIcon -> glyph.setInk(focusInk)
+                        is WifiToggleVisual -> glyph.isHighlighted = hasFocus
                     }
                 }
                 texts.forEachIndexed { index, label ->
@@ -872,23 +873,8 @@ class MainActivity : Activity() {
             val stateLabel = label(if (isWifi) wifiLine else bluetoothLine, 12f, 0xE5F5F8FF.toInt()).apply {
                 typeface = Typeface.create("sans-serif", Typeface.NORMAL)
             }
-            val wifiSwitch = if (isWifi) android.widget.Switch(this).apply {
-                isChecked = wifiEnabledAtOpen
-                isFocusable = false
-                isFocusableInTouchMode = false
-                isClickable = false
-                isLongClickable = false
-                contentDescription = if (wifiEnabledAtOpen) "Wi-Fi On" else "Wi-Fi Off"
-                if (android.os.Build.VERSION.SDK_INT >= 23) {
-                    thumbTintList = android.content.res.ColorStateList(
-                        arrayOf(intArrayOf()), intArrayOf(0xFFF5F5F7.toInt())
-                    )
-                    trackTintList = android.content.res.ColorStateList(
-                        arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-                        intArrayOf(0xFF92949A.toInt(), 0xFF5B5D62.toInt())
-                    )
-                }
-            } else null
+            // Draw the switch inside a fixed viewport so platform-specific Switch insets cannot clip it.
+            val wifiToggle = if (isWifi) WifiToggleVisual(this, wifiEnabledAtOpen) else null
             val titleRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -898,7 +884,9 @@ class MainActivity : Activity() {
                     else -> "Wi-Fi Off. Press OK to turn it on"
                 }
                 addView(titleLabel, LinearLayout.LayoutParams(0, -2, 1f))
-                wifiSwitch?.let { addView(it, LinearLayout.LayoutParams(-2, dp(40))) }
+                wifiToggle?.let {
+                    addView(it, LinearLayout.LayoutParams(dp(48), dp(28)).apply { marginEnd = dp(3) })
+                }
             }
             val heading = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -915,7 +903,7 @@ class MainActivity : Activity() {
                 // Android permits this request for our older target; some TV firmware can still reject it.
                 val accepted = runCatching { wifiManager.setWifiEnabled(requestedEnabled) }.getOrDefault(false)
                 if (!accepted) {
-                    wifiSwitch?.isChecked = currentlyEnabled
+                    wifiToggle?.isWifiEnabled = currentlyEnabled
                     stateLabel.text = if (currentlyEnabled) "Wi-Fi is on" else "Wi-Fi is off"
                     Toast.makeText(this, "Opening Wi-Fi settings", Toast.LENGTH_SHORT).show()
                     popup.dismiss()
@@ -923,8 +911,7 @@ class MainActivity : Activity() {
                     return
                 }
 
-                wifiSwitch?.isChecked = requestedEnabled
-                wifiSwitch?.contentDescription = if (requestedEnabled) "Wi-Fi On" else "Wi-Fi Off"
+                wifiToggle?.isWifiEnabled = requestedEnabled
                 titleRow.contentDescription = if (requestedEnabled) "Wi-Fi is turning on" else "Wi-Fi is turning off"
                 stateLabel.text = if (requestedEnabled) "Turning Wi-Fi on…" else "Turning Wi-Fi off…"
                 titleRow.isEnabled = false
@@ -953,7 +940,7 @@ class MainActivity : Activity() {
                     titleRow,
                     listOf(titleLabel),
                     1.015f,
-                    emptyList(),
+                    listOfNotNull(wifiToggle),
                     tileBackground(15),
                     tileBackground(15, focused = true),
                     minClickDelayMs = 0L,
@@ -1666,6 +1653,61 @@ class MainActivity : Activity() {
     }
 }
 
+
+// A compact custom toggle keeps the full track and thumb visible inside the TV popup row.
+@SuppressLint("ViewConstructor")
+private class WifiToggleVisual(context: Context, initiallyEnabled: Boolean) : View(context) {
+    private val density = resources.displayMetrics.density
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+
+    // Keep this visual state synchronized with the real Wi-Fi radio state requested by the popup.
+    var isWifiEnabled = initiallyEnabled
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    // Darken the track when the parent row receives the pale D-pad focus highlight.
+    var isHighlighted = false
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    // Measure to a stable compact size instead of inheriting platform switch insets.
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val requestedWidth = (48f * density).toInt()
+        val requestedHeight = (28f * density).toInt()
+        setMeasuredDimension(
+            resolveSize(requestedWidth, widthMeasureSpec),
+            resolveSize(requestedHeight, heightMeasureSpec)
+        )
+    }
+
+    // Draw the pill and thumb wholly inside their measured bounds to avoid clipping at the row edge.
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        super.onDraw(canvas)
+        val inset = 2f * density
+        val track = android.graphics.RectF(inset, inset, width - inset, height - inset)
+        val trackRadius = track.height() / 2f
+        paint.style = android.graphics.Paint.Style.FILL
+        paint.color = when {
+            isHighlighted -> if (isWifiEnabled) 0xFF74777F.toInt() else 0xFF5E6168.toInt()
+            isWifiEnabled -> 0xFFBEC3CB.toInt()
+            else -> 0xFF5B5E65.toInt()
+        }
+        canvas.drawRoundRect(track, trackRadius, trackRadius, paint)
+
+        val thumbRadius = trackRadius - 3f * density
+        val thumbX = if (isWifiEnabled) track.right - trackRadius else track.left + trackRadius
+        paint.color = when {
+            isHighlighted -> Color.WHITE
+            isWifiEnabled -> 0xFF34363C.toInt()
+            else -> 0xFFF0F1F4.toInt()
+        }
+        canvas.drawCircle(thumbX, height / 2f, thumbRadius, paint)
+    }
+}
 
 // Small drawn icons for the Control Center (the TV font has no power symbol, so it is drawn here).
 @SuppressLint("ViewConstructor") // Instantiated directly by the programmatic launcher UI.
