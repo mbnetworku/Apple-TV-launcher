@@ -510,19 +510,19 @@ class MainActivity : Activity() {
         dlg.setCanceledOnTouchOutside(true)
         val openedAt = System.currentTimeMillis()
 
-        // Use a cool neutral glass palette and a blue focus glow for clear remote navigation.
+        // Use the same smoke-glass neutrals and soft light focus used by the rest of the launcher UI.
         fun tileBackground(radius: Int, focused: Boolean = false, power: Boolean = false) =
             GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 when {
-                    power && focused -> intArrayOf(0xD9E8F1FC.toInt(), 0xD0B8CDE8.toInt())
-                    power -> intArrayOf(0x705A6C82.toInt(), 0x69435468.toInt())
-                    focused -> intArrayOf(0x906A94C2.toInt(), 0x895B7EAA.toInt())
-                    else -> intArrayOf(0x48344153.toInt(), 0x43283343.toInt())
+                    power && focused -> intArrayOf(0x99F2F2F7.toInt(), 0x88D9D9DE.toInt())
+                    power -> intArrayOf(0x66585A60.toInt(), 0x6045484E.toInt())
+                    focused -> intArrayOf(0x99F2F2F7.toInt(), 0x88D9D9DE.toInt())
+                    else -> intArrayOf(0x4954565D.toInt(), 0x4044474D.toInt())
                 }
             ).apply {
                 cornerRadius = dp(radius).toFloat()
-                setStroke(dp(if (focused) 2 else 1), if (focused) 0xDDE7F2FF.toInt() else 0x668AA8C4.toInt())
+                setStroke(dp(if (focused) 2 else 1), if (focused) 0xF2FFFFFF.toInt() else 0x70FFFFFF.toInt())
             }
 
         // Keep labels white while focus uses a pale blue lift instead of turning the tile white.
@@ -546,13 +546,20 @@ class MainActivity : Activity() {
                 if (android.os.Build.VERSION.SDK_INT >= 21) {
                     focusedView.elevation = if (hasFocus) dp(12).toFloat() else 0f
                 }
+                val focusInk = if (hasFocus) 0xFF202124.toInt() else Color.WHITE
                 glyphs.forEach { glyph ->
                     when (glyph) {
-                        is GlyphView -> { glyph.ink = Color.WHITE; glyph.invalidate() }
-                        is StatusIcon -> glyph.setInk(Color.WHITE)
+                        is GlyphView -> { glyph.ink = focusInk; glyph.invalidate() }
+                        is StatusIcon -> glyph.setInk(focusInk)
                     }
                 }
-                texts.forEach { label -> label.setTextColor(0xFFF5F8FF.toInt()) }
+                texts.forEachIndexed { index, label ->
+                    label.setTextColor(when {
+                        !hasFocus -> 0xFFF5F5F7.toInt()
+                        index == 0 -> 0xFF202124.toInt()
+                        else -> 0xFF55565B.toInt()
+                    })
+                }
                 focusedView.animate().cancel()
                 focusedView.animate()
                     .scaleX(if (hasFocus) grow else 1f)
@@ -664,10 +671,10 @@ class MainActivity : Activity() {
                 setPadding(dp(14), dp(12), dp(14), dp(12))
                 background = GradientDrawable(
                     GradientDrawable.Orientation.TL_BR,
-                    intArrayOf(0x78404D60.toInt(), 0x72374153.toInt(), 0x692B3545.toInt())
+                    intArrayOf(0x704E4F54.toInt(), 0x68424449.toInt(), 0x6036383D.toInt())
                 ).apply {
                     cornerRadius = dp(24).toFloat()
-                    setStroke(dp(1), 0x668AA8C4.toInt())
+                    setStroke(dp(1), 0x66FFFFFF.toInt())
                 }
             }
             val heading = LinearLayout(this).apply {
@@ -833,10 +840,10 @@ class MainActivity : Activity() {
                 setPadding(dp(16), dp(14), dp(16), dp(14))
                 background = GradientDrawable(
                     GradientDrawable.Orientation.TL_BR,
-                    intArrayOf(0x86404D60.toInt(), 0x7D303B4B.toInt(), 0x76242E3C.toInt())
+                    intArrayOf(0x8052565C.toInt(), 0x78474B51.toInt(), 0x70393B40.toInt())
                 ).apply {
                     cornerRadius = dp(22).toFloat()
-                    setStroke(dp(1), 0x778AA8C4.toInt())
+                    setStroke(dp(1), 0x77FFFFFF.toInt())
                 }
             }
             val heading = LinearLayout(this).apply {
@@ -1037,10 +1044,10 @@ class MainActivity : Activity() {
             setPadding(dp(10), dp(10), dp(10), dp(10))
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                intArrayOf(0x483B4656.toInt(), 0x44333E4D.toInt(), 0x402A3442.toInt())
+                intArrayOf(0x483F4045.toInt(), 0x4436373D.toInt(), 0x402C2D32.toInt())
             ).apply {
                 cornerRadius = dp(24).toFloat()
-                setStroke(dp(1), 0x668AA8C4.toInt())
+                setStroke(dp(1), 0x66FFFFFF.toInt())
             }
         }
         panel.addView(mainRow, LinearLayout.LayoutParams(-1, dp(104)))
@@ -1526,7 +1533,7 @@ class MainActivity : Activity() {
         popup.anchorView = inputGroup
         popup.width = dp(160)
         popup.isModal = true
-        popup.setBackgroundDrawable(GradientDrawable().apply { cornerRadius = dp(20).toFloat(); setColor(0xF0202433.toInt()); setStroke(1, 0x66FFFFFF) })
+        popup.setBackgroundDrawable(GradientDrawable().apply { cornerRadius = dp(20).toFloat(); setColor(0xF0202024.toInt()); setStroke(1, 0x66FFFFFF) })
         popup.setAdapter(object : android.widget.ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, labels) {
             override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
                 val name = labels[position]
