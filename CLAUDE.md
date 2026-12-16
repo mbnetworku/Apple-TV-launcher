@@ -1,6 +1,6 @@
 # Apple TV Home: notes for Claude and other contributors
 
-Android TV launcher in Kotlin (no AndroidX, minSdk 17, targetSdk 22; 1.2.6 runs on Android 4.2, newer-API calls are guarded by SDK_INT checks). Package `com.mb.appletvlauncher`, code in `com.mb.tvlauncher`. This repo also holds `VolumeBar/`, a tiny separate app that puts a volume control in the notification area.
+Android TV launcher in Kotlin (no AndroidX, minSdk 17; legacy targets SDK 22 for older Wi-Fi firmware, modern targets SDK 26 to avoid Android 12 older-target warnings). Package `com.mb.appletvlauncher`, code in `com.mb.tvlauncher`. This repo also holds `VolumeBar/`, a tiny separate app that puts a volume control in the notification area.
 
 Target device the project was built and tested on: an Android 5.1.1 TV box (Amlogic, model KII PRO, 1.8 GB RAM, 32-bit ARM, rooted, controlled with a USB mouse, no remote). Everything below assumes a box like that.
 
@@ -21,8 +21,8 @@ Target device the project was built and tested on: an Android 5.1.1 TV box (Amlo
 Needs: JDK 17, Android SDK platform 34 + build-tools 34.0.0, platform-tools (`adb`), Gradle 8.7, and the TV on the same network with network ADB on (port 5555). Do not put the TV's IP address in the repo; use `<TV_IP>` below.
 1. Connect: `adb connect <TV_IP>:5555`, accept the prompt on the TV. Check `adb shell getprop ro.build.version.release` and `ro.product.cpu.abilist`.
 2. Back up first: `adb shell pm list packages -f` and `adb shell su -c 'pm list packages -d'` into a folder outside the repo, plus a script that re-enables whatever gets disabled.
-3. Build: `gradle assembleDebug` in this folder, and again inside `VolumeBar/`. Outputs: `app/build/outputs/apk/debug/app-debug.apk`. Check `local.properties` has `sdk.dir` with escaped backslashes (`C\:\\Users\\...`); a single-backslash path makes Gradle fail with "filename ... syntax is incorrect".
-4. Install: `adb install -r app/build/outputs/apk/debug/app-debug.apk` for both apps. A version lower than the installed one fails with `INSTALL_FAILED_VERSION_DOWNGRADE`; raise `versionCode` and `versionName` in `app/build.gradle.kts` before every release. An APK built with a newer minSdk fails with `INSTALL_FAILED_OLDER_SDK`.
+3. Build: `gradle assembleModernDebug` in this folder and `gradle assembleDebug` in `VolumeBar/`. Launcher output: `app/build/outputs/apk/modern/debug/app-modern-debug.apk`. Confirm `local.properties` has a valid `sdk.dir` for your Android SDK.
+4. Install: `adb install -r app/build/outputs/apk/modern/debug/app-modern-debug.apk` and `adb install -r VolumeBar/app/build/outputs/apk/debug/app-debug.apk`. Raise `versionCode` and `versionName` before a release. An APK built with a newer minSdk fails with `INSTALL_FAILED_OLDER_SDK`.
 5. Make it the default Home. Android 5 has no `cmd package set-home-activity`. Disable the other launchers with root, one at a time, and check after each: `adb shell "su -c 'pm disable <stock.launcher.package>'"`, then press Home and check `dumpsys window | grep mCurrentFocus` shows `com.mb.appletvlauncher`. On the KII PRO the stock ones were `com.vs.vslauncher` (the real Home) and `com.android.launcher`. Plain `adb shell pm disable-user` is refused on this firmware (SecurityException); `su -c 'pm disable ...'` works. Never disable the stock launcher before this launcher is installed.
 6. Hide the system status bar everywhere (optional): `adb shell settings put global policy_control immersive.status=*`. Undo: `settings put global policy_control null`.
 7. Volume Bar: start it once with `adb shell am start -n com.mb.volumebar/.LaunchActivity`. It needs no extra permission (targetSdk 22).
@@ -36,7 +36,7 @@ Needs: JDK 17, Android SDK platform 34 + build-tools 34.0.0, platform-tools (`ad
 ## Rules and gotchas
 - Never commit personal data: no Wi-Fi names, IP addresses, MAC addresses, e-mail addresses or local file paths (`local.properties` is ignored).
 - Any parent of a tile that has padding needs `clipToPadding = false` and `clipChildren = false`, or the enlarged selected tile gets flat corners.
-- `targetSdk = 22` is deliberate: Android 8.0 TV firmware returned empty Wi-Fi scan lists to apps targeting 23 or newer. Changing the target needs an uninstall first, which clears the default Home setting.
+- Use the `legacy` flavor (target SDK 22) on Android 8 TV firmware with target-dependent empty Wi-Fi scan lists. Use `modern` (target SDK 26) on Android 12 and later to remove the old-target warning. Both flavors support minSdk 17 and share a package ID; install one flavor at a time.
 - Do not use `bringToFront()` on a tile inside its row while dragging: it re-orders the row and the tile jumps away from the pointer. Raise it with `translationZ` (tile and its row) instead.
 - Android 5 has no `cmd`, and `settings list` is missing. `adb shell input tap x y` hits the exact pixel (screen is 1920x1080, density 240), but it cannot do hold-then-drag, so a real mouse drag cannot be tested over ADB.
 - `adb shell input keyevent KEYCODE_VOLUME_*` does not change the volume on this box; change it with the launcher's volume button, the Volume Bar notification, or `AudioManager`.

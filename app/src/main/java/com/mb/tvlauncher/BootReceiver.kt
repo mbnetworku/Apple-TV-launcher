@@ -5,9 +5,11 @@ import android.content.Context
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
+import android.annotation.SuppressLint
 
 // When the TV has started, opens the input chosen in Settings > Start-up input.
 class BootReceiver : BroadcastReceiver() {
+    @SuppressLint("UnspecifiedRegisterReceiverFlag")
     override fun onReceive(context: Context, intent: Intent) {
         val prefs = context.getSharedPreferences("home", Context.MODE_PRIVATE)
         val id = prefs.getString("startup_input", null) ?: return

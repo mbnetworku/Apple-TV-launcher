@@ -90,9 +90,9 @@ To go back: uninstall Apple TV Home. If you disabled the stock launcher, re-enab
 
 ## Build
 
-Needs JDK 17 and the Android SDK (platform 34, build-tools 34.0.0). Create `local.properties` with your `sdk.dir`, then run `gradle assembleDebug`.
+Needs JDK 17 and the Android SDK (platform 34, build-tools 34.0.0). Create `local.properties` with your `sdk.dir`, then run `gradle assembleModernRelease` for Android 12+ or `gradle assembleLegacyRelease` for older Wi-Fi firmware.
 
-The app targets SDK 22 on purpose. On the Android 8.0 TV it was built for, newer targets get an empty Wi-Fi scan list.
+The `legacy` APK targets SDK 22 for Android 8 TV firmware where newer targets can return an empty Wi-Fi scan list. The `modern` APK targets SDK 26, which removes Android 12's old-target warning while keeping minSdk 17.
 
 ## Wallpapers
 

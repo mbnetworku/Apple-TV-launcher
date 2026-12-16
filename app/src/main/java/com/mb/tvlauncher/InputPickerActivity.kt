@@ -1,6 +1,7 @@
 package com.mb.tvlauncher
 
 import android.app.Activity
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -16,6 +17,7 @@ import android.widget.TextView
 
 // Small Input pop-up shown over whatever is on screen when the remote's Source button is pressed.
 // It does not bring up the launcher. Back or a click outside closes it.
+@SuppressLint("SetTextI18n", "ViewConstructor")
 class InputPickerActivity : Activity() {
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()

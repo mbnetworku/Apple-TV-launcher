@@ -1,6 +1,8 @@
 package com.mb.tvlauncher
 
 import android.Manifest
+import android.annotation.SuppressLint
+import android.annotation.TargetApi
 import android.app.Activity
 import android.app.ActivityManager
 import android.app.AlertDialog
@@ -33,6 +35,7 @@ import android.widget.TextView
 import android.widget.Toast
 import java.util.Locale
 
+@SuppressLint("MissingPermission", "SetTextI18n") // Bluetooth operations have a guarded permission flow; UI strings are currently English-only.
 class SettingsActivity : Activity() {
 
     private lateinit var iconBox: FrameLayout
@@ -104,9 +107,17 @@ class SettingsActivity : Activity() {
         root.addView(TextView(this).apply { text = "Settings"; setTextColor(0xFF7C8699.toInt()); textSize = 22f; gravity = Gravity.CENTER }, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL or Gravity.TOP).apply { topMargin = dp(22) })
         setContentView(root)
 
-        if (android.os.Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION), 1)
+        val runtimePermissions = buildList {
+            if (android.os.Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                add(Manifest.permission.ACCESS_COARSE_LOCATION)
+                add(Manifest.permission.ACCESS_FINE_LOCATION)
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 31 && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+                add(Manifest.permission.BLUETOOTH_CONNECT)
+                add(Manifest.permission.BLUETOOTH_SCAN)
+            }
         }
+        if (runtimePermissions.isNotEmpty()) requestAppPermissions(runtimePermissions.toTypedArray(), 1)
         when (intent.getStringExtra("page")) {
             "wifi" -> { direct = true; showWifi(0) }
             "bt" -> { direct = true; showBluetooth(0) }
@@ -118,6 +129,22 @@ class SettingsActivity : Activity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) SystemBar.apply(this)  // keep the bottom system bar hidden (or shown) as chosen
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 1 || requestCode == 2) {
+            when (page) {
+                "bt" -> showBluetooth(0)
+                "wifi" -> showWifi(0)
+                "main" -> showMain(lastMainIndex)
+            }
+        }
+    }
+
+    @TargetApi(23)
+    private fun requestAppPermissions(permissions: Array<String>, requestCode: Int) {
+        requestPermissions(permissions, requestCode)
     }
 
     override fun onResume() {
@@ -152,7 +179,7 @@ class SettingsActivity : Activity() {
         if (direct) { finish(); return }
         when (page) {
             "main" -> finish()
-            "wallpaper" -> showHomeScreen(0)
+            "wallpaper", "favs" -> showHomeScreen(0)
             "storage", "boost" -> showGeneral(0)
             "network" -> showWifi(0)
             else -> showMain(lastMainIndex)
@@ -167,7 +194,26 @@ class SettingsActivity : Activity() {
         if (kind >= 0) {
             iconBox.addView(StatusIcon(this, kind), FrameLayout.LayoutParams(minOf(dp(100), iconBox.layoutParams?.width ?: dp(100)), minOf(dp(100), iconBox.layoutParams?.width ?: dp(100)), Gravity.CENTER))
         } else {
-            iconBox.addView(TextView(this).apply { text = title.take(1); setTextColor(Color.WHITE); textSize = 64f; gravity = Gravity.CENTER }, FrameLayout.LayoutParams(-1, -1))
+            // No icon was given: pick a drawn icon that matches the page (never just a letter).
+            val t = title.lowercase()
+            val g = when {
+                t.contains("home screen") -> GlyphView.HOME
+                t.contains("icon size") -> GlyphView.GRID
+                t.contains("favorite") -> GlyphView.STAR
+                t.contains("picture") || t.contains("wallpaper") || t.contains("change every") || t.contains("motion") -> GlyphView.IMAGE
+                t.contains("date") || t.contains("time") || t.contains("clock") -> GlyphView.CLOCK
+                t.contains("storage") -> GlyphView.STORAGE
+                t.contains("speed") || t.contains("animation") -> GlyphView.BOLT
+                else -> -1
+            }
+            val k2 = when {
+                t.contains("sound") || t.contains("audio") -> StatusIcon.VOLUME
+                t.contains("start-up") -> StatusIcon.INPUT
+                else -> StatusIcon.GEAR
+            }
+            val sz = dp(110)
+            if (g >= 0) iconBox.addView(GlyphView(this, g), FrameLayout.LayoutParams(sz, sz, Gravity.CENTER))
+            else iconBox.addView(StatusIcon(this, k2), FrameLayout.LayoutParams(dp(100), dp(100), Gravity.CENTER))
         }
     }
 
@@ -243,7 +289,8 @@ class SettingsActivity : Activity() {
     private fun showMain(focusIndex: Int) {
         startPage("main")
         val home = getSharedPreferences("home", Context.MODE_PRIVATE)
-        val btState = if (bt == null) "Not available" else if (bt.isEnabled) "On" else "Off"
+        val canReadBt = android.os.Build.VERSION.SDK_INT < 31 || checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+        val btState = if (bt == null) "Not available" else if (!canReadBt) "Permission needed" else if (bt.isEnabled) "On" else "Off"
         lastFree = dataSpace().free
         val net = networks()
         val netSummary = if (net.isEmpty()) "Not connected" else net.joinToString("  \u00B7  ") { "${it.kind} ${it.ip ?: ""}".trim() }
@@ -267,13 +314,13 @@ class SettingsActivity : Activity() {
         startPage("home")
         val home = getSharedPreferences("home", Context.MODE_PRIVATE)
         val sizes = listOf("Tiny" to 10, "Small" to 8, "Medium" to 6, "Large" to 5, "Extra large" to 4)
-        val cols = home.getInt("cols", 8)
-        val sizeName = sizes.firstOrNull { it.second == cols }?.first ?: "Small"
+        val cols = home.getInt("cols", 6)
+        val sizeName = sizes.firstOrNull { it.second == cols }?.first ?: "Medium"
         row("Icon size: $sizeName", "How big the app icons are on the home screen", { setLeft("Icon size", sizeName) }) {
             AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
                 .setTitle("Icon size")
-                .setItems(sizes.map { "${it.first}  (${it.second} per row)" }.toTypedArray()) { _, w ->
-                    home.edit().putInt("cols", sizes[w].second).apply(); showHomeScreen(0)
+                .setSingleChoiceItems(sizes.map { "${it.first}  (${it.second} per row)" }.toTypedArray(), sizes.indexOfFirst { it.second == cols }.coerceAtLeast(0)) { d, w ->
+                    home.edit().putInt("cols", sizes[w].second).apply(); d.dismiss(); showHomeScreen(0)
                 }.show()
         }
         val favList = (home.getString("favs", "") ?: "").split("|").filter { it.isNotEmpty() }
@@ -443,32 +490,58 @@ class SettingsActivity : Activity() {
             }.show()
     }
 
-    // Tick the apps that should come first on the home screen (in the order they were ticked).
-    private fun pickFavorites(home: android.content.SharedPreferences) {
+    // Favorite apps is a normal page: every app is a row with its own icon and a tick circle; OK ticks or unticks it.
+    private fun pickFavorites(home: android.content.SharedPreferences, focusIndex: Int = 0) {
         val apps = (home.getString("applist", "") ?: "").split("\n").mapNotNull {
             val p = it.split("\t", limit = 2); if (p.size == 2 && p[0].isNotEmpty()) p[0] to p[1] else null
         }
         if (apps.isEmpty()) { Toast.makeText(this, "Open the home screen once, then try again", Toast.LENGTH_LONG).show(); return }
-        val old = (home.getString("favs", "") ?: "").split("|").filter { it.isNotEmpty() }
+        startPage("favs")
         val sorted = apps.sortedBy { it.second.lowercase() }
-        val checked = BooleanArray(sorted.size) { sorted[it].first in old }
-        AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
-            .setTitle("Favorite apps: tick to show first")
-            .setMultiChoiceItems(sorted.map { it.second }.toTypedArray(), checked) { _, i, c -> checked[i] = c }
-            .setPositiveButton("Save") { _, _ ->
-                val chosen = sorted.indices.filter { checked[it] }.map { sorted[it].first }
-                val ordered = old.filter { it in chosen } + chosen.filter { it !in old }
-                home.edit().putString("favs", ordered.joinToString("|")).apply()
-                reshow()
+        val old = (home.getString("favs", "") ?: "").split("|").filter { it.isNotEmpty() }.toMutableList()
+        fun summary() = if (old.isEmpty()) "None chosen" else "${old.size} chosen"
+        setLeft("Favorite apps", summary())
+        for ((pkg, name) in sorted) {
+            val icon = runCatching { packageManager.getApplicationIcon(pkg) }.getOrNull()
+            val r = row(name, if (pkg in old) "Shown first on the home screen" else null, { setLeftApp(name, summary(), icon) }) {
+                if (pkg in old) old.remove(pkg) else old.add(pkg)
+                home.edit().putString("favs", old.joinToString("|")).apply()
+                pickFavorites(home, list.indexOfChild(currentFocus).coerceAtLeast(0))
             }
-            .setNegativeButton("Cancel", null)
-            .show()
+            // App icon on the left of the row, tick circle on the right (replaces the arrow).
+            val iv = android.widget.ImageView(this).apply { setImageDrawable(icon); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER }
+            (r as LinearLayout).addView(iv, 0, LinearLayout.LayoutParams(dp(44), dp(44)).apply { rightMargin = dp(16) })
+            val chev = r.getChildAt(r.childCount - 1) as TextView
+            chev.text = ""
+            val on = pkg in old
+            chev.background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                if (on) setColor(0xFF0A84FF.toInt()) else { setColor(0x00000000); setStroke(dp(2), 0xFF9AA3B5.toInt()) }
+            }
+            chev.text = if (on) "\u2713" else ""
+            chev.setTextColor(Color.WHITE); chev.gravity = Gravity.CENTER; chev.textSize = 16f
+            chev.layoutParams = LinearLayout.LayoutParams(dp(30), dp(30))
+        }
+        focusAt(focusIndex)
+    }
+
+    // Big app icon on the left side (used by Favorite apps).
+    private fun setLeftApp(title: String, sub: String, icon: android.graphics.drawable.Drawable?) {
+        leftTitle.text = title
+        leftSub.text = sub
+        iconBox.removeAllViews()
+        iconBox.background = GradientDrawable().apply { cornerRadius = dp(44).toFloat(); setColor(0xFFE9EEF7.toInt()) }
+        iconBox.addView(android.widget.ImageView(this).apply { setImageDrawable(icon); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER },
+            FrameLayout.LayoutParams(dp(150), dp(150), Gravity.CENTER))
     }
 
     private fun secured(r: ScanResult) = r.capabilities.contains("WPA") || r.capabilities.contains("WEP") || r.capabilities.contains("PSK")
 
     // Android 12 returns no Wi-Fi networks and no Bluetooth devices to an app while the TV Location setting is off.
-    private fun locationOff(): Boolean = runCatching { Settings.Secure.getInt(contentResolver, Settings.Secure.LOCATION_MODE) == 0 }.getOrDefault(false)
+    @TargetApi(19)
+    private fun locationOff(): Boolean = if (android.os.Build.VERSION.SDK_INT >= 19) runCatching {
+        Settings.Secure.getInt(contentResolver, Settings.Secure.LOCATION_MODE) == 0
+    }.getOrDefault(false) else false
 
     private fun showWifi(focusIndex: Int) {
         startPage("wifi")
@@ -546,6 +619,13 @@ class SettingsActivity : Activity() {
         startPage("bt")
         val b = bt
         if (b == null) { row("Bluetooth is not available on this TV", null) { }; return }
+        if (android.os.Build.VERSION.SDK_INT >= 31 && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+            row("Allow Bluetooth access", "Needed to show and manage paired devices", { setLeft("Bluetooth access", "Permission is needed") }) {
+                requestAppPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN), 2)
+            }
+            focusAt(focusIndex)
+            return
+        }
         val on = b.isEnabled
         row("Bluetooth: " + if (on) "On" else "Off", null, { setLeft("Bluetooth", if (on) "On" else "Off", StatusIcon.BLUETOOTH) }) {
             if (on) b.disable() else b.enable()
@@ -556,7 +636,9 @@ class SettingsActivity : Activity() {
             row(if (b.isDiscovering) "Searching…" else "Scan for devices", "Put your device in pairing mode", { setLeft("Bluetooth", "Scan for devices", StatusIcon.BLUETOOTH) }) {
                 found.clear(); b.cancelDiscovery(); b.startDiscovery()
                 Toast.makeText(this, "Searching for devices", Toast.LENGTH_SHORT).show()
-                handler.postDelayed({ showBluetooth(1) }, 400)
+                // Keep the focus on the row that was pressed (its position moves when the Location row is showing).
+                val keep = list.indexOfChild(currentFocus).coerceAtLeast(0)
+                handler.postDelayed({ showBluetooth(keep) }, 400)
             }
             b.bondedDevices.orEmpty().forEach { d ->
                 row(d.name ?: d.address, "Paired", { setLeft(d.name ?: d.address, "Paired", StatusIcon.BLUETOOTH) }) {
@@ -647,7 +729,8 @@ class SettingsActivity : Activity() {
         }
         track.addView(View(this).apply { background = GradientDrawable().apply { cornerRadius = dp(4).toFloat(); setColor(color) } }, LinearLayout.LayoutParams(0, -1, p.toFloat()))
         track.addView(View(this), LinearLayout.LayoutParams(0, -1, (100 - p).toFloat()))
-        (box as LinearLayout).addView(track, LinearLayout.LayoutParams(-1, dp(10)).apply { topMargin = dp(10) })
+        // The bar goes inside the text column (under the title), because the row itself lays out sideways.
+        ((box as LinearLayout).getChildAt(0) as LinearLayout).addView(track, LinearLayout.LayoutParams(-1, dp(10)).apply { topMargin = dp(10) })
     }
 
     private fun showStorage(focusIndex: Int, measure: Boolean = true) {

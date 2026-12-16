@@ -1,6 +1,7 @@
 package com.mb.tvlauncher
 
 import android.animation.ObjectAnimator
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.ActivityOptions
 import android.app.AlertDialog
@@ -26,7 +27,6 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
-import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -37,6 +37,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+@SuppressLint("SetTextI18n", "ViewConstructor")
 class MainActivity : Activity() {
 
     private class AppEntry(val label: String, val component: ComponentName?, val info: ResolveInfo?, val kind: Int = 0) {
@@ -51,50 +52,6 @@ class MainActivity : Activity() {
     private lateinit var bigDate: TextView
     private lateinit var bigBox: LinearLayout
     private lateinit var inputGroup: View
-    private lateinit var volGroup: View
-    private lateinit var volText: TextView
-    private lateinit var volBar: View
-    private lateinit var volPanel: LinearLayout
-    private lateinit var volPanelText: TextView
-    private val audio by lazy { getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager }
-    private val hideVolume = Runnable { closeVolume() }
-    // Closing the volume panel brings the big shelf logo and name back.
-    private fun closeVolume() {
-        volPanel.visibility = View.GONE
-        shelfLogo.visibility = View.VISIBLE
-        shelfName.visibility = View.VISIBLE
-    }
-
-    private fun volPercent(): Int {
-        val max = audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-        return audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) * 100 / max
-    }
-
-    private fun refreshVolume() {
-        val p = volPercent()
-        volText.text = "$p%"
-        volPanelText.text = "Volume  $p%"
-        (volBar.layoutParams as FrameLayout.LayoutParams).width = volW() * p / 100
-        volBar.requestLayout()
-    }
-
-    private fun showVolume() {
-        refreshVolume()
-        // Lift the panel above the shelf logo, which has its own elevation and would draw on top of it.
-        volPanel.elevation = dp(60).toFloat()
-        // The shelf logo would draw over the panel, so hide it while the panel is open.
-        shelfLogo.visibility = View.INVISIBLE
-        shelfName.visibility = View.INVISIBLE
-        volPanel.visibility = View.VISIBLE
-        volGroup.requestFocus()
-        handler.removeCallbacks(hideVolume)
-        handler.postDelayed(hideVolume, 8_000)
-    }
-
-    private fun stepVolume(dir: Int) {
-        audio.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, if (dir > 0) android.media.AudioManager.ADJUST_RAISE else android.media.AudioManager.ADJUST_LOWER, 0)
-        showVolume()
-    }
     private lateinit var btGroup: View
     private lateinit var lanGroup: View
     private lateinit var wifiGroup: View
@@ -108,6 +65,8 @@ class MainActivity : Activity() {
     private var spacerH = 0
     private var gridTop = 0
     private var movingPkg: String? = null
+    // When the app was picked up; the same long press would otherwise drop it again straight away.
+    private var moveStartedAt = 0L
     private var visibleApps: MutableList<AppEntry> = ArrayList()
     private val handler = Handler(Looper.getMainLooper())
     private val prefs by lazy { getSharedPreferences("home", Context.MODE_PRIVATE) }
@@ -121,7 +80,6 @@ class MainActivity : Activity() {
             clock.text = fmt(if (h24) "HH:mm" else "h:mm a", Locale.US).format(now)
             bigClock.text = fmt(if (h24) "HH:mm" else "h:mm", Locale.US).format(now)
             bigAmPm.text = if (h24) "" else fmt("a", Locale.US).format(now)
-            volText.text = "${volPercent()}%"
             bigDate.text = fmt("EEEE, d MMMM", Locale.getDefault()).format(now)
             updateStatus()
             handler.postDelayed(this, 5_000)
@@ -131,8 +89,8 @@ class MainActivity : Activity() {
     // Icons per row: 8 = small, 6 = medium (default), 5 = large, 4 = extra large (set in Settings > Icon size).
     // True when the screen is taller than wide (device rotated to portrait).
     private val portrait: Boolean get() = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
-    // Tiles per row: the saved choice in landscape, at most 3 in portrait so tiles stay big enough.
-    private val perRow: Int get() = prefs.getInt("cols", 8).coerceIn(3, 10).let { if (portrait) minOf(it, 3) else it }
+    // Six tiles is the roomy default; the saved choice still controls the grid, capped at three in portrait.
+    private val perRow: Int get() = prefs.getInt("cols", 6).coerceIn(3, 10).let { if (portrait) minOf(it, 3) else it }
     private lateinit var pill: LinearLayout
 
     private var wheelAt = 0L  // time of the last mouse-wheel step
@@ -145,9 +103,6 @@ class MainActivity : Activity() {
             false
         }
     }
-
-    // Width of the volume slider: 520dp, or less on a narrow (portrait) screen.
-    private fun volW() = minOf(dp(520), resources.displayMetrics.widthPixels - dp(80))
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
@@ -227,7 +182,8 @@ class MainActivity : Activity() {
         shelfBox = FrameLayout(this).apply {
             alpha = 0f
             addView(shelfBack, FrameLayout.LayoutParams(-1, -1))
-            addView(View(this@MainActivity).apply { setBackgroundColor(0x22000000) }, FrameLayout.LayoutParams(-1, -1))
+            // Keep the wallpaper visible through the selected-app artwork layer.
+            addView(View(this@MainActivity).apply { setBackgroundColor(0x14000000) }, FrameLayout.LayoutParams(-1, -1))
             addView(shelfLogo, FrameLayout.LayoutParams(dp(120), dp(120), Gravity.CENTER_HORIZONTAL or Gravity.TOP).apply { topMargin = dp(150) })
             addView(shelfName, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL or Gravity.TOP).apply { topMargin = dp(290) })
         }
@@ -235,7 +191,7 @@ class MainActivity : Activity() {
         root.addView(View(this).apply {
             background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0x33000000, 0x00000000, 0x00000000, 0x77000000)
+                intArrayOf(0x22000000, 0x00000000, 0x00000000, 0x22000000)
             )
         }, FrameLayout.LayoutParams(-1, -1))
         dim = View(this).apply { setBackgroundColor(Color.BLACK); alpha = 0f }
@@ -289,64 +245,45 @@ class MainActivity : Activity() {
             addView(bigTime)
             addView(bigDate)
         }
-        val gear = FrameLayout(this).apply {
+        // Give Control Center and Settings separate, clearly identifiable buttons in the top bar.
+        val controlCenterButton = FrameLayout(this).apply {
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x44FFFFFF) }
             isFocusable = true
             isClickable = true
+            contentDescription = "Control Center"
             hoverFocus(this)
-            addView(StatusIcon(this@MainActivity, StatusIcon.GEAR), FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
+            addView(StatusIcon(this@MainActivity, StatusIcon.CONTROL_CENTER), FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
             setOnClickListener { Tick.play(this@MainActivity, 1); showControlCenter() }
             setOnFocusChangeListener { v, has ->
                 (v.background as GradientDrawable).setColor(if (has) 0xAAFFFFFF.toInt() else 0x44FFFFFF)
                 v.animate().scaleX(if (has) 1.2f else 1f).scaleY(if (has) 1.2f else 1f).setDuration(140).start()
             }
         }
-        volText = TextView(this)
-        volGroup = statusGroup(StatusIcon.VOLUME, "", volText, null).apply {
-            visibility = View.VISIBLE
-            setOnClickListener { showVolume() }
-        }
-        volBar = View(this).apply { background = GradientDrawable().apply { cornerRadius = dp(8).toFloat(); setColor(0xFFFFFFFF.toInt()) } }
-        val volTrack = FrameLayout(this).apply {
-            background = GradientDrawable().apply { cornerRadius = dp(8).toFloat(); setColor(0x55FFFFFF) }
-            addView(volBar, FrameLayout.LayoutParams(0, -1))
-            setOnTouchListener { v, ev ->
-                if (ev.action == android.view.MotionEvent.ACTION_DOWN || ev.action == android.view.MotionEvent.ACTION_MOVE) {
-                    val max = audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)
-                    val frac = (ev.x / v.width).coerceIn(0f, 1f)
-                    audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, Math.round(frac * max), 0)
-                    showVolume()
-                }
-                true
+        val settingsButton = FrameLayout(this).apply {
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x44FFFFFF) }
+            isFocusable = true
+            isClickable = true
+            contentDescription = "Settings"
+            hoverFocus(this)
+            addView(StatusIcon(this@MainActivity, StatusIcon.GEAR), FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER))
+            setOnClickListener {
+                Tick.play(this@MainActivity, 1)
+                open(Intent(this@MainActivity, SettingsActivity::class.java))
+            }
+            setOnFocusChangeListener { v, has ->
+                (v.background as GradientDrawable).setColor(if (has) 0xAAFFFFFF.toInt() else 0x44FFFFFF)
+                v.animate().scaleX(if (has) 1.2f else 1f).scaleY(if (has) 1.2f else 1f).setDuration(140).start()
             }
         }
-        val wheel = View.OnGenericMotionListener { _, ev ->
-            if (ev.action == android.view.MotionEvent.ACTION_SCROLL) {
-                stepVolume(if (ev.getAxisValue(android.view.MotionEvent.AXIS_VSCROLL) > 0) 1 else -1)
-                true
-            } else false
-        }
-        volGroup.setOnGenericMotionListener(wheel)
         inputGroup = statusGroup(StatusIcon.INPUT, "Input", null, null).apply {
             visibility = View.VISIBLE
             setOnClickListener { openInputs() }
         }
-        volPanelText = TextView(this).apply { setTextColor(Color.WHITE); textSize = 28f; gravity = Gravity.CENTER }
-        volPanel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            visibility = View.GONE
-            setPadding(dp(36), dp(20), dp(36), dp(24))
-            background = glass(dp(26).toFloat(), 0x70)
-            addView(volPanelText, LinearLayout.LayoutParams(-2, -2))
-            addView(volTrack, LinearLayout.LayoutParams(volW(), dp(14)).apply { topMargin = dp(14) })
-            addView(TextView(this@MainActivity).apply { setTextColor(0xAAFFFFFF.toInt()); textSize = 16f; gravity = Gravity.CENTER; text = "Left / Right to change, OK to close" }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(12) })
-        }
-        volPanel.setOnGenericMotionListener(wheel)
         val gap = dp(6)
         pill.addView(inputGroup, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = gap })
         pill.addView(clock, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
-        pill.addView(gear, LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginStart = dp(14) })
+        pill.addView(settingsButton, LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginStart = dp(8) })
+        pill.addView(controlCenterButton, LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginStart = dp(6) })
 
         val screenH = resources.displayMetrics.heightPixels
         spacerH = (screenH * 0.66f).toInt()
@@ -362,8 +299,6 @@ class MainActivity : Activity() {
         bigBox.visibility = View.GONE   // tvOS has no big left-hand clock, only the small one top right
         root.addView(bigBox, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { topMargin = dp(24); marginStart = dp(48) })
         root.addView(pill, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { topMargin = dp(28); marginEnd = dp(40) })
-        root.addView(volPanel, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL or Gravity.TOP).apply { topMargin = dp(110) })
-
         setContentView(root)
     }
 
@@ -434,37 +369,33 @@ class MainActivity : Activity() {
     // Called when a dock tile gets focus: show its art on the shelf. Any other row hides the shelf.
     private fun showShelf(art: android.graphics.Bitmap?, name: String, rowIndex: Int) {
         if (art == null || rowIndex != 0) {
-            shelfBox.animate().alpha(0f).setDuration(180).start()
+            shelfBox.animate().cancel()
+            shelfBox.alpha = 0f
             return
         }
-        // Backdrop: crossfade from the previous app art to this one instead of snapping.
+        // Directional focus changes can happen several times per second on a TV remote. Update the
+        // lightweight backdrop directly so they do not stack drawable crossfades on the UI thread.
         val tint = shelfTint(art)
-        val fresh: android.graphics.drawable.Drawable = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(tint, 0xFF050505.toInt()))
-        var prev = shelfBack.drawable
-        if (prev is android.graphics.drawable.TransitionDrawable) prev = prev.getDrawable(1)
-        if (prev != null && shelfBox.alpha > 0.1f) {
-            val td = android.graphics.drawable.TransitionDrawable(arrayOf(prev, fresh))
-            td.isCrossFadeEnabled = true
-            shelfBack.setImageDrawable(td)
-            td.startTransition(280)
-        } else shelfBack.setImageDrawable(fresh)
-        // Logo and name: fade out of the way, swap, then ease in slightly larger -> normal size.
-        shelfLogo.animate().cancel(); shelfName.animate().cancel()
-        shelfLogo.alpha = 0f; shelfLogo.scaleX = 0.88f; shelfLogo.scaleY = 0.88f
-        shelfName.alpha = 0f; shelfName.translationY = dp(14).toFloat()
+        // Use the app color as a faint wash instead of an opaque sheet that hides the TV wallpaper.
+        val tintWithAlpha = (0x55 shl 24) or (tint and 0x00FFFFFF)
+        val fresh: android.graphics.drawable.Drawable = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(tintWithAlpha, 0x22050505, 0x00050505)
+        )
+        shelfBack.setImageDrawable(fresh)
+        shelfLogo.animate().cancel(); shelfName.animate().cancel(); shelfBox.animate().cancel()
         shelfLogo.setImageBitmap(art)
         shelfName.text = name
-        shelfLogo.animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(60).setDuration(260)
-            .setInterpolator(DecelerateInterpolator(1.6f)).start()
-        shelfName.animate().alpha(1f).translationY(0f).setStartDelay(90).setDuration(260)
-            .setInterpolator(DecelerateInterpolator(1.6f)).start()
-        shelfBox.animate().alpha(1f).setDuration(220).start()
+        // Slightly soften only the enlarged focused app icon so its tile does not overpower the wallpaper.
+        shelfLogo.alpha = 0.80f; shelfLogo.scaleX = 1f; shelfLogo.scaleY = 1f
+        shelfName.alpha = 1f; shelfName.translationY = 0f
+        shelfBox.alpha = 1f
     }
 
     private fun setGridMode(on: Boolean) {
         if (gridMode == on) return
         gridMode = on
-        dim.animate().alpha(if (on) 0.6f else 0f).setDuration(110).start()
+        dim.animate().alpha(if (on) 0.22f else 0f).setDuration(110).start()
         bigBox.animate().alpha(if (on) 0f else 1f).setDuration(110).start()
         // In the full app list the first row scrolls up under the status bar. Making the bar a solid
         // dark capsule there keeps the icons from showing through it; back on the home screen it
@@ -481,10 +412,9 @@ class MainActivity : Activity() {
     @Deprecated("Stay on the home screen")
     override fun onBackPressed() { }
 
-    // Mouse wheel on the home screen: each notch acts like pressing Down / Up on the remote, so focus moves one row
-    // and the app grid opens or closes by itself. (The volume panel keeps its own wheel handling.)
+    // Mouse wheel on the home screen: each notch acts like pressing Down / Up on the remote.
     override fun dispatchGenericMotionEvent(ev: android.view.MotionEvent): Boolean {
-        if (ev.action == android.view.MotionEvent.ACTION_SCROLL && volPanel.visibility != View.VISIBLE && movingPkg == null) {
+        if (ev.action == android.view.MotionEvent.ACTION_SCROLL && movingPkg == null) {
             wheelAt = android.os.SystemClock.uptimeMillis()  // tiles move under the pointer now: ignore hover for a moment
             val key = if (ev.getAxisValue(android.view.MotionEvent.AXIS_VSCROLL) < 0) KeyEvent.KEYCODE_DPAD_DOWN else KeyEvent.KEYCODE_DPAD_UP
             dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key))
@@ -495,15 +425,6 @@ class MainActivity : Activity() {
     }
 
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
-        if (volPanel.visibility == View.VISIBLE) {
-            if (e.action == KeyEvent.ACTION_DOWN) {
-                when (e.keyCode) {
-                    KeyEvent.KEYCODE_DPAD_LEFT -> { stepVolume(-1); return true }
-                    KeyEvent.KEYCODE_DPAD_RIGHT -> { stepVolume(1); return true }
-                    KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_BACK -> { handler.removeCallbacks(hideVolume); closeVolume(); return true }
-                }
-            } else return true
-        }
         if (movingPkg != null) {
             if (e.action == KeyEvent.ACTION_DOWN) {
                 when (e.keyCode) {
@@ -511,7 +432,11 @@ class MainActivity : Activity() {
                     KeyEvent.KEYCODE_DPAD_RIGHT -> moveBy(1)
                     KeyEvent.KEYCODE_DPAD_UP -> moveBy(-perRow)
                     KeyEvent.KEYCODE_DPAD_DOWN -> moveBy(perRow)
-                    KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_BACK -> endMove()
+                    KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_BACK -> {
+                        // Ignore the key-repeat of the long press that picked the app up.
+                        val fresh = e.repeatCount == 0 && android.os.SystemClock.uptimeMillis() - moveStartedAt > 800
+                        if (fresh) endMove()
+                    }
                 }
             }
             return true
@@ -570,119 +495,593 @@ class MainActivity : Activity() {
         Toast.makeText(this, "Placed", Toast.LENGTH_SHORT).show()
     }
 
-    // App menu (right click, or press and release on a tile): a rounded dark panel with the app's icon and big rows.
-    // tvOS Control Center, rebuilt from the tvOS 27 video: no big dark box, just a cluster of separate
-    // frosted tiles in the top-right corner - a large Power tile (selected, so it starts white), pills
-    // for Wi-Fi / Bluetooth / Volume / Network and a row of small round buttons. The tile you are on
-    // turns white and grows a little.
+    // Draw a neutral, translucent glass Control Center so the TV artwork remains visible behind it.
     private fun showControlCenter() {
         val dlg = android.app.Dialog(this, android.R.style.Theme_Translucent_NoTitleBar)
         dlg.window?.apply {
             addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            attributes = attributes.apply { dimAmount = 0.92f }
+            attributes = attributes.apply { dimAmount = 0.04f }
+            // Apply only a light blur so wallpaper and app artwork stay recognizable behind the glass.
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                attributes = attributes.apply { blurBehindRadius = dp(12) }
+            }
         }
         dlg.setCanceledOnTouchOutside(true)
         val openedAt = System.currentTimeMillis()
 
-        fun focusable(v: View, radius: Int, texts: List<TextView>, grow: Float, glyphs: List<View> = emptyList(), action: () -> Unit) {
-            v.isFocusable = true; v.isFocusableInTouchMode = true; v.isClickable = true
-            v.background = glass(dp(radius).toFloat(), 0x55)
-            v.setOnFocusChangeListener { x, has ->
-                Tick.play(this@MainActivity, 0)
-                x.background = if (has) GradientDrawable().apply { cornerRadius = dp(radius).toFloat(); setColor(0xFFF5F5F7.toInt()) } else glass(dp(radius).toFloat(), 0x55)
-                if (android.os.Build.VERSION.SDK_INT >= 21) x.elevation = if (has) dp(12).toFloat() else 0f
-                glyphs.forEach { g -> val c = if (has) 0xFF111111.toInt() else Color.WHITE; if (g is GlyphView) { g.ink = c; g.invalidate() } else if (g is StatusIcon) g.setInk(c) }
-                texts.forEachIndexed { i, t -> t.setTextColor(if (has) (if (i == 0) 0xFF111111.toInt() else 0xFF555555.toInt()) else (if (i == 0) Color.WHITE else 0xCCFFFFFF.toInt())) }
-                x.animate().scaleX(if (has) grow else 1f).scaleY(if (has) grow else 1f).setDuration(130).start()
+        // Use a cool neutral glass palette and a blue focus glow for clear remote navigation.
+        fun tileBackground(radius: Int, focused: Boolean = false, power: Boolean = false) =
+            GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                when {
+                    power && focused -> intArrayOf(0xD9E8F1FC.toInt(), 0xD0B8CDE8.toInt())
+                    power -> intArrayOf(0x705A6C82.toInt(), 0x69435468.toInt())
+                    focused -> intArrayOf(0x906A94C2.toInt(), 0x895B7EAA.toInt())
+                    else -> intArrayOf(0x48344153.toInt(), 0x43283343.toInt())
+                }
+            ).apply {
+                cornerRadius = dp(radius).toFloat()
+                setStroke(dp(if (focused) 2 else 1), if (focused) 0xDDE7F2FF.toInt() else 0x668AA8C4.toInt())
             }
-            v.setOnHoverListener { x, e -> if (e.action == android.view.MotionEvent.ACTION_HOVER_ENTER && !x.hasFocus()) x.requestFocus(); false }
-            v.setOnClickListener { if (System.currentTimeMillis() - openedAt < 500) return@setOnClickListener; Tick.play(this@MainActivity, 1); dlg.dismiss(); action() }
-        }
-        fun txt(text: String, size: Float, c: Int) = TextView(this).apply { this.text = text; textSize = size; setTextColor(c); maxLines = 1 }
 
-        // Large Power tile
-        val pTitle = txt("Power", 17f, Color.WHITE).apply { gravity = Gravity.CENTER }
-        val pGlyph = GlyphView(this, GlyphView.POWER)
-        val power = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            addView(pGlyph, LinearLayout.LayoutParams(dp(56), dp(56)))
-            addView(pTitle, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(6) })
-        }
-        focusable(power, 30, listOf(pTitle), 1.06f, listOf(pGlyph)) {
-            val ok = runCatching { startActivity(Intent("com.android.internal.intent.action.REQUEST_SHUTDOWN").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
-            if (!ok) Toast.makeText(this, "Hold the power button on your remote to turn the TV off", Toast.LENGTH_LONG).show()
-        }
-
-        fun pill(icon: View, title: String, sub: String, action: () -> Unit): View {
-            val t = txt(title, 17f, Color.WHITE); val st = txt(sub, 12f, 0xCCFFFFFF.toInt())
-            val box = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(16), dp(8), dp(14), dp(8))
-                addView(icon, LinearLayout.LayoutParams(dp(26), dp(26)))
-                val col = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL; addView(t); addView(st) }
-                addView(col, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(12) })
+        // Keep labels white while focus uses a pale blue lift instead of turning the tile white.
+        fun focusable(
+            view: View,
+            texts: List<TextView>,
+            grow: Float,
+            glyphs: List<View>,
+            normalBackground: android.graphics.drawable.Drawable,
+            focusedBackground: android.graphics.drawable.Drawable,
+            minClickDelayMs: Long = 450L,
+            action: () -> Unit
+        ) {
+            view.isFocusable = true
+            view.isFocusableInTouchMode = true
+            view.isClickable = true
+            view.background = normalBackground
+            view.setOnFocusChangeListener { focusedView, hasFocus ->
+                if (hasFocus) Tick.play(this@MainActivity, 0)
+                focusedView.background = if (hasFocus) focusedBackground else normalBackground
+                if (android.os.Build.VERSION.SDK_INT >= 21) {
+                    focusedView.elevation = if (hasFocus) dp(12).toFloat() else 0f
+                }
+                glyphs.forEach { glyph ->
+                    when (glyph) {
+                        is GlyphView -> { glyph.ink = Color.WHITE; glyph.invalidate() }
+                        is StatusIcon -> glyph.setInk(Color.WHITE)
+                    }
+                }
+                texts.forEach { label -> label.setTextColor(0xFFF5F8FF.toInt()) }
+                focusedView.animate().cancel()
+                focusedView.animate()
+                    .scaleX(if (hasFocus) grow else 1f)
+                    .scaleY(if (hasFocus) grow else 1f)
+                    .setInterpolator(DecelerateInterpolator(1.6f))
+                    .setDuration(150)
+                    .withLayer()
+                    .start()
             }
-            focusable(box, 22, listOf(t, st), 1.04f, listOf(icon), action)
-            return box
+            view.setOnHoverListener { hoveredView, event ->
+                if (event.action == android.view.MotionEvent.ACTION_HOVER_ENTER && !hoveredView.hasFocus()) {
+                    hoveredView.requestFocus()
+                }
+                false
+            }
+            view.setOnClickListener {
+                if (System.currentTimeMillis() - openedAt < minClickDelayMs) return@setOnClickListener
+                Tick.play(this@MainActivity, 1)
+                dlg.dismiss()
+                action()
+            }
         }
-        fun page(p: String) = { open(Intent(this, SettingsActivity::class.java).putExtra("page", p)) }
-        val vol = runCatching { audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) * 100 / audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC) }.getOrDefault(0)
-        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
-        val netType = runCatching { cm.activeNetworkInfo?.takeIf { it.isConnected }?.type }.getOrNull()
+
+        // Use one text helper so TV labels stay readable and ellipsize instead of wrapping.
+        fun label(text: String, size: Float, color: Int) = TextView(this).apply {
+            this.text = text
+            textSize = size
+            setTextColor(color)
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+
+        // Build a short two-line status tile with enough width for a TV remote's focus highlight.
+        fun statusTile(icon: View, titleText: String, detailText: String, action: () -> Unit): View {
+            val title = label(titleText, 12f, Color.WHITE).apply { setShadowLayer(4f, 0f, 1f, 0xAA000000.toInt()) }
+            val detail = label(detailText, 9.5f, 0xDDF5F8FF.toInt())
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(8), dp(4), dp(6), dp(4))
+                addView(icon, LinearLayout.LayoutParams(dp(18), dp(18)))
+                val textColumn = LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    addView(title)
+                    addView(detail)
+                }
+                addView(textColumn, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(6) })
+            }
+            focusable(card, listOf(title, detail), 1.025f, listOf(icon), tileBackground(18), tileBackground(18, focused = true), action = action)
+            return card
+        }
+
+        // Format the network state from Android's active connection so the shortcuts show real status.
+        val connectivity = getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        val networkType = runCatching {
+            connectivity.activeNetworkInfo?.takeIf { it.isConnected }?.type
+        }.getOrNull()
         val wifiRaw = wifiText.text.toString()
-        val wifi = if (wifiRaw.isNotBlank() && wifiRaw != "Wi-Fi") wifiRaw else if (netType == android.net.ConnectivityManager.TYPE_WIFI) "Connected" else "Not connected"
-        val btOn = runCatching { android.bluetooth.BluetoothAdapter.getDefaultAdapter()?.isEnabled == true }.getOrDefault(false)
-        val netName = when (netType) { android.net.ConnectivityManager.TYPE_ETHERNET -> "Ethernet"; android.net.ConnectivityManager.TYPE_WIFI -> "Wi-Fi"; null -> "Offline"; else -> "Connected" }
-        val wifiPill = pill(StatusIcon(this, StatusIcon.WIFI), "Wi-Fi", wifi, page("wifi"))
-        val btPill = pill(StatusIcon(this, StatusIcon.BLUETOOTH), "Bluetooth", if (btOn) "On" else "Off", page("bt"))
-        val volPill = pill(StatusIcon(this, StatusIcon.VOLUME), "Volume", "$vol%") { showVolume() }
-        val netPill = pill(StatusIcon(this, StatusIcon.LAN), "Network", netName, page("network"))
-
-        fun round(icon: View, caption: String, action: () -> Unit): View {
-            val cap = txt(caption, 12f, 0xCCFFFFFF.toInt())
-            val circle = FrameLayout(this).apply { addView(icon, FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER)) }
-            val col = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-                addView(circle, LinearLayout.LayoutParams(dp(56), dp(56)))
-                addView(cap, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(4) })
-            }
-            focusable(circle, 28, emptyList(), 1.1f, listOf(icon), action)
-            return col
+        val wifiStatus = if (wifiRaw.isNotBlank() && wifiRaw != "Wi-Fi") {
+            wifiRaw
+        } else if (networkType == android.net.ConnectivityManager.TYPE_WIFI) {
+            "Connected"
+        } else {
+            "Not connected"
         }
-        val rounds = ArrayList<View>()
-        rounds.add(round(StatusIcon(this, StatusIcon.GEAR), "Settings") { open(Intent(this, SettingsActivity::class.java)) })
-        rounds.add(round(GlyphView(this, GlyphView.CLOCK), "Date and time") { open(Intent(Settings.ACTION_DATE_SETTINGS)) })
-        if (hasInputs()) rounds.add(round(StatusIcon(this, StatusIcon.INPUT), "Input") { inputGroup.performClick() })
+        val bluetoothOn = runCatching {
+            android.bluetooth.BluetoothAdapter.getDefaultAdapter()?.isEnabled == true
+        }.getOrDefault(false)
+        val dndOn = android.os.Build.VERSION.SDK_INT >= 23 && runCatching {
+            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+            manager.currentInterruptionFilter != android.app.NotificationManager.INTERRUPTION_FILTER_ALL
+        }.getOrDefault(false)
+        val sleepEnd = prefs.getLong("control_center_sleep_end", 0L)
+        val sleepRemaining = ((sleepEnd - System.currentTimeMillis() + 59_999L) / 60_000L).coerceAtLeast(0L)
+        val sleepSummary = if (sleepRemaining > 0L) "$sleepRemaining min remaining" else "Off"
 
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(10), dp(14), dp(14)) }
-        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        top.addView(power, LinearLayout.LayoutParams(dp(112), dp(112)))
-        val side = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        side.addView(wifiPill, LinearLayout.LayoutParams(-1, 0, 1f))
-        side.addView(btPill, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(8) })
-        top.addView(side, LinearLayout.LayoutParams(0, dp(112), 1f).apply { marginStart = dp(8) })
-        root.addView(top, LinearLayout.LayoutParams(-1, -2))
-        val mid = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        mid.addView(volPill, LinearLayout.LayoutParams(0, dp(56), 1f).apply { marginEnd = dp(4) })
-        mid.addView(netPill, LinearLayout.LayoutParams(0, dp(56), 1f).apply { marginStart = dp(4) })
-        root.addView(mid, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
-        val bottom = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_HORIZONTAL }
-        rounds.forEachIndexed { i, r -> bottom.addView(r, LinearLayout.LayoutParams(0, -2, 1f)) }
-        root.addView(bottom, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+        // Create an Android TV sleep request that the firmware can launch when its chosen timer ends.
+        fun sleepRequest() = Intent("com.google.android.pano.action.SLEEP").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        fun sleepPendingIntent(): android.app.PendingIntent {
+            val mutability = if (android.os.Build.VERSION.SDK_INT >= 23) android.app.PendingIntent.FLAG_IMMUTABLE else 0
+            return android.app.PendingIntent.getActivity(
+                this,
+                4201,
+                sleepRequest(),
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT or mutability
+            )
+        }
+        fun showSleepTimer() {
+            val alarm = getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
+            val currentEnd = prefs.getLong("control_center_sleep_end", 0L)
+            val timerIsActive = currentEnd > System.currentTimeMillis()
+            val currentMinutes = ((currentEnd - System.currentTimeMillis() + 59_999L) / 60_000L).coerceAtLeast(0L)
+            val sleepDialog = android.app.Dialog(this, android.R.style.Theme_Translucent_NoTitleBar)
+            sleepDialog.window?.apply {
+                addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+                attributes = attributes.apply { dimAmount = 0.04f }
+                if (android.os.Build.VERSION.SDK_INT >= 31) {
+                    addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                    attributes = attributes.apply { blurBehindRadius = dp(10) }
+                }
+            }
+            sleepDialog.setCanceledOnTouchOutside(true)
 
-        // A selected tile grows a little; no parent may clip it or its top and corners get cut off.
-        fun unclip(v: View) { if (v is ViewGroup) { v.clipChildren = false; v.clipToPadding = false; for (i in 0 until v.childCount) unclip(v.getChildAt(i)) } }
-        unclip(root)
-        root.setPadding(dp(24), dp(20), dp(24), dp(20))
-        dlg.setContentView(root)
+            // Reuse the neutral translucent glass and focus animation used by Control Center.
+            val menu = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                clipChildren = false
+                clipToPadding = false
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(0x78404D60.toInt(), 0x72374153.toInt(), 0x692B3545.toInt())
+                ).apply {
+                    cornerRadius = dp(24).toFloat()
+                    setStroke(dp(1), 0x668AA8C4.toInt())
+                }
+            }
+            val heading = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(8), dp(2), dp(8), dp(8))
+                addView(label("Sleep Timer", 18f, Color.WHITE))
+                addView(label(
+                    if (timerIsActive) "$currentMinutes minutes remaining" else "Choose when the TV should sleep",
+                    11f,
+                    0xDDF5F8FF.toInt()
+                ))
+            }
+            menu.addView(heading, LinearLayout.LayoutParams(-1, -2))
+
+            // The first glass row cancels the timer; the other rows schedule a new system sleep request.
+            val minuteOptions = intArrayOf(0, 15, 30, 60, 90)
+            val optionViews = ArrayList<View>()
+            minuteOptions.forEachIndexed { index, minutes ->
+                val optionTitle = when {
+                    index == 0 && timerIsActive -> "Cancel timer"
+                    index == 0 -> "Off"
+                    else -> "$minutes minutes"
+                }
+                val optionSubtitle = if (index == 0) {
+                    if (timerIsActive) "Turn off the active timer" else "No timer"
+                } else {
+                    "Put the TV to sleep after $minutes minutes"
+                }
+                val titleView = label(optionTitle, 13f, Color.WHITE).apply {
+                    setShadowLayer(4f, 0f, 1f, 0xAA000000.toInt())
+                }
+                val subtitleView = label(optionSubtitle, 10.5f, 0xDDF5F8FF.toInt())
+                val option = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(12), dp(4), dp(10), dp(4))
+                    contentDescription = optionTitle
+                    addView(titleView)
+                    addView(subtitleView)
+                }
+                focusable(
+                    option,
+                    listOf(titleView, subtitleView),
+                    1.015f,
+                    emptyList(),
+                    tileBackground(14),
+                    tileBackground(14, focused = true)
+                ) {
+                    if (minutes == 0) {
+                        alarm.cancel(sleepPendingIntent())
+                        prefs.edit().remove("control_center_sleep_end").apply()
+                    } else {
+                        val triggerAt = System.currentTimeMillis() + minutes * 60_000L
+                        runCatching {
+                            val pending = sleepPendingIntent()
+                            if (android.os.Build.VERSION.SDK_INT >= 23) {
+                                alarm.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC, triggerAt, pending)
+                            } else if (android.os.Build.VERSION.SDK_INT >= 19) {
+                                alarm.setExact(android.app.AlarmManager.RTC, triggerAt, pending)
+                            } else {
+                                alarm.set(android.app.AlarmManager.RTC, triggerAt, pending)
+                            }
+                            prefs.edit().putLong("control_center_sleep_end", triggerAt).apply()
+                        }.onFailure {
+                            Toast.makeText(this, "Could not set the sleep timer", Toast.LENGTH_LONG).show()
+                            android.util.Log.e("TVH", "sleep timer setup failed", it)
+                        }
+                    }
+                    sleepDialog.dismiss()
+                }
+                optionViews.add(option)
+                menu.addView(option, LinearLayout.LayoutParams(-1, dp(40)).apply {
+                    if (index > 0) topMargin = dp(5)
+                })
+            }
+
+            // Animate the pop-up into view, then focus the first option for D-pad use.
+            menu.alpha = 0f
+            menu.scaleX = 0.97f
+            menu.scaleY = 0.97f
+            menu.translationY = dp(6).toFloat()
+            sleepDialog.setContentView(menu)
+            sleepDialog.show()
+            sleepDialog.window?.apply {
+                setLayout(minOf(dp(350), resources.displayMetrics.widthPixels - dp(48)), ViewGroup.LayoutParams.WRAP_CONTENT)
+                setGravity(Gravity.CENTER)
+                decorView.systemUiVisibility = window.decorView.systemUiVisibility
+            }
+            menu.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
+                .setDuration(220).setInterpolator(DecelerateInterpolator(1.5f)).start()
+            optionViews.firstOrNull()?.requestFocus()
+        }
+
+        // Make the power tile prominent but leave it unfocused when the panel opens.
+        val powerIcon = GlyphView(this, GlyphView.POWER)
+        val powerLabel = label("Power Off", 13f, Color.WHITE)
+        val powerTile = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(10), dp(8), dp(10), dp(8))
+            contentDescription = "Power off TV"
+            addView(powerIcon, LinearLayout.LayoutParams(dp(46), dp(46)))
+            addView(powerLabel, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(8) })
+        }
+        focusable(
+            powerTile,
+            listOf(powerLabel),
+            1.035f,
+            listOf(powerIcon),
+            tileBackground(24, power = true),
+            tileBackground(24, focused = true, power = true)
+        ) {
+            val requested = runCatching {
+                startActivity(Intent("com.android.internal.intent.action.REQUEST_SHUTDOWN").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }.isSuccess
+            if (!requested) {
+                Toast.makeText(this, "Hold the power button on your remote to turn the TV off", Toast.LENGTH_LONG).show()
+            }
+        }
+
+        // Use the right stack for Wi-Fi and Do Not Disturb, matching the reference's main controls.
+        fun settingsPage(pageName: String) = {
+            open(Intent(this, SettingsActivity::class.java).putExtra("page", pageName))
+        }
+
+        // Show connection details and direct connection or Settings actions in a compact glass pop-up.
+        fun showConnectionPopup(isWifi: Boolean) {
+            val wifiManager = applicationContext.getSystemService(Context.WIFI_SERVICE) as android.net.wifi.WifiManager
+            val adapter = android.bluetooth.BluetoothAdapter.getDefaultAdapter()
+            val wifiLine = when {
+                !runCatching { wifiManager.isWifiEnabled }.getOrDefault(false) -> "Wi-Fi is off"
+                networkType == android.net.ConnectivityManager.TYPE_WIFI -> wifiStatus
+                else -> "Not connected"
+            }
+            val bluetoothPermissionMissing = android.os.Build.VERSION.SDK_INT >= 31 &&
+                checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) != android.content.pm.PackageManager.PERMISSION_GRANTED
+            val pairedCount = if (bluetoothPermissionMissing) -1 else {
+                runCatching { adapter?.bondedDevices?.size ?: 0 }.getOrDefault(0)
+            }
+            val bluetoothLine = when {
+                adapter == null -> "Not available on this TV"
+                bluetoothPermissionMissing -> "Allow Bluetooth access in Settings"
+                !runCatching { adapter.isEnabled }.getOrDefault(false) -> "Off"
+                pairedCount == 1 -> "On · 1 paired device"
+                else -> "On · $pairedCount paired devices"
+            }
+
+            val popup = android.app.Dialog(this, android.R.style.Theme_Translucent_NoTitleBar)
+            popup.window?.apply {
+                addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+                attributes = attributes.apply { dimAmount = 0.06f }
+                if (android.os.Build.VERSION.SDK_INT >= 31) {
+                    addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                    attributes = attributes.apply { blurBehindRadius = dp(8) }
+                }
+            }
+            popup.setCanceledOnTouchOutside(true)
+
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                clipChildren = false
+                clipToPadding = false
+                setPadding(dp(16), dp(14), dp(16), dp(14))
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(0x86404D60.toInt(), 0x7D303B4B.toInt(), 0x76242E3C.toInt())
+                ).apply {
+                    cornerRadius = dp(22).toFloat()
+                    setStroke(dp(1), 0x778AA8C4.toInt())
+                }
+            }
+            val heading = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(4), 0, dp(4), dp(10))
+                addView(label(if (isWifi) "Wi-Fi" else "Bluetooth", 18f, Color.WHITE))
+                addView(label(if (isWifi) wifiLine else bluetoothLine, 12f, 0xE5F5F8FF.toInt()))
+            }
+            card.addView(heading, LinearLayout.LayoutParams(-1, -2))
+
+            // Reuse the TV-friendly focus animation, with no opening delay on this second pop-up.
+            val buttons = ArrayList<View>()
+            fun popupAction(title: String, action: () -> Unit) {
+                val titleView = label(title, 13f, Color.WHITE)
+                val button = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(12), 0, dp(10), 0)
+                    addView(titleView, LinearLayout.LayoutParams(0, -2, 1f))
+                }
+                focusable(
+                    button,
+                    listOf(titleView),
+                    1.015f,
+                    emptyList(),
+                    tileBackground(15),
+                    tileBackground(15, focused = true),
+                    action = {
+                        popup.dismiss()
+                        action()
+                    },
+                    minClickDelayMs = 0L
+                )
+                card.addView(button, LinearLayout.LayoutParams(-1, dp(44)).apply {
+                    if (card.childCount > 1) topMargin = dp(7)
+                })
+                buttons.add(button)
+            }
+
+            if (isWifi) {
+                popupAction("Connect to a network") {
+                    // This TV resolves Android's Wi-Fi panel to its native network chooser.
+                    val wifiPanel = Intent("android.settings.panel.action.WIFI")
+                    val wifiSettings = Intent(Settings.ACTION_WIFI_SETTINGS)
+                    val target = when {
+                        wifiPanel.resolveActivity(packageManager) != null -> wifiPanel
+                        wifiSettings.resolveActivity(packageManager) != null -> wifiSettings
+                        else -> Intent(this, SettingsActivity::class.java).putExtra("page", "wifi")
+                    }
+                    open(target)
+                }
+                popupAction("Wi-Fi Settings") { settingsPage("wifi")() }
+            } else {
+                if (adapter != null && !bluetoothPermissionMissing) {
+                    popupAction(if (bluetoothLine == "Off") "Turn Bluetooth On" else "Turn Bluetooth Off") {
+                        if (android.os.Build.VERSION.SDK_INT >= 31 &&
+                            checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                        ) {
+                            settingsPage("bt")()
+                        } else {
+                            val accepted = runCatching {
+                                if (adapter.isEnabled) adapter.disable() else adapter.enable()
+                            }.getOrDefault(false)
+                            if (!accepted) Toast.makeText(this, "Open Bluetooth Settings to change this", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+                popupAction("Bluetooth Settings · Pair devices") { settingsPage("bt")() }
+            }
+
+            popup.setContentView(card)
+            popup.show()
+            popup.window?.apply {
+                setLayout(minOf(dp(330), resources.displayMetrics.widthPixels - dp(48)), ViewGroup.LayoutParams.WRAP_CONTENT)
+                setGravity(Gravity.TOP or Gravity.END)
+                attributes = attributes.apply {
+                    x = dp(32)
+                    y = dp(84)
+                }
+                decorView.systemUiVisibility = window.decorView.systemUiVisibility
+            }
+            card.alpha = 0f
+            card.scaleX = 0.97f
+            card.scaleY = 0.97f
+            card.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                .setDuration(190).setInterpolator(DecelerateInterpolator(1.5f)).start()
+            buttons.firstOrNull()?.requestFocus()
+        }
+
+        val wifiTile = statusTile(StatusIcon(this, StatusIcon.WIFI), "Wi-Fi", wifiStatus) { showConnectionPopup(true) }
+        val dndTile = statusTile(
+            StatusIcon(this, StatusIcon.DND),
+            "Do Not Disturb",
+            if (dndOn) "On" else "Off",
+            {
+                // This firmware exposes TV Sound settings through the Android TV Settings activity.
+                open(Intent().setClassName(
+                    "com.android.tv.settings",
+                    "com.android.tv.settings.device.displaysound.DisplaySoundActivity"
+                ))
+            }
+        )
+        val bluetoothTile = statusTile(
+            StatusIcon(this, StatusIcon.BLUETOOTH),
+            "Bluetooth",
+            if (bluetoothOn) "On" else "Off",
+            { showConnectionPopup(false) }
+        )
+        val sleepTimerTile = statusTile(
+            GlyphView(this, GlyphView.CLOCK),
+            "Sleep Timer",
+            sleepSummary,
+            { showSleepTimer() }
+        )
+
+        // Put power beside the two connection tiles, matching the reference image's main control cluster.
+        val mainRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            clipChildren = false
+            clipToPadding = false
+        }
+        mainRow.addView(powerTile, LinearLayout.LayoutParams(dp(104), dp(104)))
+        val connectionColumn = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            clipChildren = false
+            clipToPadding = false
+            addView(wifiTile, LinearLayout.LayoutParams(-1, dp(48)))
+            addView(dndTile, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(6) })
+        }
+        mainRow.addView(connectionColumn, LinearLayout.LayoutParams(0, dp(104), 1f).apply { marginStart = dp(8) })
+
+        // Put a Bluetooth device shortcut beside the working sleep timer below the main controls.
+        val deviceRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        deviceRow.addView(bluetoothTile, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(4) })
+        deviceRow.addView(sleepTimerTile, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(4) })
+
+        // Keep the reference's shortcuts; volume remains controlled with the TV remote.
+        // Build the four small round shortcuts like the icon-only controls in the reference.
+        fun quickAction(icon: View, title: String, action: () -> Unit): View {
+            val circle = FrameLayout(this).apply {
+                contentDescription = title
+                addView(icon, FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER))
+            }
+            circle.layoutParams = LinearLayout.LayoutParams(dp(34), dp(34)).apply { gravity = Gravity.CENTER }
+            focusable(
+                circle,
+                emptyList(),
+                1.04f,
+                listOf(icon),
+                tileBackground(22),
+                tileBackground(22, focused = true),
+                action = action
+            )
+            return circle
+        }
+
+        // Offer direct access to installed TV apps from the magnifier shortcut.
+        fun showAppList() {
+            val apps = visibleApps.filter { it.component != null }.sortedBy { it.label.lowercase() }
+            val labels = apps.map { it.label }.toTypedArray()
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Apps")
+                .setItems(labels) { _, index ->
+                    apps[index].component?.let { component ->
+                        open(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(component))
+                    }
+                }
+                .show()
+        }
+        val actions = listOf(
+            quickAction(StatusIcon(this, StatusIcon.GAMEPAD), "TV Input") { openInputs() },
+            quickAction(GlyphView(this, GlyphView.CLOCK), "Date and time") {
+                open(Intent(Settings.ACTION_DATE_SETTINGS))
+            },
+            quickAction(StatusIcon(this, StatusIcon.ACCESSIBILITY), "Accessibility") {
+                open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            },
+            quickAction(StatusIcon(this, StatusIcon.SEARCH), "Apps") { showAppList() }
+        )
+        // Give Down a predictable path from the connection tiles through devices and the round shortcuts.
+        listOf(wifiTile, dndTile, bluetoothTile, sleepTimerTile).forEach { it.id = View.generateViewId() }
+        actions.forEach { it.id = View.generateViewId() }
+        wifiTile.nextFocusDownId = dndTile.id
+        dndTile.nextFocusDownId = bluetoothTile.id
+        bluetoothTile.nextFocusDownId = actions[0].id
+        sleepTimerTile.nextFocusDownId = actions[3].id
+        powerTile.nextFocusDownId = bluetoothTile.id
+
+        // Assemble a lightly tinted glass card that keeps the TV background visible.
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            clipChildren = false
+            clipToPadding = false
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0x483B4656.toInt(), 0x44333E4D.toInt(), 0x402A3442.toInt())
+            ).apply {
+                cornerRadius = dp(24).toFloat()
+                setStroke(dp(1), 0x668AA8C4.toInt())
+            }
+        }
+        panel.addView(mainRow, LinearLayout.LayoutParams(-1, dp(104)))
+        panel.addView(deviceRow, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(6) })
+        val shortcutRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        actions.forEach { action ->
+            shortcutRow.addView(action, LinearLayout.LayoutParams(0, dp(34), 1f))
+        }
+        panel.addView(shortcutRow, LinearLayout.LayoutParams(-1, dp(34)).apply { topMargin = dp(6) })
+
+        // Let focus lift past panel edges so the TV's directional selection never gets clipped.
+        fun unclip(view: View) {
+            if (view is ViewGroup) {
+                view.clipChildren = false
+                view.clipToPadding = false
+                for (index in 0 until view.childCount) unclip(view.getChildAt(index))
+            }
+        }
+        unclip(panel)
+        // Fade and lift the glass panel in gently instead of making it pop onto the screen.
+        panel.alpha = 0f
+        panel.scaleX = 0.97f
+        panel.scaleY = 0.97f
+        panel.translationY = -dp(5).toFloat()
+        dlg.setContentView(panel)
+        dlg.show()
         dlg.window?.apply {
-            setLayout(minOf(dp(470), resources.displayMetrics.widthPixels - dp(40)), ViewGroup.LayoutParams.WRAP_CONTENT)
+            setLayout(minOf(dp(310), resources.displayMetrics.widthPixels - dp(40)), ViewGroup.LayoutParams.WRAP_CONTENT)
             setGravity(Gravity.TOP or Gravity.END)
-            attributes = attributes.apply { x = dp(28); y = dp(78) }
+            attributes = attributes.apply {
+                x = dp(32)
+                y = dp(84)
+            }
             decorView.systemUiVisibility = window.decorView.systemUiVisibility
         }
-        dlg.show()
-        power.requestFocus()
+        panel.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
+            .setDuration(230).setInterpolator(DecelerateInterpolator(1.5f)).start()
+        wifiTile.requestFocus()
     }
 
     private fun showMenu(app: AppEntry) {
@@ -731,7 +1130,7 @@ class MainActivity : Activity() {
         }
         val rows = ArrayList<View>()
         rows.add(row("Move", "Pick it up, then use the arrows", Color.WHITE) {
-            movingPkg = pkg
+            movingPkg = pkg; moveStartedAt = android.os.SystemClock.uptimeMillis()
             Toast.makeText(this, "Use the arrows to move, press OK to place", Toast.LENGTH_LONG).show()
         })
         rows.add(row("Hide", "Take it off the home screen", Color.WHITE) {
@@ -799,15 +1198,16 @@ class MainActivity : Activity() {
             val i = Intent(Intent.ACTION_MAIN).addCategory(category)
             for (ri in pm.queryIntentActivities(i, 0)) {
                 val pkg = ri.activityInfo.packageName
-                if (pkg == packageName || pkg in hidden || !seen.add(pkg)) continue
+                // Operator watchdog and the box's 'Advanced options' screen are not apps to show on the home screen.
+                if (pkg == packageName || pkg in hidden || pkg.startsWith("com.irdeto") || pkg == "com.droidlogic.tv.settings" || !seen.add(pkg)) continue
                 out.add(AppEntry(ri.loadLabel(pm).toString(), ComponentName(pkg, ri.activityInfo.name), ri))
             }
         }
-        collect(Intent.CATEGORY_LEANBACK_LAUNCHER)
+        if (android.os.Build.VERSION.SDK_INT >= 21) collect(Intent.CATEGORY_LEANBACK_LAUNCHER)
         collect(Intent.CATEGORY_LAUNCHER)
         // Pre-installed system apps that have a screen but no launcher icon (TV channel setup, keyboard, voice search…).
         // Never factory/test menus, setup wizards, system dialogs or Google's internal screens.
-        val skip = listOf("factory", "setupwizard", "tvsetup", "provision", "vpndialogs", "iperf", "com.google.android.gms", "com.android.systemui", "cts")
+        val skip = listOf("factory", "setupwizard", "tvsetup", "provision", "vpndialogs", "iperf", "com.google.android.gms", "com.android.systemui", "cts", "com.irdeto", "com.droidlogic.tv.settings")
         fun score(n: String) = when {
             n.contains("Main") -> 0
             n.contains("Settings") && !n.contains("SpellChecker") && !n.contains("Dictionary") -> 1
@@ -827,6 +1227,8 @@ class MainActivity : Activity() {
             .groupBy { it.activityInfo.packageName }
             .forEach { (pkg, list) ->
                 val ri = list.minWithOrNull(compareBy({ score(it.activityInfo.name) }, { it.activityInfo.name.length })) ?: return@forEach
+                // Only real app screens (Main / Settings). Pairing, permission and 'advanced options' pop-ups are not apps.
+                if (score(ri.activityInfo.name) > 1) return@forEach
                 val label = ri.loadLabel(pm).toString().trim()
                 // Skip nameless or raw-package-name entries (e.g. "com.droidlogic.promptuse") and labels already in the grid.
                 if (label.isEmpty() || label.startsWith("com.") || label.startsWith("org.") || !usedLabels.add(label.lowercase())) return@forEach
@@ -896,6 +1298,25 @@ class MainActivity : Activity() {
         0xFF34C759.toInt(), 0xFF00C7BE.toInt(), 0xFF32ADE6.toInt(), 0xFF007AFF.toInt(),
         0xFF5856D6.toInt(), 0xFFAF52DE.toInt()
     )
+    // The Android TV YouTube icon ships with a white tile; tvOS uses a dark tile with the familiar red play mark.
+    private val youtubeArtwork: android.graphics.Bitmap by lazy {
+        val size = 192
+        android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888).also { bitmap ->
+            val canvas = android.graphics.Canvas(bitmap)
+            canvas.drawColor(0xFF111111.toInt())
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            paint.color = 0xFFFF0033.toInt()
+            canvas.drawRoundRect(android.graphics.RectF(24f, 53f, 168f, 139f), 22f, 22f, paint)
+            paint.color = Color.WHITE
+            val play = android.graphics.Path().apply {
+                moveTo(83f, 75f)
+                lineTo(83f, 117f)
+                lineTo(119f, 96f)
+                close()
+            }
+            canvas.drawPath(play, paint)
+        }
+    }
     // tvOS shows the icon artwork edge to edge. Android launcher icons usually carry a transparent
     // margin, so shrinking them into a tile leaves a visible frame. This draws the icon large,
     // finds the box that holds its real pixels and, when that box is a solid square-ish tile
@@ -907,21 +1328,24 @@ class MainActivity : Activity() {
             val bmp = android.graphics.Bitmap.createBitmap(s, s, android.graphics.Bitmap.Config.ARGB_8888)
             d.setBounds(0, 0, s, s)
             d.draw(android.graphics.Canvas(bmp))
+            // Bulk-read pixels once; one JNI call is much cheaper than getPixel for every icon pixel.
+            val pixels = IntArray(s * s)
+            bmp.getPixels(pixels, 0, s, 0, 0, s, s)
             var x0 = s; var y0 = s; var x1 = -1; var y1 = -1
             for (y in 0 until s) for (x in 0 until s) {
-                if ((bmp.getPixel(x, y) ushr 24) > 200) {
+                if ((pixels[y * s + x] ushr 24) > 200) {
                     if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y
                 }
             }
             val bw = x1 - x0 + 1; val bh = y1 - y0 + 1
-            if (bw < s * 0.5 || bh < s * 0.5) return null
+            if (bw < s * 0.5 || bh < s * 0.5) { bmp.recycle(); return null }
             val ix = (bw * 0.14f).toInt(); val iy = (bh * 0.14f).toInt()
             val solid = listOf(
-                bmp.getPixel(x0 + ix, y0 + iy), bmp.getPixel(x1 - ix, y0 + iy),
-                bmp.getPixel(x0 + ix, y1 - iy), bmp.getPixel(x1 - ix, y1 - iy)
+                pixels[(y0 + iy) * s + x0 + ix], pixels[(y0 + iy) * s + x1 - ix],
+                pixels[(y1 - iy) * s + x0 + ix], pixels[(y1 - iy) * s + x1 - ix]
             ).all { (it ushr 24) > 230 }
-            if (!solid) return null
-            android.graphics.Bitmap.createBitmap(bmp, x0, y0, bw, bh)
+            if (!solid) { bmp.recycle(); return null }
+            android.graphics.Bitmap.createBitmap(bmp, x0, y0, bw, bh).also { bmp.recycle() }
         } catch (e: Exception) { null }
     }
 
@@ -945,8 +1369,14 @@ class MainActivity : Activity() {
         // banner. The oversized banner crop was never correct here and is why the grid looked
         // inconsistent; a tvOS "Top Shelf" preview is one shared strip, not per-icon artwork.
         val icon = app.info?.loadIcon(pm)
-        // On tvOS the icon artwork IS the tile, edge to edge inside the rounded corners.
-        val art = if (icon != null && app.kind != 1) iconArt(icon) else null
+        // Override YouTube's white Android adaptive-icon plate; keep other apps' own artwork intact.
+        val isYouTube = app.pkg == "com.google.android.youtube.tv"
+        val art = when {
+            app.kind == 1 -> null
+            isYouTube -> youtubeArtwork
+            icon != null -> iconArt(icon)
+            else -> null
+        }
         val card = RoundFrame(this, radius).apply {
             background = GradientDrawable().apply {
                 cornerRadius = radius
@@ -984,26 +1414,17 @@ class MainActivity : Activity() {
         }
         card.setOnFocusChangeListener { v, has ->
             if (has) { Tick.play(this, 0); setGridMode(rowIndex >= 1); showShelf(art, app.label, rowIndex) }
-            label.animate().alpha(if (has && rowIndex >= 1) 1f else 0f).setDuration(110).start()
-            val s = if (has) 1.12f else 1f
+            label.animate().alpha(if (has && rowIndex >= 1) 1f else 0f).setDuration(150).start()
+            val s = if (has) 1.08f else 1f
             v.animate().cancel()
-            // Explicit type: Android 5.0 (API 21) does not know BaseInterpolator as a TimeInterpolator.
-            val ip: android.animation.TimeInterpolator = if (has) OvershootInterpolator(2.2f) else DecelerateInterpolator()
-            v.animate().scaleX(s).scaleY(s).translationY(if (has) -dp(8).toFloat() else 0f)
-                .setInterpolator(ip)
-                .setDuration(if (has) 90 else 70).start()
-            // Real tvOS tiles cast a soft shadow onto the wallpaper when they lift off the screen -
-            // elevation (API 21+) gives Android's own drop shadow for free, no custom drawable needed.
-            if (android.os.Build.VERSION.SDK_INT >= 21) {
-                android.animation.ValueAnimator.ofFloat(v.elevation, if (has) dp(14).toFloat() else 0f).apply {
-                    duration = if (has) 90 else 70
-                    addUpdateListener { v.elevation = it.animatedValue as Float }
-                    start()
-                }
-            }
-            (v as FrameLayout).foreground = if (has)
-                GradientDrawable().apply { cornerRadius = radius; setStroke(dp(3), Color.WHITE); setColor(Color.TRANSPARENT) }
-            else ColorDrawable(Color.TRANSPARENT)
+            // A eased hardware-layer scale feels like the Apple TV focus lift without drawing a white icon border.
+            v.animate().scaleX(s).scaleY(s).translationY(if (has) -dp(3).toFloat() else 0f)
+                .setInterpolator(DecelerateInterpolator(1.7f))
+                .setDuration(if (has) 165 else 135)
+                .withLayer()
+                .start()
+            // Depth and scale show focus cleanly; a white stroke made white-background icons look framed.
+            if (android.os.Build.VERSION.SDK_INT >= 21) v.elevation = if (has) dp(10).toFloat() else 0f
         }
         card.setOnClickListener { v ->
             Tick.play(this, 1)
@@ -1034,12 +1455,12 @@ class MainActivity : Activity() {
                     (wrapper.parent as? View)?.let { raise(it, dp(12).toFloat()) }
                     Toast.makeText(this, "Drag to move, release to place", Toast.LENGTH_SHORT).show()
                 } else {
-                    movingPkg = app.pkg
+                    movingPkg = app.pkg; moveStartedAt = android.os.SystemClock.uptimeMillis()
                     Toast.makeText(this, "Use the arrows to move, press OK to place", Toast.LENGTH_LONG).show()
                 }
                 true
             }
-            card.setOnTouchListener { _, ev ->
+            card.setOnTouchListener { touched, ev ->
                 when (ev.actionMasked) {
                     android.view.MotionEvent.ACTION_DOWN -> {
                         if (ev.buttonState and android.view.MotionEvent.BUTTON_SECONDARY != 0) { showMenu(app); true }  // right click
@@ -1061,7 +1482,7 @@ class MainActivity : Activity() {
                             (wrapper.parent as? View)?.let { raise(it, 0f) }
                             if (moved) dropOn(app.pkg, ev.rawX, ev.rawY) else showMenu(app)
                             true
-                        } else false
+                        } else if (ev.actionMasked == android.view.MotionEvent.ACTION_UP) touched.performClick() else false
                     }
                     else -> false
                 }
@@ -1132,7 +1553,8 @@ class MainActivity : Activity() {
 
     private fun open(i: Intent, opts: Bundle? = null) {
         if (i.component?.className?.endsWith("SettingsActivity") != true) {
-            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+            // Keep the requested settings destination; this TV's task-reset flag can reopen an older Settings page.
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         runCatching { startActivity(i, opts) }.onFailure { android.util.Log.e("TVH", "open failed", it) }
     }
@@ -1140,24 +1562,82 @@ class MainActivity : Activity() {
 
 
 // Small drawn icons for the Control Center (the TV font has no power symbol, so it is drawn here).
+@SuppressLint("ViewConstructor") // Instantiated directly by the programmatic launcher UI.
 class GlyphView(c: android.content.Context, private val kind: Int) : android.view.View(c) {
     var ink: Int = android.graphics.Color.WHITE
     private val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
         style = android.graphics.Paint.Style.STROKE
         strokeCap = android.graphics.Paint.Cap.ROUND
     }
+    private val rect = android.graphics.RectF()
+    private val pathReusable = android.graphics.Path()
     override fun onDraw(cv: android.graphics.Canvas) {
         val w = width.toFloat(); val h = height.toFloat()
         val cx = w / 2; val cy = h / 2; val r = minOf(w, h) * 0.36f
         p.color = ink; p.strokeWidth = minOf(w, h) * 0.09f
+        val R = rect
+        p.strokeJoin = android.graphics.Paint.Join.ROUND
+        val s = r * 1.25f
         if (kind == POWER) {
-            cv.drawArc(android.graphics.RectF(cx - r, cy - r, cx + r, cy + r), -60f, 300f, false, p)
+            R.set(cx - r, cy - r, cx + r, cy + r)
+            cv.drawArc(R, -60f, 300f, false, p)
             cv.drawLine(cx, cy - r * 1.05f, cx, cy - r * 0.05f, p)
+        } else if (kind == HOME) {
+            val path = pathReusable
+            path.reset()
+            path.moveTo(cx - s, cy); path.lineTo(cx, cy - s * 0.85f); path.lineTo(cx + s, cy)
+            cv.drawPath(path, p)
+            R.set(cx - s * 0.72f, cy - s * 0.05f, cx + s * 0.72f, cy + s * 0.85f)
+            cv.drawRoundRect(R, s * 0.12f, s * 0.12f, p)
+            cv.drawLine(cx, cy + s * 0.85f, cx, cy + s * 0.3f, p)
+        } else if (kind == GRID) {
+            val g = s * 0.8f
+            for (i in 0..1) for (j in 0..1) {
+                val x0 = cx + (if (i == 0) -g else s * 0.08f); val y0 = cy + (if (j == 0) -g else s * 0.08f)
+                R.set(x0, y0, x0 + g * 0.92f, y0 + g * 0.92f)
+                cv.drawRoundRect(R, s * 0.14f, s * 0.14f, p)
+            }
+        } else if (kind == STAR) {
+            val path = pathReusable
+            path.reset()
+            for (i in 0 until 10) {
+                val rad = if (i % 2 == 0) s else s * 0.45f
+                val a = Math.toRadians((-90 + i * 36).toDouble())
+                val x = cx + (rad * Math.cos(a)).toFloat(); val y = cy + (rad * Math.sin(a)).toFloat()
+                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            path.close(); cv.drawPath(path, p)
+        } else if (kind == IMAGE) {
+            R.set(cx - s, cy - s * 0.78f, cx + s, cy + s * 0.78f)
+            cv.drawRoundRect(R, s * 0.18f, s * 0.18f, p)
+            cv.drawCircle(cx - s * 0.45f, cy - s * 0.22f, s * 0.16f, p)
+            val path = pathReusable
+            path.reset()
+            path.moveTo(cx - s, cy + s * 0.5f); path.lineTo(cx - s * 0.2f, cy - s * 0.05f); path.lineTo(cx + s * 0.3f, cy + s * 0.35f)
+            path.lineTo(cx + s * 0.55f, cy + s * 0.12f); path.lineTo(cx + s, cy + s * 0.5f)
+            cv.drawPath(path, p)
+        } else if (kind == STORAGE) {
+            R.set(cx - s, cy - s * 0.5f, cx + s, cy + s * 0.5f)
+            cv.drawRoundRect(R, s * 0.2f, s * 0.2f, p)
+            cv.drawLine(cx - s, cy + s * 0.12f, cx + s, cy + s * 0.12f, p)
+            cv.drawPoint(cx + s * 0.6f, cy + s * 0.32f, p)
+            cv.drawLine(cx - s * 0.6f, cy + s * 0.32f, cx - s * 0.1f, cy + s * 0.32f, p)
+        } else if (kind == BOLT) {
+            val path = pathReusable
+            path.reset()
+            path.moveTo(cx + s * 0.25f, cy - s); path.lineTo(cx - s * 0.55f, cy + s * 0.1f); path.lineTo(cx - s * 0.02f, cy + s * 0.1f)
+            path.lineTo(cx - s * 0.25f, cy + s); path.lineTo(cx + s * 0.55f, cy - s * 0.1f); path.lineTo(cx + s * 0.02f, cy - s * 0.1f)
+            path.close(); cv.drawPath(path, p)
+        } else if (kind == CLOCK) {
+            cv.drawCircle(cx, cy, r, p)
+            cv.drawLine(cx, cy, cx, cy - r * 0.62f, p)
+            cv.drawLine(cx, cy, cx + r * 0.46f, cy, p)
         } else {
             cv.drawCircle(cx, cy, r, p)
             cv.drawLine(cx, cy, cx, cy - r * 0.62f, p)
             cv.drawLine(cx, cy, cx + r * 0.46f, cy, p)
         }
     }
-    companion object { const val POWER = 0; const val CLOCK = 1 }
+    override fun performClick(): Boolean { super.performClick(); return true }
+    companion object { const val POWER = 0; const val CLOCK = 1; const val HOME = 2; const val GRID = 3; const val STAR = 4; const val IMAGE = 5; const val STORAGE = 6; const val BOLT = 7 }
 }

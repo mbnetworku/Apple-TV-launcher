@@ -11,8 +11,12 @@ import android.view.KeyEvent
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
+import android.annotation.TargetApi
+import android.annotation.SuppressLint
 
 // Plays one TV input (HDMI 1-3, AV, VGA, antenna) full screen. Back returns to the home screen.
+@TargetApi(21) // The activity exits on older Android versions before creating or using platform TV APIs.
+@SuppressLint("SetTextI18n")
 class InputActivity : Activity() {
 
     private lateinit var tv: TvView

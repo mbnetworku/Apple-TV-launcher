@@ -15,12 +15,12 @@ object SystemBar {
 
     fun hidden(ctx: Context) = ctx.getSharedPreferences("home", Context.MODE_PRIVATE).getBoolean("hide_sys", true)
 
-    private fun flagsFor(a: Activity) =
-        if (hidden(a))
-            View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
-                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-        else
-            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+    private fun flagsFor(a: Activity): Int {
+        if (!hidden(a)) return View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+        val immersive = if (android.os.Build.VERSION.SDK_INT >= 19) View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY else 0
+        return View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or immersive or
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+    }
 
     // Applies the saved choice to this screen and keeps checking it until stop() is called.
     fun apply(a: Activity) {

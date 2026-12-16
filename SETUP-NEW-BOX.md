@@ -28,9 +28,9 @@ adb shell getprop ro.build.version.release          # needs 5.0 or newer
 adb shell getprop ro.product.cpu.abilist
 adb shell "su -c id"                                 # uid=0 means root works
 adb shell pm list packages -f > packages.txt         # backup
-gradle -p . assembleDebug
+gradle -p . assembleModernDebug
 gradle -p VolumeBar assembleDebug
-adb install -r app\build\outputs\apk\debug\app-debug.apk
+adb install -r app\build\outputs\apk\modern\debug\app-modern-debug.apk
 adb install -r VolumeBar\app\build\outputs\apk\debug\app-debug.apk
 adb shell am start -n com.mb.volumebar/.LaunchActivity
 ```

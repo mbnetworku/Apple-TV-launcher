@@ -82,7 +82,11 @@ class WallpaperView(context: Context) : FrameLayout(context) {
     fun reload() {
         halt()
         shownFixed = null
-        if (isAttachedToWindow && windowVisibility == VISIBLE) begin()
+        if (android.os.Build.VERSION.SDK_INT >= 19) {
+            if (isAttachedToWindow && windowVisibility == VISIBLE) begin()
+        } else if (windowVisibility == VISIBLE) {
+            begin()
+        }
     }
 
     init {
