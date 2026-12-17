@@ -90,7 +90,13 @@ object UpdateChecker {
 
     // The pop-up: update now, later, or skip this version for good.
     fun showPrompt(activity: android.app.Activity, info: Info) {
-        val notes = info.notes.trim().replace("\r", "").substringBefore("\n\n").take(200)
+        // First paragraph only; if it is long, cut at the end of a sentence or word and add "..." (never mid-word).
+        val firstPara = info.notes.trim().replace("\r", "").substringBefore("\n\n")
+        val notes = if (firstPara.length <= 260) firstPara else {
+            val cut = firstPara.take(260)
+            val end = maxOf(cut.lastIndexOf(". "), cut.lastIndexOf(','))
+            (if (end > 120) cut.substring(0, end + 1) else cut.substringBeforeLast(' ')) + (if (end > 120 && cut[end] == '.') "" else "\u2026")
+        }
         AlertDialog.Builder(activity, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
             .setTitle("Update available: version ${info.version}")
             .setMessage("You have version ${currentVersion(activity)}." + if (notes.isNotEmpty()) "\n\n$notes" else "")
