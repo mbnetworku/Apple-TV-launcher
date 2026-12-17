@@ -168,8 +168,8 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             visibility = View.GONE
-            setPadding(dp(10), dp(6), dp(10), dp(6))
-            background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(Color.TRANSPARENT) }
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+            background = GradientDrawable().apply { cornerRadius = dp(16).toFloat(); setColor(Color.TRANSPARENT) }
             isFocusable = true
             isClickable = true
             hoverFocus(this)
@@ -183,13 +183,13 @@ class MainActivity : Activity() {
                 open(Intent(this@MainActivity, SettingsActivity::class.java).putExtra("page", target ?: "main"))
             }
         }
-        g.addView(StatusIcon(this, kind), LinearLayout.LayoutParams(dp(22), dp(22)))
+        g.addView(StatusIcon(this, kind), LinearLayout.LayoutParams(dp(20), dp(20)))
         val t = labelView ?: TextView(this)
         t.text = label
         t.setTextColor(Color.WHITE)
-        t.textSize = 16f
+        t.textSize = 14f
         t.maxLines = 1
-        t.setPadding(dp(6), 0, 0, 0)
+        t.setPadding(dp(4), 0, 0, 0)
         g.addView(t)
         return g
     }
@@ -242,16 +242,16 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             clipChildren = false
             clipToPadding = false
-            setPadding(dp(16), dp(6), dp(8), dp(6))
-            background = glass(dp(26).toFloat(), 0x3A)
+            setPadding(dp(12), dp(4), dp(6), dp(4))
+            background = glass(dp(22).toFloat(), 0x3A)
         }
         btGroup = statusGroup(StatusIcon.BLUETOOTH, "Bluetooth", null, "bt")
         lanGroup = statusGroup(StatusIcon.LAN, "LAN", null, "main")
         wifiText = TextView(this)
         wifiGroup = statusGroup(StatusIcon.WIFI, "Wi-Fi", wifiText, "wifi")
         clock = TextView(this).apply {
-            setTextColor(Color.WHITE); textSize = 20f
-            setPadding(dp(10), dp(6), dp(10), dp(6))
+            setTextColor(Color.WHITE); textSize = 18f
+            setPadding(dp(6), dp(4), dp(6), dp(4))
             background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(Color.TRANSPARENT) }
             isFocusable = true
             isClickable = true
@@ -285,18 +285,17 @@ class MainActivity : Activity() {
             addView(bigTime)
             addView(bigDate)
         }
-        // Give Control Center and Settings separate, clearly identifiable buttons in the top bar.
         val controlCenterButton = FrameLayout(this).apply {
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x44FFFFFF) }
             isFocusable = true
             isClickable = true
             contentDescription = "Control Center"
             hoverFocus(this)
-            addView(StatusIcon(this@MainActivity, StatusIcon.CONTROL_CENTER), FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
+            addView(StatusIcon(this@MainActivity, StatusIcon.CONTROL_CENTER), FrameLayout.LayoutParams(dp(21), dp(21), Gravity.CENTER))
             setOnClickListener { Tick.play(this@MainActivity, 1); showControlCenter() }
             setOnFocusChangeListener { v, has ->
                 (v.background as GradientDrawable).setColor(if (has) 0xAAFFFFFF.toInt() else 0x44FFFFFF)
-                v.animate().scaleX(if (has) 1.2f else 1f).scaleY(if (has) 1.2f else 1f).setDuration(140).start()
+                v.animate().scaleX(if (has) 1.14f else 1f).scaleY(if (has) 1.14f else 1f).setDuration(140).start()
             }
         }
         val settingsButton = FrameLayout(this).apply {
@@ -305,25 +304,25 @@ class MainActivity : Activity() {
             isClickable = true
             contentDescription = "Settings"
             hoverFocus(this)
-            addView(StatusIcon(this@MainActivity, StatusIcon.GEAR), FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER))
+            addView(StatusIcon(this@MainActivity, StatusIcon.GEAR), FrameLayout.LayoutParams(dp(21), dp(21), Gravity.CENTER))
             setOnClickListener {
                 Tick.play(this@MainActivity, 1)
                 open(Intent(this@MainActivity, SettingsActivity::class.java))
             }
             setOnFocusChangeListener { v, has ->
                 (v.background as GradientDrawable).setColor(if (has) 0xAAFFFFFF.toInt() else 0x44FFFFFF)
-                v.animate().scaleX(if (has) 1.2f else 1f).scaleY(if (has) 1.2f else 1f).setDuration(140).start()
+                v.animate().scaleX(if (has) 1.14f else 1f).scaleY(if (has) 1.14f else 1f).setDuration(140).start()
             }
         }
         inputGroup = statusGroup(StatusIcon.INPUT, "Input", null, null).apply {
             visibility = View.VISIBLE
             setOnClickListener { openInputs() }
         }
-        val gap = dp(6)
+        val gap = dp(4)
         pill.addView(inputGroup, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = gap })
-        pill.addView(clock, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
-        pill.addView(settingsButton, LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginStart = dp(8) })
-        pill.addView(controlCenterButton, LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginStart = dp(6) })
+        pill.addView(clock, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(5) })
+        pill.addView(controlCenterButton, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(5) })
+        pill.addView(settingsButton, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(4) })
 
         val screenH = resources.displayMetrics.heightPixels
         spacerH = (screenH * 0.66f).toInt()
@@ -338,7 +337,7 @@ class MainActivity : Activity() {
         root.addView(scroll, FrameLayout.LayoutParams(-1, -1))
         bigBox.visibility = View.GONE   // tvOS has no big left-hand clock, only the small one top right
         root.addView(bigBox, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { topMargin = dp(24); marginStart = dp(48) })
-        root.addView(pill, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { topMargin = dp(28); marginEnd = dp(40) })
+        root.addView(pill, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { topMargin = dp(24); marginEnd = dp(32) })
         setContentView(root)
     }
 
@@ -485,9 +484,16 @@ class MainActivity : Activity() {
             if (e.action == KeyEvent.ACTION_UP) openInputs()
             return true
         }
+        // A remote with a dedicated Settings key can open Control Center directly from the home screen.
+        if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0 && e.keyCode == KeyEvent.KEYCODE_SETTINGS) {
+            showControlCenter()
+            return true
+        }
         if (e.action == KeyEvent.ACTION_DOWN && e.keyCode == KeyEvent.KEYCODE_MENU) {
             val tag = currentFocus?.tag as? String
             visibleApps.firstOrNull { it.pkg == tag }?.let { showMenu(it); return true }
+            // On non-app controls, Menu becomes the remote shortcut for Control Center.
+            if (e.repeatCount == 0) { showControlCenter(); return true }
         }
         return super.dispatchKeyEvent(e)
     }
@@ -887,18 +893,6 @@ class MainActivity : Activity() {
             }
             popup.setCanceledOnTouchOutside(true)
 
-            // Reuse the TV's own network chooser whenever the app cannot change radio state itself.
-            fun openWifiChooser() {
-                val wifiPanel = Intent("android.settings.panel.action.WIFI")
-                val wifiSettings = Intent(Settings.ACTION_WIFI_SETTINGS)
-                val target = when {
-                    wifiPanel.resolveActivity(packageManager) != null -> wifiPanel
-                    wifiSettings.resolveActivity(packageManager) != null -> wifiSettings
-                    else -> Intent(this, SettingsActivity::class.java).putExtra("page", "wifi")
-                }
-                open(target)
-            }
-
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 clipChildren = false
@@ -1065,7 +1059,18 @@ class MainActivity : Activity() {
             buttons.firstOrNull()?.requestFocus()
         }
 
-        val wifiTile = statusTile(StatusIcon(this, StatusIcon.WIFI), "Wi-Fi", wifiStatus) { showConnectionPopup(true) }
+        val wifiTile = statusTile(StatusIcon(this, StatusIcon.WIFI), "Wi-Fi", wifiStatus) {
+            // On HP4105 firmware, open the native network sidebar directly when Wi-Fi needs a network.
+            val wifiEnabled = runCatching {
+                (applicationContext.getSystemService(Context.WIFI_SERVICE) as android.net.wifi.WifiManager).isWifiEnabled
+            }.getOrDefault(false)
+            val wifiConnected = runCatching {
+                val manager = getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+                manager.getNetworkInfo(android.net.ConnectivityManager.TYPE_WIFI)?.isConnected == true
+            }.getOrDefault(false)
+            if (isHp4105Device() && wifiEnabled && !wifiConnected) openWifiChooser()
+            else showConnectionPopup(true)
+        }
         val dndTile = statusTile(
             StatusIcon(this, StatusIcon.DND),
             "Do Not Disturb",
@@ -1149,7 +1154,7 @@ class MainActivity : Activity() {
                 }
                 .show()
         }
-        val actions = listOf(
+        val actions = mutableListOf(
             quickAction(StatusIcon(this, StatusIcon.GAMEPAD), "TV Input") { openInputs() },
             quickAction(GlyphView(this, GlyphView.CLOCK), "Date and time") {
                 open(Intent(Settings.ACTION_DATE_SETTINGS))
@@ -1159,6 +1164,12 @@ class MainActivity : Activity() {
             },
             quickAction(StatusIcon(this, StatusIcon.SEARCH), "Apps") { showAppList() }
         )
+        // AirPlay is optional; its Control Center shortcut opens the matching Settings row, not the receiver home screen.
+        if (airPlayLaunchIntent() != null) {
+            actions.add(quickAction(StatusIcon(this, StatusIcon.AIRPLAY), "AirPlay settings") {
+                open(Intent(this, SettingsActivity::class.java).putExtra("page", "airplay"))
+            })
+        }
         // Give Down a predictable path from the connection tiles through devices and the round shortcuts.
         listOf(wifiTile, dndTile, bluetoothTile, sleepTimerTile).forEach { it.id = View.generateViewId() }
         actions.forEach { it.id = View.generateViewId() }
@@ -1689,6 +1700,27 @@ class MainActivity : Activity() {
         popup.show()
         popup.listView?.requestFocus()
     }
+
+    // Identify this firmware family without changing the Wi-Fi action on other Android TV models.
+    private fun isHp4105Device(): Boolean =
+        android.os.Build.DEVICE.equals("HP40A", ignoreCase = true) ||
+            android.os.Build.PRODUCT.contains("HP4105", ignoreCase = true)
+
+    // Prefer this TV's native network sidebar so users can see and select nearby access points.
+    private fun openWifiChooser() {
+        val wifiPanel = Intent("android.settings.panel.action.WIFI")
+        val wifiSettings = Intent(Settings.ACTION_WIFI_SETTINGS)
+        val target = when {
+            wifiPanel.resolveActivity(packageManager) != null -> wifiPanel
+            wifiSettings.resolveActivity(packageManager) != null -> wifiSettings
+            else -> Intent(this, SettingsActivity::class.java).putExtra("page", "wifi")
+        }
+        open(target)
+    }
+
+    // Detect the installed AirPlay app each time Home resumes, so the shortcut follows installs and removals.
+    private fun airPlayLaunchIntent(): Intent? =
+        runCatching { packageManager.getLaunchIntentForPackage("com.mb.airplayreceiver") }.getOrNull()
 
     private fun open(i: Intent, opts: Bundle? = null) {
         if (i.component?.className?.endsWith("SettingsActivity") != true) {
