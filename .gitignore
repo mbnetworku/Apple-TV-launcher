@@ -7,3 +7,8 @@ local.properties
 captures/
 
 box-backup-*/
+
+# Native build output and local scratch
+.cxx/
+build.log
+wallpapers-backup/

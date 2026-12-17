@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="power_service_desc">Lets the Apple TV Home Power Off tile and Sleep Timer put the TV to sleep. It does not read the screen.</string>
+</resources>

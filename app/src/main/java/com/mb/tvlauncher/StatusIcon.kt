@@ -75,23 +75,32 @@ class StatusIcon(context: Context, private val kind: Int) : View(context) {
             GEAR -> {
                 val cx = w / 2f
                 val cy = h / 2f
-                val teeth = 8
-                val outer = w * 0.48f
-                val inner = w * 0.36f
+                // tvOS Settings gear: toothed ring with a round opening and three spokes meeting in a hub.
+                val r = w * 0.48f
                 val gear = path
                 gear.reset()
                 gear.fillType = Path.FillType.EVEN_ODD
-                val steps = teeth * 4
-                for (i in 0 until steps) {
-                    val a = Math.PI * 2 * i / steps
-                    val r = if ((i % 4) == 1 || (i % 4) == 2) outer else inner
-                    val x = (cx + Math.cos(a) * r).toFloat()
-                    val y = (cy + Math.sin(a) * r).toFloat()
-                    if (i == 0) gear.moveTo(x, y) else gear.lineTo(x, y)
+                val teeth = 14
+                val pitch = Math.PI * 2 / teeth
+                for (i in 0 until teeth) {
+                    val a = pitch * i
+                    val pts = arrayOf(doubleArrayOf(a - 0.30 * pitch, 0.86), doubleArrayOf(a - 0.20 * pitch, 1.0), doubleArrayOf(a + 0.20 * pitch, 1.0), doubleArrayOf(a + 0.30 * pitch, 0.86))
+                    for ((j, p) in pts.withIndex()) {
+                        val x = (cx + Math.cos(p[0]) * r * p[1]).toFloat(); val y = (cy + Math.sin(p[0]) * r * p[1]).toFloat()
+                        if (i == 0 && j == 0) gear.moveTo(x, y) else gear.lineTo(x, y)
+                    }
                 }
                 gear.close()
-                gear.addCircle(cx, cy, w * 0.16f, Path.Direction.CW)
+                gear.addCircle(cx, cy, r * 0.62f, Path.Direction.CW)
                 c.drawPath(gear, fill)
+                // three spokes (down, up-left, up-right) and the hub
+                val spokeW = r * 0.13f
+                for (deg in intArrayOf(90, 210, 330)) {
+                    val ang = Math.toRadians(deg.toDouble())
+                    c.drawLine(cx, cy, (cx + Math.cos(ang) * r * 0.62f).toFloat(), (cy + Math.sin(ang) * r * 0.62f).toFloat(),
+                        android.graphics.Paint(fill).apply { style = Paint.Style.STROKE; strokeWidth = spokeW; strokeCap = Paint.Cap.BUTT })
+                }
+                c.drawCircle(cx, cy, r * 0.17f, fill)
             }
             CONTROL_CENTER -> {
                 // Two vertical sliders make this distinct from the Settings gear beside the panel.

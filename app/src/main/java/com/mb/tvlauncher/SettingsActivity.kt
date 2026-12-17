@@ -153,8 +153,8 @@ class SettingsActivity : Activity() {
             "wifi" -> { direct = true; showWifi(0) }
             "bt" -> { direct = true; showBluetooth(0) }
             "network" -> { direct = true; showNetwork(0) }
-            // Open the AirPlay Settings entry directly when the Control Center shortcut is used.
-            "airplay" -> { direct = true; showMain(8) }
+            // AirPlay is built in: open its own screen (kept so old shortcuts still work).
+            "airplay" -> { startActivity(Intent(this, com.mb.airplay.MainActivity::class.java)); finish() }
             "appearance" -> showAppearance(0)
             else -> showMain(0)
         }
@@ -311,19 +311,20 @@ class SettingsActivity : Activity() {
     }
 
     private fun openSystem(action: String) {
-        runCatching { startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        // Several settings apps can answer one action, which shows a "Complete action using" chooser. Pick the first one ourselves.
+        val intent = Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching {
+            val all = packageManager.queryIntentActivities(Intent(action), 0)
+            if (all.size > 1) all.first().activityInfo.let { intent.setClassName(it.packageName, it.name) }
+        }
+        runCatching { startActivity(intent) }
             .onFailure { runCatching { startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
     }
 
-    // Launch the installed receiver so its own screen can configure the advertised AirPlay name and password.
-    private fun openAirPlayReceiver() {
-        val target = packageManager.getLaunchIntentForPackage("com.mb.airplayreceiver")
-        if (target == null) {
-            Toast.makeText(this, "AirPlay Receiver is not installed", Toast.LENGTH_SHORT).show()
-            return
-        }
-        runCatching { startActivity(target) }
-            .onFailure { Toast.makeText(this, "Could not open AirPlay Receiver", Toast.LENGTH_SHORT).show() }
+    // AirPlay is part of the launcher: open its own settings (name, password, connection approval).
+    private fun openAirPlaySettings() {
+        runCatching { startActivity(Intent(this, com.mb.airplay.SettingsActivity::class.java)) }
+            .onFailure { Toast.makeText(this, "Could not open AirPlay settings", Toast.LENGTH_SHORT).show() }
     }
 
     private fun currentSsid(): String {
@@ -366,10 +367,37 @@ class SettingsActivity : Activity() {
         val storage = storageSummary()
         row("Storage and speed", storage, { setLeft("Storage and speed", storage) }) { lastMainIndex = 6; showGeneral(0) }
         row("System", "Display, apps, language, accessibility and more", { setLeft("System", "Open the TV settings") }) { lastMainIndex = 7; showSystem(0) }
-        if (packageManager.getLaunchIntentForPackage("com.mb.airplayreceiver") != null) {
-            row("AirPlay Receiver", "Name, password, and connection approval options", {
-                setLeft("AirPlay Receiver", "Configure the receiver")
-            }) { openAirPlayReceiver() }
+        row("AirPlay", "TV name, password and connection approval", {
+            setLeft("AirPlay", "Name and password", StatusIcon.AIRPLAY)
+        }) { openAirPlaySettings() }
+        val ver = UpdateChecker.currentVersion(this)
+        row("Software update", "Version $ver · automatic check: " + if (UpdateChecker.autoOn(this)) "On" else "Off", { setLeft("Software update", "Version $ver") }) { lastMainIndex = if (list.childCount > 0) list.childCount - 1 else 0; showUpdate(0) }
+        focusAt(focusIndex)
+    }
+
+    // Software update: check now, switch the automatic check on or off, and bring back a skipped version.
+    private fun showUpdate(focusIndex: Int) {
+        startPage("update")
+        val ver = UpdateChecker.currentVersion(this)
+        row("Check for updates now", "Installed version $ver", { setLeft("Software update", "Version $ver") }) {
+            Toast.makeText(this, "Checking...", Toast.LENGTH_SHORT).show()
+            UpdateChecker.clearSkip(this)
+            UpdateChecker.check(this) { info, failed ->
+                if (isFinishing) return@check
+                when {
+                    info != null -> UpdateChecker.showPrompt(this, info)
+                    failed -> Toast.makeText(this, "Could not check. Is the TV online?", Toast.LENGTH_LONG).show()
+                    else -> Toast.makeText(this, "You have the newest version ($ver)", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        val auto = UpdateChecker.autoOn(this)
+        row("Automatic check: " + if (auto) "On" else "Off", "Show a pop-up when a new version is out. You can always skip it.", { setLeft("Automatic check", if (auto) "On" else "Off") }) {
+            UpdateChecker.setAuto(this, !auto); showUpdate(1)
+        }
+        val skipped = UpdateChecker.skippedTag(this)
+        if (skipped.isNotEmpty()) row("Skipped version: $skipped", "Press OK to be asked about it again", { setLeft("Skipped version", skipped) }) {
+            UpdateChecker.clearSkip(this); showUpdate(2)
         }
         focusAt(focusIndex)
     }

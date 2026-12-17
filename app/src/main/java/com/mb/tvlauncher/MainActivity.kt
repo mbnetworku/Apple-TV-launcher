@@ -64,6 +64,7 @@ class MainActivity : Activity() {
     private var gridMode = false
     private var spacerH = 0
     private var gridTop = 0
+    private var dockFrame: View? = null   // the glass frame around the first row
     private var movingPkg: String? = null
     // When the app was picked up; the same long press would otherwise drop it again straight away.
     private var moveStartedAt = 0L
@@ -369,6 +370,10 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        // The built-in AirPlay receiver runs for as long as the launcher is alive, so phones always see the TV.
+        com.mb.airplay.AirPlayHost.ensureStarted(this)
+        // Quiet update check (at most every 6 hours, only when switched on in Settings > Software update).
+        handler.postDelayed({ if (!isFinishing) UpdateChecker.autoCheck(this) }, 4000)
         // Recreate the lightweight launcher screen when the Appearance page changed its saved palette.
         val currentDarkTheme = LauncherAppearance.isDark(this)
         if (currentDarkTheme != appliedDarkTheme) {
@@ -416,7 +421,7 @@ class MainActivity : Activity() {
     }
 
     // Called when a dock tile gets focus: show its art on the shelf. Any other row hides the shelf.
-    private fun showShelf(art: android.graphics.Bitmap?, name: String, rowIndex: Int) {
+    private fun showShelf(art: android.graphics.Bitmap?, name: String, rowIndex: Int, youtube: Boolean = false, plain: Boolean = false) {
         if (art == null || rowIndex != 0) {
             shelfBox.animate().cancel()
             shelfBox.alpha = 0f
@@ -433,28 +438,49 @@ class MainActivity : Activity() {
         )
         shelfBack.setImageDrawable(fresh)
         shelfLogo.animate().cancel(); shelfName.animate().cancel(); shelfBox.animate().cancel()
-        shelfLogo.setImageBitmap(art)
+        // YouTube is shown like tvOS: the big red logo with the word beside it, and no separate name below.
+        val lp = shelfLogo.layoutParams as FrameLayout.LayoutParams
+        if (youtube) { lp.width = dp(330); lp.height = dp(90); lp.topMargin = dp(170) } else { lp.width = dp(120); lp.height = dp(120); lp.topMargin = dp(150) }
+        shelfLogo.layoutParams = lp
+        // YouTube and plain glyph icons (no full-bleed tile) are shown with no background plate, shadow or rounded frame.
+        val bare = youtube || plain
+        shelfLogo.scaleType = if (bare) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
+        if (android.os.Build.VERSION.SDK_INT >= 21) {
+            shelfLogo.elevation = if (bare) 0f else dp(14).toFloat()
+            shelfLogo.clipToOutline = !bare
+        }
+        shelfLogo.setImageBitmap(if (youtube) youtubeShelfArt else art)
+        shelfName.visibility = if (youtube) View.GONE else View.VISIBLE
         shelfName.text = name
         // Slightly soften only the enlarged focused app icon so its tile does not overpower the wallpaper.
-        shelfLogo.alpha = if (LauncherAppearance.isDark(this)) 0.72f else 0.80f
+        shelfLogo.alpha = if (bare) 1f else if (LauncherAppearance.isDark(this)) 0.72f else 0.80f
         shelfLogo.scaleX = 1f; shelfLogo.scaleY = 1f
         shelfName.alpha = 1f; shelfName.translationY = 0f
         shelfBox.alpha = 1f
     }
 
-    private fun setGridMode(on: Boolean) {
-        if (gridMode == on) return
+    private fun setGridMode(on: Boolean, focused: View? = null) {
+        // The look only changes when the mode changes, but the scroll is always brought in line: after Home the
+        // scroll is back at the top while the mode can still be "on", which left the lower rows off the screen.
+        val changed = gridMode != on
         gridMode = on
-        dim.animate().alpha(if (on) 0.22f else if (LauncherAppearance.isDark(this)) 0.12f else 0f).setDuration(110).start()
-        bigBox.animate().alpha(if (on) 0f else 1f).setDuration(110).start()
+        if (changed) dim.animate().alpha(if (on) 0.22f else if (LauncherAppearance.isDark(this)) 0.12f else 0f).setDuration(110).start()
+        if (changed) bigBox.animate().alpha(if (on) 0f else 1f).setDuration(110).start()
         // In the full app list the first row scrolls up under the status bar. Making the bar a solid
         // dark capsule there keeps the icons from showing through it; back on the home screen it
         // returns to the see-through glass.
-        pill.background = if (on)
+        if (changed) pill.background = if (on)
             GradientDrawable().apply { cornerRadius = dp(26).toFloat(); setColor(0xF2121418.toInt()); setStroke(1, 0x44FFFFFF) }
         else glass(dp(26).toFloat(), 0x3A)
-        val target = if (on) maxOf(0, spacerH - gridTop) else 0
-        ObjectAnimator.ofInt(scroll, "scrollY", scroll.scrollY, target).setDuration(140).apply {
+        var target = if (on) maxOf(0, spacerH - gridTop) else 0
+        // Keep the focused tile and its name fully on the screen, also on the last rows.
+        if (on && focused != null) {
+            val loc = IntArray(2); focused.getLocationOnScreen(loc)
+            // tvOS keeps the selected row around the middle of the screen; the rows above stay partly in view.
+            val centerY = loc[1] + scroll.scrollY + focused.height / 2
+            target = maxOf(0, centerY - (resources.displayMetrics.heightPixels * 0.52f).toInt())
+        }
+        ObjectAnimator.ofInt(scroll, "scrollY", scroll.scrollY, target).setDuration(240).apply {
             interpolator = DecelerateInterpolator(1.6f)
         }.start()
     }
@@ -482,6 +508,12 @@ class MainActivity : Activity() {
                     KeyEvent.KEYCODE_DPAD_RIGHT -> moveBy(1)
                     KeyEvent.KEYCODE_DPAD_UP -> moveBy(-perRow)
                     KeyEvent.KEYCODE_DPAD_DOWN -> moveBy(perRow)
+                    // While moving, Menu puts the app down and shows its options (Hide, Uninstall).
+                    KeyEvent.KEYCODE_MENU -> {
+                        val p = movingPkg
+                        endMove()
+                        visibleApps.firstOrNull { it.pkg == p }?.let { showMenu(it) }
+                    }
                     KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_BACK -> {
                         // Ignore the key-repeat of the long press that picked the app up.
                         val fresh = e.repeatCount == 0 && android.os.SystemClock.uptimeMillis() - moveStartedAt > 800
@@ -574,14 +606,14 @@ class MainActivity : Activity() {
             GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 when {
-                    power && focused -> intArrayOf(0x99F2F2F7.toInt(), 0x88D9D9DE.toInt())
-                    power -> intArrayOf(0x66585A60.toInt(), 0x6045484E.toInt())
-                    focused -> intArrayOf(0x99F2F2F7.toInt(), 0x88D9D9DE.toInt())
-                    else -> intArrayOf(0x4954565D.toInt(), 0x4044474D.toInt())
+                    // Soft filled glass with no outline, like tvOS; the selected tile is a solid pale fill.
+                    power && focused -> intArrayOf(0xF2F4F4F8.toInt(), 0xF0E6E6EB.toInt())
+                    power -> intArrayOf(0x8A50535A.toInt(), 0x8A484B52.toInt())
+                    focused -> intArrayOf(0xF2F4F4F8.toInt(), 0xF0E6E6EB.toInt())
+                    else -> intArrayOf(0x8A50535A.toInt(), 0x8A484B52.toInt())
                 }
             ).apply {
                 cornerRadius = dp(radius).toFloat()
-                setStroke(dp(if (focused) 2 else 1), if (focused) 0xF2FFFFFF.toInt() else 0x70FFFFFF.toInt())
             }
 
         // Keep labels white while focus uses a pale blue lift instead of turning the tile white.
@@ -655,11 +687,11 @@ class MainActivity : Activity() {
         // Build a short two-line status tile with enough width for a TV remote's focus highlight.
         fun statusTile(icon: View, titleText: String, detailText: String, action: () -> Unit): View {
             // Medium-weight Roboto keeps short control names crisp and consistent with the launcher headings.
-            val title = label(titleText, 13f, Color.WHITE).apply {
+            // Clean text without a blur shadow (the shadow smudged the text on the pale selected tile).
+            val title = label(titleText, 15f, Color.WHITE).apply {
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                setShadowLayer(4f, 0f, 1f, 0xAA000000.toInt())
             }
-            val detail = label(detailText, 10f, 0xDDF5F8FF.toInt()).apply {
+            val detail = label(detailText, 11.5f, 0xDDF5F8FF.toInt()).apply {
                 typeface = Typeface.create("sans-serif", Typeface.NORMAL)
             }
             val card = LinearLayout(this).apply {
@@ -703,10 +735,10 @@ class MainActivity : Activity() {
         val sleepSummary = if (sleepRemaining > 0L) "$sleepRemaining min remaining" else "Off"
 
         // Create an Android TV sleep request that the firmware can launch when its chosen timer ends.
-        fun sleepRequest() = Intent("com.google.android.pano.action.SLEEP").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        fun sleepRequest() = Intent(this, SleepReceiver::class.java)
         fun sleepPendingIntent(): android.app.PendingIntent {
             val mutability = if (android.os.Build.VERSION.SDK_INT >= 23) android.app.PendingIntent.FLAG_IMMUTABLE else 0
-            return android.app.PendingIntent.getActivity(
+            return android.app.PendingIntent.getBroadcast(
                 this,
                 4201,
                 sleepRequest(),
@@ -771,10 +803,10 @@ class MainActivity : Activity() {
                 } else {
                     "Put the TV to sleep after $minutes minutes"
                 }
-                val titleView = label(optionTitle, 13f, Color.WHITE).apply {
-                    setShadowLayer(4f, 0f, 1f, 0xAA000000.toInt())
+                val titleView = label(optionTitle, 15f, Color.WHITE).apply {
+                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 }
-                val subtitleView = label(optionSubtitle, 10.5f, 0xDDF5F8FF.toInt())
+                val subtitleView = label(optionSubtitle, 11.5f, 0xDDF5F8FF.toInt())
                 val option = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER_VERTICAL
@@ -838,7 +870,7 @@ class MainActivity : Activity() {
 
         // Make the power tile prominent but leave it unfocused when the panel opens.
         val powerIcon = GlyphView(this, GlyphView.POWER)
-        val powerLabel = label("Power Off", 13f, Color.WHITE)
+        val powerLabel = label("Power Off", 15f, Color.WHITE).apply { typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) }
         val powerTile = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -855,11 +887,16 @@ class MainActivity : Activity() {
             tileBackground(24, power = true),
             tileBackground(24, focused = true, power = true)
         ) {
-            val requested = runCatching {
-                startActivity(Intent("com.android.internal.intent.action.REQUEST_SHUTDOWN").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            }.isSuccess
-            if (!requested) {
-                Toast.makeText(this, "Hold the power button on your remote to turn the TV off", Toast.LENGTH_LONG).show()
+            // This box has no shutdown screen; the closest thing is sleep, done through the small Sleep button service.
+            if (PowerService.isOn()) {
+                if (!PowerService.sleep()) Toast.makeText(this, "The TV did not go to sleep", Toast.LENGTH_LONG).show()
+            } else {
+                android.app.AlertDialog.Builder(this)
+                    .setTitle("Turn on the Sleep button")
+                    .setMessage("To put the TV to sleep from here, switch on \"Apple TV Home Sleep\" in Accessibility. It only presses the sleep action and reads nothing on the screen.")
+                    .setPositiveButton("Open Accessibility") { _, _ -> open(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                    .setNegativeButton("Cancel", null)
+                    .show()
             }
         }
 
@@ -1070,7 +1107,12 @@ class MainActivity : Activity() {
             buttons.firstOrNull()?.requestFocus()
         }
 
-        val wifiTile = statusTile(StatusIcon(this, StatusIcon.WIFI), "Wi-Fi", wifiStatus) {
+        // On a cable connection the first tile says Ethernet and opens the TV network settings, like tvOS.
+        val onEthernet = networkType == android.net.ConnectivityManager.TYPE_ETHERNET
+        val wifiTile = if (onEthernet) statusTile(StatusIcon(this, StatusIcon.LAN), "Ethernet", "Connected") {
+            val net = Intent().setClassName("com.android.tv.settings", "com.android.tv.settings.connectivity.NetworkActivity")
+            if (packageManager.resolveActivity(net, 0) != null) open(net) else open(Intent(Settings.ACTION_WIRELESS_SETTINGS))
+        } else statusTile(StatusIcon(this, StatusIcon.WIFI), "Wi-Fi", wifiStatus) {
             // On HP4105 firmware, open the native network sidebar directly when Wi-Fi needs a network.
             val wifiEnabled = runCatching {
                 (applicationContext.getSystemService(Context.WIFI_SERVICE) as android.net.wifi.WifiManager).isWifiEnabled
@@ -1084,8 +1126,8 @@ class MainActivity : Activity() {
         }
         val dndTile = statusTile(
             StatusIcon(this, StatusIcon.DND),
-            "Do Not Disturb",
-            if (dndOn) "On" else "Off",
+            "Sound settings",
+            if (dndOn) "Do Not Disturb on" else "Display and sound",
             {
                 // This firmware exposes TV Sound settings through the Android TV Settings activity.
                 open(Intent().setClassName(
@@ -1166,7 +1208,7 @@ class MainActivity : Activity() {
                 .show()
         }
         val actions = mutableListOf(
-            quickAction(StatusIcon(this, StatusIcon.GAMEPAD), "TV Input") { openInputs() },
+            quickAction(StatusIcon(this, StatusIcon.INPUT), "TV Input") { openInputs() },
             quickAction(GlyphView(this, GlyphView.CLOCK), "Date and time") {
                 open(Intent(Settings.ACTION_DATE_SETTINGS))
             },
@@ -1175,12 +1217,10 @@ class MainActivity : Activity() {
             },
             quickAction(StatusIcon(this, StatusIcon.SEARCH), "Apps") { showAppList() }
         )
-        // AirPlay is optional; its Control Center shortcut opens the matching Settings row, not the receiver home screen.
-        if (airPlayLaunchIntent() != null) {
-            actions.add(quickAction(StatusIcon(this, StatusIcon.AIRPLAY), "AirPlay settings") {
-                open(Intent(this, SettingsActivity::class.java).putExtra("page", "airplay"))
-            })
-        }
+        // AirPlay is built into the launcher: this opens its screen (name, how to connect, Settings).
+        actions.add(quickAction(StatusIcon(this, StatusIcon.AIRPLAY), "AirPlay") {
+            open(Intent(this, com.mb.airplay.MainActivity::class.java))
+        })
         // Give Down a predictable path from the connection tiles through devices and the round shortcuts.
         listOf(wifiTile, dndTile, bluetoothTile, sleepTimerTile).forEach { it.id = View.generateViewId() }
         actions.forEach { it.id = View.generateViewId() }
@@ -1198,12 +1238,17 @@ class MainActivity : Activity() {
             setPadding(dp(10), dp(10), dp(10), dp(10))
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                intArrayOf(0x483F4045.toInt(), 0x4436373D.toInt(), 0x402C2D32.toInt())
+                intArrayOf(0x9E2E3036.toInt(), 0x9E292B30.toInt(), 0x9E25272C.toInt())
             ).apply {
                 cornerRadius = dp(24).toFloat()
-                setStroke(dp(1), 0x66FFFFFF.toInt())
             }
         }
+        // Header like tvOS: the time at the top left of the panel.
+        val clockFmt = if (prefs.getBoolean("clock24", false)) "HH:mm" else "h:mm a"
+        panel.addView(TextView(this).apply {
+            text = java.text.SimpleDateFormat(clockFmt, java.util.Locale.getDefault()).format(java.util.Date())
+            setTextColor(0xCCFFFFFF.toInt()); textSize = 14f; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); setPadding(dp(6), 0, 0, dp(6))
+        }, LinearLayout.LayoutParams(-1, -2))
         panel.addView(mainRow, LinearLayout.LayoutParams(-1, dp(104)))
         panel.addView(deviceRow, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(6) })
         val shortcutRow = LinearLayout(this).apply {
@@ -1225,10 +1270,13 @@ class MainActivity : Activity() {
         }
         unclip(panel)
         // Fade and lift the glass panel in gently instead of making it pop onto the screen.
+        // Grows out of the top-right corner, where the Control Center icon is.
+        panel.pivotX = minOf(dp(310), resources.displayMetrics.widthPixels - dp(40)).toFloat()
+        panel.pivotY = 0f
         panel.alpha = 0f
-        panel.scaleX = 0.97f
-        panel.scaleY = 0.97f
-        panel.translationY = -dp(5).toFloat()
+        panel.scaleX = 0.86f
+        panel.scaleY = 0.86f
+        panel.translationY = -dp(8).toFloat()
         dlg.setContentView(panel)
         dlg.show()
         dlg.window?.apply {
@@ -1241,7 +1289,7 @@ class MainActivity : Activity() {
             decorView.systemUiVisibility = window.decorView.systemUiVisibility
         }
         panel.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
-            .setDuration(230).setInterpolator(DecelerateInterpolator(1.5f)).start()
+            .setDuration(280).setInterpolator(DecelerateInterpolator(2f)).start()
         wifiTile.requestFocus()
     }
 
@@ -1429,16 +1477,16 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.HORIZONTAL
                 clipChildren = false
                 clipToPadding = false
-                setPadding(dp(20), dp(24), dp(20), dp(24))
-                if (rowIndex == 0) background = glass(dp(32).toFloat(), 0x28)
+                if (rowIndex == 0) setPadding(dp(20), dp(24), dp(20), dp(24)) else setPadding(dp(20), dp(14), dp(20), dp(14))
+                if (rowIndex == 0) { background = glass(dp(32).toFloat(), 0x28); dockFrame = this }
             }
             chunk.forEachIndexed { i, app ->
                 dock.addView(tile(app, tileW, tileH, rowIndex), LinearLayout.LayoutParams(tileW, tileH).apply { if (i < chunk.size - 1) marginEnd = gap })
             }
-            rows.addView(dock, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = if (rowIndex == 0) dp(18) else dp(30) })
+            rows.addView(dock, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = if (rowIndex == 0) dp(18) else dp(46) })
         }
         val rowCount = (display.size + perRow - 1) / perRow
-        val rowH = tileH + dp(48) + dp(30)
+        val rowH = tileH + dp(28) + dp(46)
         val gridH = rowCount * rowH + dp(40)
         gridTop = maxOf(dp(150),(resources.displayMetrics.heightPixels - gridH) / 2)
         if (!keep) {
@@ -1460,29 +1508,162 @@ class MainActivity : Activity() {
         0xFF5856D6.toInt(), 0xFFAF52DE.toInt()
     )
     // The Android TV YouTube icon ships with a white tile; tvOS uses a dark tile with the familiar red play mark.
+    // Draws the YouTube logo like tvOS shows it: the red play icon with the white "YouTube" word beside it.
+    // The whole lockup is scaled to the given width and centred in the box (left, top, width, height).
+    private fun drawYouTubeLockup(c: android.graphics.Canvas, left: Float, top: Float, width: Float, height: Float) {
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        p.typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        p.textSize = 100f
+        val wordPerUnit = p.measureText("YouTube") / 100f           // width of the word per 1 unit of text size
+        // icon height ih: icon is 1.42 ih wide, gap 0.28 ih, word 0.95 ih tall text
+        val ih = width / (1.42f + 0.28f + 0.95f * wordPerUnit)
+        val total = ih * (1.42f + 0.28f + 0.95f * wordPerUnit)
+        val x0 = left + (width - total) / 2f
+        val y0 = top + (height - ih) / 2f
+        p.color = 0xFFFF0033.toInt()
+        c.drawRoundRect(android.graphics.RectF(x0, y0, x0 + ih * 1.42f, y0 + ih), ih * 0.28f, ih * 0.28f, p)
+        p.color = Color.WHITE
+        val px = x0 + ih * 0.71f; val py = y0 + ih / 2f
+        val play = android.graphics.Path().apply {
+            moveTo(px - ih * 0.16f, py - ih * 0.25f); lineTo(px - ih * 0.16f, py + ih * 0.25f); lineTo(px + ih * 0.28f, py); close()
+        }
+        c.drawPath(play, p)
+        p.textSize = ih * 0.95f
+        c.drawText("YouTube", x0 + ih * 1.70f, y0 + ih / 2f + p.textSize * 0.34f, p)
+    }
+    // Dock tile: the logo lockup on a dark card, as wide as the tile.
     private val youtubeArtwork: android.graphics.Bitmap by lazy {
-        val size = 192
-        android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888).also { bitmap ->
-            val canvas = android.graphics.Canvas(bitmap)
-            canvas.drawColor(0xFF111111.toInt())
-            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-            paint.color = 0xFFFF0033.toInt()
-            canvas.drawRoundRect(android.graphics.RectF(24f, 53f, 168f, 139f), 22f, 22f, paint)
-            paint.color = Color.WHITE
-            val play = android.graphics.Path().apply {
-                moveTo(83f, 75f)
-                lineTo(83f, 117f)
-                lineTo(119f, 96f)
-                close()
-            }
-            canvas.drawPath(play, paint)
+        android.graphics.Bitmap.createBitmap(600, 384, android.graphics.Bitmap.Config.ARGB_8888).also { b ->
+            val c = android.graphics.Canvas(b)
+            c.drawColor(0xFF111111.toInt())
+            drawYouTubeLockup(c, 60f, 0f, 480f, 384f)
         }
     }
+    // Top Shelf: the same lockup on a see-through background, shown large above the dock.
+    private val youtubeShelfArt: android.graphics.Bitmap by lazy {
+        android.graphics.Bitmap.createBitmap(1000, 260, android.graphics.Bitmap.Config.ARGB_8888).also { b ->
+            drawYouTubeLockup(android.graphics.Canvas(b), 0f, 0f, 1000f, 260f)
+        }
+    }
+    // The tvOS Settings gear: silver toothed ring, round opening, three spokes and a hub. Drawn at any size.
+    private fun drawTvosGear(c: android.graphics.Canvas, cx: Float, cy: Float, r: Float) {
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        p.shader = android.graphics.LinearGradient(cx, cy - r, cx, cy + r, 0xFFF2F2F5.toInt(), 0xFF8E8E96.toInt(), android.graphics.Shader.TileMode.CLAMP)
+        val gear = android.graphics.Path().apply { fillType = android.graphics.Path.FillType.EVEN_ODD }
+        val teeth = 14
+        val pitch = Math.PI * 2 / teeth
+        for (i in 0 until teeth) {
+            val a = pitch * i
+            val pts = arrayOf(doubleArrayOf(a - 0.30 * pitch, 0.86), doubleArrayOf(a - 0.20 * pitch, 1.0), doubleArrayOf(a + 0.20 * pitch, 1.0), doubleArrayOf(a + 0.30 * pitch, 0.86))
+            for ((j, q) in pts.withIndex()) {
+                val x = (cx + Math.cos(q[0]) * r * q[1]).toFloat(); val y = (cy + Math.sin(q[0]) * r * q[1]).toFloat()
+                if (i == 0 && j == 0) gear.moveTo(x, y) else gear.lineTo(x, y)
+            }
+        }
+        gear.close()
+        gear.addCircle(cx, cy, r * 0.62f, android.graphics.Path.Direction.CW)
+        c.drawPath(gear, p)
+        p.style = android.graphics.Paint.Style.STROKE; p.strokeWidth = r * 0.13f
+        for (deg in intArrayOf(90, 210, 330)) {
+            val ang = Math.toRadians(deg.toDouble())
+            c.drawLine(cx, cy, (cx + Math.cos(ang) * r * 0.62f).toFloat(), (cy + Math.sin(ang) * r * 0.62f).toFloat(), p)
+        }
+        p.style = android.graphics.Paint.Style.FILL
+        c.drawCircle(cx, cy, r * 0.17f, p)
+    }
+    // Dock tile: the gear on a dark card.
+    private val tvosSettingsTile: android.graphics.Bitmap by lazy {
+        android.graphics.Bitmap.createBitmap(600, 384, android.graphics.Bitmap.Config.ARGB_8888).also { b ->
+            val c = android.graphics.Canvas(b)
+            val bg = android.graphics.Paint().apply { shader = android.graphics.LinearGradient(0f, 0f, 0f, 384f, 0xFF3B3C41.toInt(), 0xFF1B1C1F.toInt(), android.graphics.Shader.TileMode.CLAMP) }
+            c.drawRect(0f, 0f, 600f, 384f, bg)
+            drawTvosGear(c, 300f, 192f, 128f)
+        }
+    }
+    // Top Shelf: just the big gear, no plate behind it.
+    private val tvosSettingsShelf: android.graphics.Bitmap by lazy {
+        android.graphics.Bitmap.createBitmap(420, 420, android.graphics.Bitmap.Config.ARGB_8888).also { b -> drawTvosGear(android.graphics.Canvas(b), 210f, 210f, 200f) }
+    }
+    private fun isSettingsApp(app: AppEntry) = app.kind == 1 || app.pkg == "com.android.tv.settings" || app.pkg == "com.droidlogic.tv.settings"
+
+    // Play Store is shown with an App Store style icon: a blue tile with a white "A".
+    // The A is drawn on its own layer (flat feet, a crossbar cut free from the legs) and lifted with one soft shadow.
+    // It is drawn large and scaled down, so the edges stay smooth. w/h decide the shape of the tile.
+    private fun drawAppStoreIcon(w: Int, h: Int): android.graphics.Bitmap {
+        val bitmap = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        // Cyan at the top fading into a deeper blue at the bottom, like the real App Store tile.
+        paint.shader = android.graphics.LinearGradient(0f, 0f, 0f, h.toFloat(), 0xFF1CCAFF.toInt(), 0xFF1469F0.toInt(), android.graphics.Shader.TileMode.CLAMP)
+        canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+
+        val u = h / 100f
+        val cx = w / 2f
+        val apexY = 20f * u
+        val footY = 80f * u
+        val dx = 25f * u
+        val sw = 10f * u
+        val layer = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        val lc = android.graphics.Canvas(layer)
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE; style = android.graphics.Paint.Style.STROKE
+            strokeCap = android.graphics.Paint.Cap.ROUND; strokeJoin = android.graphics.Paint.Join.ROUND
+        }
+        // Two legs with flat feet: round strokes, cut off at the feet line.
+        lc.save()
+        lc.clipRect(0f, 0f, w.toFloat(), footY)
+        p.strokeWidth = sw
+        lc.drawLine(cx, apexY, cx - dx * 1.12f, footY + sw * 0.6f, p)
+        lc.drawLine(cx, apexY, cx + dx * 1.12f, footY + sw * 0.6f, p)
+        lc.restore()
+        // Cut a clean gap around the crossbar, then draw the crossbar on top.
+        val barY = 63f * u
+        val t = (barY - apexY) / (footY - apexY)
+        val half = dx * t + 1.5f * u
+        p.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR)
+        p.strokeWidth = sw + 3.6f * u
+        lc.drawLine(cx - half, barY, cx + half, barY, p)
+        p.xfermode = null
+        p.strokeWidth = sw * 0.86f
+        lc.drawLine(cx - half + sw * 0.3f, barY, cx + half - sw * 0.3f, barY, p)
+        // One soft shadow under the whole glyph, then the glyph itself.
+        val blur = android.graphics.Paint().apply { maskFilter = android.graphics.BlurMaskFilter(3.2f * u, android.graphics.BlurMaskFilter.Blur.NORMAL) }
+        val off = IntArray(2)
+        val shadow = layer.extractAlpha(blur, off)
+        paint.shader = null
+        paint.color = 0x60002D96
+        canvas.drawBitmap(shadow, off[0].toFloat(), off[1] + 1.4f * u, paint)
+        canvas.drawBitmap(layer, 0f, 0f, null)
+        return bitmap
+    }
+    private val appStoreArtwork: android.graphics.Bitmap by lazy { drawAppStoreIcon(384, 384) }
+    private val appStoreWide: android.graphics.Bitmap by lazy { drawAppStoreIcon(600, 384) }
     // tvOS shows the icon artwork edge to edge. Android launcher icons usually carry a transparent
     // margin, so shrinking them into a tile leaves a visible frame. This draws the icon large,
     // finds the box that holds its real pixels and, when that box is a solid square-ish tile
     // (YouTube, Prime, Files...), returns just that crop. Glyph-style icons (gear, Play Store,
     // robot) have see-through corners inside their box, so they return null and get a plate instead.
+    // Plain bitmap of an icon, used on the Top Shelf when the icon has no full-bleed artwork.
+    private fun shelfFallback(d0: android.graphics.drawable.Drawable?): android.graphics.Bitmap? {
+        if (d0 == null) return null
+        // Draw from a private copy: changing the bounds of the original would also change (and crop) the dock tile that shows it.
+        val d = d0.constantState?.newDrawable()?.mutate() ?: d0
+        return runCatching {
+            val bmp = android.graphics.Bitmap.createBitmap(192, 192, android.graphics.Bitmap.Config.ARGB_8888)
+            val c = android.graphics.Canvas(bmp)
+            val fg = if (android.os.Build.VERSION.SDK_INT >= 26 && d is android.graphics.drawable.AdaptiveIconDrawable) d.foreground else null
+            if (fg != null) {
+                // The visible part of an adaptive icon is the middle 72 of its 108 units; draw only the glyph layer, no coloured plate.
+                fg.setBounds(-48, -48, 240, 240)
+                fg.draw(c)
+            } else {
+                d.setBounds(0, 0, 192, 192)
+                d.draw(c)
+            }
+            bmp
+        }.getOrNull()
+    }
+
     private fun iconArt(d: android.graphics.drawable.Drawable): android.graphics.Bitmap? {
         return try {
             val s = 192
@@ -1533,8 +1714,9 @@ class MainActivity : Activity() {
         // Override YouTube's white Android adaptive-icon plate; keep other apps' own artwork intact.
         val isYouTube = app.pkg == "com.google.android.youtube.tv"
         val art = when {
-            app.kind == 1 -> null
+            isSettingsApp(app) -> tvosSettingsTile
             isYouTube -> youtubeArtwork
+            app.pkg == "com.android.vending" -> appStoreArtwork
             icon != null -> iconArt(icon)
             else -> null
         }
@@ -1554,8 +1736,10 @@ class MainActivity : Activity() {
             // at full tile height in the middle and the card is filled with the art own edge colour,
             // which makes it read as one wide icon.
             val img = ImageView(this).apply {
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                setImageBitmap(art)
+                // The App Store icon is drawn in the exact shape of the tile, so it fills it with no side bands.
+                val isAppStore = app.pkg == "com.android.vending"
+                scaleType = if (isAppStore || isYouTube || isSettingsApp(app)) ImageView.ScaleType.FIT_XY else ImageView.ScaleType.FIT_CENTER
+                setImageBitmap(if (isAppStore) appStoreWide else art)
                 alpha = if (LauncherAppearance.isDark(this@MainActivity)) 0.88f else 1f
             }
             card.addView(img, FrameLayout.LayoutParams(-1, -1))
@@ -1569,24 +1753,33 @@ class MainActivity : Activity() {
             card.addView(glyph, FrameLayout.LayoutParams(h * 56 / 100, h * 56 / 100, Gravity.CENTER))
         }
         val label = TextView(this).apply {
-            text = app.label; setTextColor(Color.WHITE); textSize = 20f; gravity = Gravity.CENTER; maxLines = 1
+            text = app.label; setTextColor(Color.WHITE); textSize = 14f; gravity = Gravity.START; maxLines = 1
+            // Like tvOS: small plain text just under the tile; a soft shadow keeps it readable on bright wallpapers.
+            setShadowLayer(dp(5).toFloat(), 0f, dp(1).toFloat(), 0xE6000000.toInt())
+            setPadding(dp(6), 0, dp(6), 0)
+            ellipsize = android.text.TextUtils.TruncateAt.END
             alpha = 0f
-            translationY = (h + dp(16)).toFloat()
+            // The focused tile is lifted (elevation), which would draw it over its own name; keep the name above it.
+            if (android.os.Build.VERSION.SDK_INT >= 21) elevation = dp(24).toFloat()
+            translationY = (h + dp(10)).toFloat()
         }
         val wrapper = FrameLayout(this).apply {
             clipChildren = false
             addView(card, FrameLayout.LayoutParams(-1, -1))
-            addView(label, FrameLayout.LayoutParams(-1, -2))
+                        // Below the tile, as wide as the name needs (up to a limit), so it never covers the icon.
+            label.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+            addView(label, FrameLayout.LayoutParams(minOf(label.measuredWidth, dp(300)), -2, Gravity.START or Gravity.TOP).apply { marginStart = -(w * 0.04f).toInt() })
         }
         card.setOnFocusChangeListener { v, has ->
-            if (has) { Tick.play(this, 0); setGridMode(rowIndex >= 1); showShelf(art, app.label, rowIndex) }
+            // Icons that are not full-bleed have no cropped art; show the plain icon on the shelf instead of nothing.
+            if (has) { Tick.play(this, 0); setGridMode(rowIndex >= 1, wrapper); showShelf(if (isSettingsApp(app)) tvosSettingsShelf else (art ?: shelfFallback(icon)), app.label, rowIndex, isYouTube, plain = art == null || isSettingsApp(app)) }
             label.animate().alpha(if (has && rowIndex >= 1) 1f else 0f).setDuration(150).start()
-            val s = if (has) 1.08f else 1f
+            val s = if (has) 1.12f else 1f
             v.animate().cancel()
             // A eased hardware-layer scale feels like the Apple TV focus lift without drawing a white icon border.
             v.animate().scaleX(s).scaleY(s).translationY(if (has) -dp(3).toFloat() else 0f)
                 .setInterpolator(DecelerateInterpolator(1.7f))
-                .setDuration(if (has) 165 else 135)
+                .setDuration(if (has) 120 else 100)
                 .withLayer()
                 .start()
             // Depth and scale show focus cleanly; a white stroke made white-background icons look framed.
@@ -1621,8 +1814,8 @@ class MainActivity : Activity() {
                     (wrapper.parent as? View)?.let { raise(it, dp(12).toFloat()) }
                     Toast.makeText(this, "Drag to move, release to place", Toast.LENGTH_SHORT).show()
                 } else {
-                    movingPkg = app.pkg; moveStartedAt = android.os.SystemClock.uptimeMillis()
-                    Toast.makeText(this, "Use the arrows to move, press OK to place", Toast.LENGTH_LONG).show()
+                    // Holding OK on a remote opens the options (Move, Hide, Uninstall); Move is the first one.
+                    showMenu(app)
                 }
                 true
             }
@@ -1733,10 +1926,6 @@ class MainActivity : Activity() {
         }
         open(target)
     }
-
-    // Detect the installed AirPlay app each time Home resumes, so the shortcut follows installs and removals.
-    private fun airPlayLaunchIntent(): Intent? =
-        runCatching { packageManager.getLaunchIntentForPackage("com.mb.airplayreceiver") }.getOrNull()
 
     private fun open(i: Intent, opts: Bundle? = null) {
         if (i.component?.className?.endsWith("SettingsActivity") != true) {

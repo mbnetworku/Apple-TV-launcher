@@ -2,6 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- Lets the AirPlay "Allow this device?" question appear over any open app. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
@@ -25,6 +31,7 @@
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:banner="@drawable/banner"
+        android:usesCleartextTraffic="true"
         android:theme="@style/AppTheme">
         <!-- Expose only the selected Light/Dark value to the matching AirPlay companion UI. -->
         <provider
@@ -78,5 +85,33 @@
         <activity
             android:name=".SettingsActivity"
             android:exported="false" />
+        <!-- Built-in AirPlay receiver. Its own task, kept out of the app list and the recent apps. -->
+        <activity
+            android:name="com.mb.airplay.MainActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.mb.appletvlauncher.airplay"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name="com.mb.airplay.SettingsActivity" android:exported="false"
+            android:taskAffinity="com.mb.appletvlauncher.airplay" android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
+        <activity android:name="com.mb.airplay.VideoActivity" android:exported="false" android:launchMode="singleTop"
+            android:taskAffinity="com.mb.appletvlauncher.airplay" android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <!-- Sleep button: lets Power Off and the Sleep Timer put the TV to sleep (user turns it on in Accessibility). -->
+        <service
+            android:name=".PowerService"
+            android:label="Apple TV Home Sleep"
+            android:exported="true"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/power_service" />
+        </service>
+        <receiver android:name=".SleepReceiver" android:exported="false" />
     </application>
 </manifest>

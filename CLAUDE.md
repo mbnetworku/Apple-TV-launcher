@@ -1,6 +1,6 @@
 # Apple TV Home: notes for Claude and other contributors
 
-Android TV launcher in Kotlin (no AndroidX, minSdk 17; legacy targets SDK 22 for older Wi-Fi firmware, modern targets SDK 26 to avoid Android 12 older-target warnings). Package `com.mb.appletvlauncher`, code in `com.mb.tvlauncher`. This repo also holds `VolumeBar/`, a tiny separate app that puts a volume control in the notification area.
+Android TV launcher in Kotlin (minSdk 21 since the built-in AirPlay receiver in version 1.3.0, which brings native code and AndroidX Media3; before that no AndroidX, minSdk 17; legacy targets SDK 22 for older Wi-Fi firmware, modern targets SDK 26 to avoid Android 12 older-target warnings). Package `com.mb.appletvlauncher`, code in `com.mb.tvlauncher`. This repo also holds `VolumeBar/`, a tiny separate app that puts a volume control in the notification area.
 
 Target device the project was built and tested on: an Android 5.1.1 TV box (Amlogic, model KII PRO, 1.8 GB RAM, 32-bit ARM, rooted, controlled with a USB mouse, no remote). Everything below assumes a box like that.
 
@@ -65,4 +65,9 @@ Needs: JDK 17, Android SDK platform 34 + build-tools 34.0.0, platform-tools (`ad
 - 1.1.9: the Input button is shown only on a TV that has inputs; Settings rows are smaller (shorter, smaller text).
 - 1.2.0 to 1.2.2: Storage page refreshes itself live; Network page (LAN or Wi-Fi, IPv4 address, gateway, subnet mask, DNS); soft tick sound on arrows and OK with an on/off switch (Settings > Sound effects, `Tick.kt`, sounds generated in code); fixes: animation interpolator crash on API 21, "Connected to 0x" Wi-Fi text, heavy file scan on the Storage page, setup screens in the app grid.
 - 1.2.3 to 1.2.4: extra system apps no longer repeat a name already in the grid or show raw package names; Settings > Clock time zone shows another time zone in the launcher (display only, the device setting is untouched) for boxes whose own time zone is unset.
+- 1.2.69 to 1.3.7: Power tile and Sleep Timer through the accessibility service `PowerService`; System Display and Apps rows open directly; Top Shelf shows bare glyphs, a YouTube lockup, an App Store icon and a tvOS Settings gear; row scroll follows focus; hold OK on an app opens Move, Hide, Uninstall; Control Center with Ethernet tile, clock, no borders, sharper text; Software update (`UpdateChecker`) with a pop-up; built-in AirPlay receiver (`com.mb.airplay`, `AirPlayHost`) with a pop-up approval over any app; frames received before the decoder is ready are kept (fixes the black mirror picture); minSdk 21.
 - 1.2.5: merges the Wallpaper settings (off, one picture or rotate, interval, motion) with 1.2.4; the Wallpaper row sits after Clock time zone in Settings.
+
+## Built-in AirPlay receiver (1.3.0+)
+- Code in `com.mb.airplay` (kept in that package because the native JNI names depend on it), native part in `app/src/main/cpp`, sources of RPiPlay in `rpiplay/` and `libplist/` at the repo root. There is no separate AirPlay app: do not install `com.mb.airplayreceiver`.
+- `AirPlayHost` starts the receiver with the launcher and opens the mirror screen when a phone connects. Licence: RPiPlay is GPL-3.0, so releases of this app follow GPL-3.0.

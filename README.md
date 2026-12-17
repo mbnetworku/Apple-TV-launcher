@@ -1,6 +1,6 @@
 # Apple TV Home
 
-> **Guides:** [SETUP-NEW-BOX.md](SETUP-NEW-BOX.md) sets up a new Android TV box with one command. [CLAUDE.md](CLAUDE.md) holds the project notes for Claude Code and other contributors. [VolumeBar/](VolumeBar) is the separate volume app for the notification area. [PURPOSE.md](PURPOSE.md) explains why this launcher exists and its benefits. See also the [license (MIT)](LICENSE), the [code of conduct](CODE_OF_CONDUCT.md) and the [security policy](SECURITY.md).
+> **Guides:** [SETUP-ANDROID-12-TV-BOX.md](SETUP-ANDROID-12-TV-BOX.md) is the step-by-step setup for an Android 12 box (no root). [SETUP-NEW-BOX.md](SETUP-NEW-BOX.md) sets up a rooted older box with one command. [CLAUDE.md](CLAUDE.md) holds the project notes for Claude Code and other contributors. [VolumeBar/](VolumeBar) is the separate volume app for the notification area. [PURPOSE.md](PURPOSE.md) explains why this launcher exists and its benefits. See also the [license (MIT)](LICENSE), the [code of conduct](CODE_OF_CONDUCT.md) and the [security policy](SECURITY.md).
 
 An Apple TV–style home screen for Android TV / Google TV, written in Kotlin with no extra libraries.
 Built for old, low-memory TV boxes (tested on Android 5.1.1, 8.0 and 9, 1.5 to 1.9 GB RAM), so it stays light.
@@ -42,6 +42,19 @@ Every APK in the repository's `releases/` folder and every APK attached to a pub
 | 1.0 | [AppleTVHome.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/download/v1.0/AppleTVHome.apk) · [AppleTVHome-1.0.apk](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/AppleTVHome-1.0.apk) |
 
 The APKs are signed with the project's test key (not a Play Store key). Android asks you to allow "unknown sources" once. An app installed with one signing key can't be updated by an APK signed with another: uninstall first if the TV refuses an update.
+
+## What is new in 1.3 (source builds)
+
+Version 1.3.x is source only for now: build it (see Build) until a release with the APK is published.
+
+- **AirPlay is built in.** iPhones and Macs see the TV as "AirPlay TV" with no extra app. The receiver keeps running while the launcher runs, shows the "Allow this device?" question over any app (needs the "display over other apps" permission) and opens the mirror screen by itself. Settings has an AirPlay row for the name, password and approval.
+- **Software update** page in Settings and an update pop-up (Update now, Later, Skip this version).
+- **Power Off and Sleep Timer** work through a small accessibility service ("Apple TV Home Sleep") that you switch on once.
+- A redrawn Control Center (Ethernet tile, clock, no borders), App Store and YouTube lockup icons, a tvOS Settings gear, tighter app grid with names under the selected tile, hold OK on an app for Move, Hide or Uninstall.
+- Needs Android 5.0 or newer (it was 4.2) because of the AirPlay receiver.
+
+### Licence note
+The AirPlay part is built on [RPiPlay](rpiplay/LICENSE) (GPL-3.0), libplist (LGPL-2.1) and fdk-aac, so **a build that contains it is distributed under GPL-3.0**. See [NOTICE.md](NOTICE.md).
 
 ## Set up a new TV box with one command
 
