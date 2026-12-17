@@ -372,6 +372,32 @@ class SettingsActivity : Activity() {
         }) { openAirPlaySettings() }
         val ver = UpdateChecker.currentVersion(this)
         row("Software update", "Version $ver · automatic check: " + if (UpdateChecker.autoOn(this)) "On" else "Off", { setLeft("Software update", "Version $ver") }) { lastMainIndex = if (list.childCount > 0) list.childCount - 1 else 0; showUpdate(0) }
+        row("Control Center", "Choose what the panel shows", { setLeft("Control Center", "Tiles and buttons") }) { lastMainIndex = if (list.childCount > 0) list.childCount - 1 else 0; showControlCenterSettings(0) }
+        focusAt(focusIndex)
+    }
+
+    // Control Center: choose which tiles and round buttons the panel shows (Power Off and the network tile always stay).
+    private val ccItems = listOf(
+        "sound" to "Sound settings tile", "bluetooth" to "Bluetooth tile", "sleep" to "Sleep Timer tile",
+        "input" to "TV Input button", "datetime" to "Date and time button", "accessibility" to "Accessibility button",
+        "apps" to "Apps button", "airplay" to "AirPlay button"
+    )
+
+    private fun showControlCenterSettings(focusIndex: Int) {
+        startPage("controlcenter")
+        val home = getSharedPreferences("home", Context.MODE_PRIVATE)
+        val hidden = (home.getString("cc_hidden", "") ?: "").split(',').filter { it.isNotEmpty() }.toMutableSet()
+        ccItems.forEachIndexed { i, (key, label) ->
+            val on = key !in hidden
+            row(label + ": " + if (on) "Shown" else "Hidden", "Press OK to " + (if (on) "hide it" else "show it") + " in Control Center", { setLeft("Control Center", label + if (on) " is shown" else " is hidden") }) {
+                if (on) hidden.add(key) else hidden.remove(key)
+                home.edit().putString("cc_hidden", hidden.joinToString(",")).apply()
+                showControlCenterSettings(i)
+            }
+        }
+        row("Show everything again", "Bring back every tile and button", { setLeft("Control Center", "Show all") }) {
+            home.edit().remove("cc_hidden").apply(); showControlCenterSettings(0)
+        }
         focusAt(focusIndex)
     }
 

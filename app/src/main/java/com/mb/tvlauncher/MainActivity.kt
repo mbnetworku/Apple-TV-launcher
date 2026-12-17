@@ -585,6 +585,9 @@ class MainActivity : Activity() {
     }
 
     // Draw a neutral, translucent glass Control Center so the TV artwork remains visible behind it.
+    // Items the user switched off in Settings > Control Center ("sound", "bluetooth", "sleep", "input", "datetime", "accessibility", "apps", "airplay").
+    private fun ccHidden(key: String) = (prefs.getString("cc_hidden", "") ?: "").split(',').contains(key)
+
     private fun showControlCenter() {
         val dlg = android.app.Dialog(this, android.R.style.Theme_Translucent_NoTitleBar)
         beginControlPanelBackdrop()
@@ -1162,7 +1165,7 @@ class MainActivity : Activity() {
             clipChildren = false
             clipToPadding = false
             addView(wifiTile, LinearLayout.LayoutParams(-1, dp(48)))
-            addView(dndTile, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(6) })
+            if (!ccHidden("sound")) addView(dndTile, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(6) })
         }
         mainRow.addView(connectionColumn, LinearLayout.LayoutParams(0, dp(104), 1f).apply { marginStart = dp(8) })
 
@@ -1171,8 +1174,10 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        deviceRow.addView(bluetoothTile, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(4) })
-        deviceRow.addView(sleepTimerTile, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(4) })
+        val showBluetooth = !ccHidden("bluetooth")
+        val showSleep = !ccHidden("sleep")
+        if (showBluetooth) deviceRow.addView(bluetoothTile, LinearLayout.LayoutParams(0, dp(42), 1f).apply { if (showSleep) marginEnd = dp(4) })
+        if (showSleep) deviceRow.addView(sleepTimerTile, LinearLayout.LayoutParams(0, dp(42), 1f).apply { if (showBluetooth) marginStart = dp(4) })
 
         // Keep the reference's shortcuts; volume remains controlled with the TV remote.
         // Build the four small round shortcuts like the icon-only controls in the reference.
@@ -1207,28 +1212,34 @@ class MainActivity : Activity() {
                 }
                 .show()
         }
-        val actions = mutableListOf(
-            quickAction(StatusIcon(this, StatusIcon.INPUT), "TV Input") { openInputs() },
-            quickAction(GlyphView(this, GlyphView.CLOCK), "Date and time") {
+        // The round buttons, in order; the ones hidden in Settings > Control Center are left out.
+        val allActions = listOf(
+            "input" to quickAction(StatusIcon(this, StatusIcon.INPUT), "TV Input") { openInputs() },
+            "datetime" to quickAction(GlyphView(this, GlyphView.CLOCK), "Date and time") {
                 open(Intent(Settings.ACTION_DATE_SETTINGS))
             },
-            quickAction(StatusIcon(this, StatusIcon.ACCESSIBILITY), "Accessibility") {
+            "accessibility" to quickAction(StatusIcon(this, StatusIcon.ACCESSIBILITY), "Accessibility") {
                 open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             },
-            quickAction(StatusIcon(this, StatusIcon.SEARCH), "Apps") { showAppList() }
+            "apps" to quickAction(StatusIcon(this, StatusIcon.SEARCH), "Apps") { showAppList() },
+            // AirPlay is built into the launcher: this opens its screen (name, how to connect, Settings).
+            "airplay" to quickAction(StatusIcon(this, StatusIcon.AIRPLAY), "AirPlay") {
+                open(Intent(this, com.mb.airplay.MainActivity::class.java))
+            }
         )
-        // AirPlay is built into the launcher: this opens its screen (name, how to connect, Settings).
-        actions.add(quickAction(StatusIcon(this, StatusIcon.AIRPLAY), "AirPlay") {
-            open(Intent(this, com.mb.airplay.MainActivity::class.java))
-        })
+        val actions = allActions.filter { !ccHidden(it.first) }.map { it.second }
         // Give Down a predictable path from the connection tiles through devices and the round shortcuts.
         listOf(wifiTile, dndTile, bluetoothTile, sleepTimerTile).forEach { it.id = View.generateViewId() }
         actions.forEach { it.id = View.generateViewId() }
-        wifiTile.nextFocusDownId = dndTile.id
-        dndTile.nextFocusDownId = bluetoothTile.id
-        bluetoothTile.nextFocusDownId = actions[0].id
-        sleepTimerTile.nextFocusDownId = actions[3].id
-        powerTile.nextFocusDownId = bluetoothTile.id
+        val firstAction: View? = actions.firstOrNull()
+        val deviceTiles = listOfNotNull(bluetoothTile.takeIf { showBluetooth }, sleepTimerTile.takeIf { showSleep })
+        fun idOf(v: View?) = v?.id ?: View.NO_ID
+        val afterSound: View? = deviceTiles.firstOrNull() ?: firstAction
+        wifiTile.nextFocusDownId = idOf(if (ccHidden("sound")) afterSound else dndTile)
+        dndTile.nextFocusDownId = idOf(afterSound)
+        bluetoothTile.nextFocusDownId = idOf(firstAction)
+        sleepTimerTile.nextFocusDownId = idOf(actions.getOrNull(3) ?: actions.lastOrNull())
+        powerTile.nextFocusDownId = idOf(afterSound)
 
         // Assemble a lightly tinted glass card that keeps the TV background visible.
         val panel = LinearLayout(this).apply {
@@ -1250,7 +1261,7 @@ class MainActivity : Activity() {
             setTextColor(0xCCFFFFFF.toInt()); textSize = 14f; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); setPadding(dp(6), 0, 0, dp(6))
         }, LinearLayout.LayoutParams(-1, -2))
         panel.addView(mainRow, LinearLayout.LayoutParams(-1, dp(104)))
-        panel.addView(deviceRow, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(6) })
+        if (deviceTiles.isNotEmpty()) panel.addView(deviceRow, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(6) })
         val shortcutRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -1258,7 +1269,7 @@ class MainActivity : Activity() {
         actions.forEach { action ->
             shortcutRow.addView(action, LinearLayout.LayoutParams(0, dp(34), 1f))
         }
-        panel.addView(shortcutRow, LinearLayout.LayoutParams(-1, dp(34)).apply { topMargin = dp(6) })
+        if (actions.isNotEmpty()) panel.addView(shortcutRow, LinearLayout.LayoutParams(-1, dp(34)).apply { topMargin = dp(6) })
 
         // Let focus lift past panel edges so the TV's directional selection never gets clipped.
         fun unclip(view: View) {
