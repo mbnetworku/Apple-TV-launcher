@@ -10,7 +10,7 @@ Frosted dock, Control Center, Spotlight search, tvOS-style Settings, automatic u
 
 ![Home screen](docs/screenshots/home.jpg)
 
-**Contents:** [Features](#features) · [Which build?](#which-build-do-i-need) · [Install](#install) · [First-time setup](#first-time-setup-5-minutes) · [Remote control](#using-it-with-a-remote) · [AirPlay](#airplay) · [Updates & wallpapers](#updates-and-wallpapers) · [Permissions](#what-each-permission-is-for) · [Performance & 4K](#performance-and-4k) · [Troubleshooting](#troubleshooting) · [Build](#build-from-source) · [Project layout](#project-layout) · [Changelog](#changelog) · [Licence](#licence)
+**Contents:** [Features](#features) · [Which build?](#which-build-do-i-need) · [Install](#install) · [Developer options](#turn-on-developer-options-when-pressing-build-does-nothing) · [First-time setup](#first-time-setup-5-minutes) · [Remote control](#using-it-with-a-remote) · [AirPlay](#airplay) · [Updates & wallpapers](#updates-and-wallpapers) · [Permissions](#what-each-permission-is-for) · [Performance & 4K](#performance-and-4k) · [Troubleshooting](#troubleshooting) · [Build](#build-from-source) · [Project layout](#project-layout) · [Changelog](#changelog) · [Licence](#licence)
 
 ---
 
@@ -93,6 +93,38 @@ adb install -r AppleTVHome.apk
 - [SETUP-NEW-BOX.md](SETUP-NEW-BOX.md) and `tools/Setup-New-Box.ps1`: one command for a rooted older box.
 
 **To go back:** uninstall Apple TV Home (the stock launcher returns). If you disabled the stock launcher, re-enable it in the TV's *Apps* settings.
+
+---
+
+## Turn on Developer options (when pressing Build does nothing)
+
+Installing from a PC (method C) needs **Developer options → USB debugging**. Normally you unlock it like this:
+
+1. **Settings → Device Preferences → About** (on some boxes *Settings → System → About*).
+2. Highlight the row called **Build** and press **OK seven times, quickly**. A message counts down ("You are N steps away…") and ends with "You are now a developer!".
+3. Go back: **Settings → Device Preferences → Developer options** → turn on **USB debugging** (also called *ADB debugging* or *Network debugging*).
+
+**If nothing happens**, try these in order:
+
+| Try | Why |
+|---|---|
+| Press OK **faster** (about two presses per second) and watch the highlight stay on the same row | A slow press resets the counter |
+| Look at *every* row in **About** for **Build**, **Build number** or **Android TV OS build** | Boxes name it differently. It is the row with a long code such as `SP1A.210812.016` |
+| Use a **USB mouse**: click the row seven times | Some remotes send a different key than a click |
+| **Reboot** the box once, then look again under *Device Preferences* (some firmware hides *Developer options* until the next start) | The menu appears only after a restart on some boxes |
+| Use the **Developer Mode** app below | It presses Build for you |
+
+### The Developer Mode app
+
+A small helper made for exactly this case. It shows three steps with live ticks and one big button.
+
+![Developer Mode app](docs/screenshots/developer-mode.jpg)
+
+1. Install it ([download](https://github.com/mbnetworku/Apple-TV-launcher/releases/download/devmode-v2.0/DeveloperMode-TV.apk), same ways as above: Downloader app, USB stick, file manager).
+2. Open **Developer Mode**. The first step asks you to switch on **Developer Mode helper** once in *Settings → Accessibility*.
+3. Come back and press **Turn on Developer options**. The helper opens *About*, finds **Build** and presses it seven times. The screen then offers **Open Developer options**.
+
+The helper only reads the Settings screen to find the "Build" row; the app has no internet permission and keeps nothing. Source: [`DeveloperMode-TV/`](DeveloperMode-TV). When you are done you can uninstall it.
 
 ---
 
@@ -187,6 +219,7 @@ Built and measured on a low-end box (Android 12, 2 GB RAM, 32-bit ARM, Mali GPU)
 
 | Problem | What to do |
 |---|---|
+| **Pressing *Build* never unlocks Developer options** | See [Turn on Developer options](#turn-on-developer-options-when-pressing-build-does-nothing) and the Developer Mode app |
 | **The installer's *Open* button does nothing** | Fixed in 1.3.12. Update, or open the launcher from your apps list. |
 | **Power Off / Sleep Timer does nothing** | Turn the *Apple TV Home Sleep* accessibility service on again (setup step 2). Android turns it off after some updates. |
 | **"App isn't available… managed by Shell" after every start** | An operator app that was switched off on purpose tries to open at boot. It is harmless: the sleep helper now closes the box by itself. |
@@ -233,6 +266,7 @@ Release builds are signed with the debug key so a new build installs over the ol
 | `app/src/main/assets/wallpapers/` | The 17 built-in wallpapers |
 | `pictures/` | Wallpapers the app can download (+ `index.json`) |
 | `VolumeBar/` | Separate tiny app: a volume control in the notification area |
+| `DeveloperMode-TV/` | Separate small app that turns on Developer options for you (see [above](#the-developer-mode-app)) |
 | `tools/` | `Setup-New-Box.ps1` (one-command setup for rooted boxes) |
 | `docs/screenshots/` | The pictures in this README |
 | [`CLAUDE.md`](CLAUDE.md) | Notes for contributors and AI coding tools: gotchas, test method, release steps |
@@ -242,6 +276,16 @@ Release builds are signed with the debug key so a new build installs over the ol
 ## Changelog
 
 <details open>
+<summary><b>1.4.1</b> — new icon and banner, Developer Mode app, smoother rows</summary>
+
+- **New launcher icon:** a TV with a house on its screen, on a midnight-to-violet gradient (adaptive and round-safe), and a new **TV banner** that shows the name *Apple TV Home*.
+- **Developer Mode app redesigned** (tvOS look: live three-step checklist, one big button, a tip when nothing happens) and now part of this repository.
+- README: new section on enabling Developer options when pressing *Build* does nothing.
+- The in-app updater only takes files whose name starts with `AppleTVHome`, so other files can be attached to a release safely.
+- One smooth animation for row changes; Spotlight search has a see-through background.
+</details>
+
+<details>
 <summary><b>1.4.0</b> — Android 10+ build, smoother, new README</summary>
 
 - **Modern build is now Android 10 and newer, built for Android 14 (API 34).** A separate **Legacy** build covers Android 5–9. The updater picks the right one.

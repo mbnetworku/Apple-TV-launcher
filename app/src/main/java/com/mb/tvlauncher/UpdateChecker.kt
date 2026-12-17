@@ -67,7 +67,7 @@ object UpdateChecker {
                     if (assets != null) for (i in 0 until assets.length()) {
                         val a = assets.getJSONObject(i)
                         val n = a.optString("name")
-                        if (n.endsWith(".apk") && n.contains("legacy", ignoreCase = true) == isLegacy) { apk = a.optString("browser_download_url"); break }
+                        if (n.startsWith("AppleTVHome") && n.endsWith(".apk") && n.contains("legacy", ignoreCase = true) == isLegacy) { apk = a.optString("browser_download_url"); break }
                     }
                     if (tag.isNotBlank() && apk.isNotBlank()) info = Info(tag, tag.trimStart('v', 'V'), apk, json.optString("body"))
                 } else failed = true
