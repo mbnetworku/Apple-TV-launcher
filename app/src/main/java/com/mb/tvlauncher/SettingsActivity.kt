@@ -45,6 +45,8 @@ class SettingsActivity : Activity() {
     private lateinit var leftSub: TextView
     private lateinit var list: LinearLayout
     private lateinit var listScroll: ScrollView
+    private lateinit var themeOverlay: View
+    private lateinit var settingsHeader: TextView
     private var resumedBefore = false
     private lateinit var wallpaper: WallpaperView
     private var page = "main"
@@ -54,6 +56,26 @@ class SettingsActivity : Activity() {
     private val wm by lazy { applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager }
     private val bt: BluetoothAdapter? = BluetoothAdapter.getDefaultAdapter()
     private val found = LinkedHashMap<String, BluetoothDevice>()
+
+    // Keep every settings page on the same palette as the selected launcher appearance.
+    private val darkMode get() = LauncherAppearance.isDark(this)
+    private val rowColor get() = if (darkMode) 0xE5262D38.toInt() else 0x99FFFFFF.toInt()
+    private val rowTitleColor get() = if (darkMode) 0xFFF1F3F7.toInt() else 0xFF1D2430.toInt()
+    private val rowSubtitleColor get() = if (darkMode) 0xFFABB4C2.toInt() else 0xFF6B7585.toInt()
+    private val rowArrowColor get() = if (darkMode) 0xFF929CAA.toInt() else 0xFF8A93A6.toInt()
+
+    // Use Android's matching dialog palette so pickers follow the same Light/Dark selection as rows.
+    private fun themedAlertDialog() = AlertDialog.Builder(
+        this,
+        if (darkMode) AlertDialog.THEME_DEVICE_DEFAULT_DARK else AlertDialog.THEME_DEVICE_DEFAULT_LIGHT
+    )
+
+    // Build a quiet tinted glass layer that keeps the wallpaper visible in both appearances.
+    private fun settingsGlass() = GradientDrawable(
+        GradientDrawable.Orientation.TOP_BOTTOM,
+        if (darkMode) intArrayOf(0xDB171D28.toInt(), 0xD90B1018.toInt())
+        else intArrayOf(0xDBEAF1FA.toInt(), 0xDDF7F9FC.toInt())
+    )
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
@@ -82,7 +104,8 @@ class SettingsActivity : Activity() {
         val root = FrameLayout(this)
         wallpaper = WallpaperView(this)
         root.addView(wallpaper, FrameLayout.LayoutParams(-1, -1))
-        root.addView(View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xF2DCE8F8.toInt(), 0xF2EEF4FC.toInt())) }, FrameLayout.LayoutParams(-1, -1))
+        themeOverlay = View(this).apply { background = settingsGlass() }
+        root.addView(themeOverlay, FrameLayout.LayoutParams(-1, -1))
 
         // Portrait: the title block sits on top and the list fills the rest. Landscape: title block left, list right.
         val portrait = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
@@ -92,8 +115,8 @@ class SettingsActivity : Activity() {
         }
         val left = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
         iconBox = FrameLayout(this)
-        leftTitle = TextView(this).apply { setTextColor(0xFF1D2430.toInt()); textSize = 30f; gravity = Gravity.CENTER; setPadding(0, dp(24), 0, 0) }
-        leftSub = TextView(this).apply { setTextColor(0xFF6B7585.toInt()); textSize = 18f; gravity = Gravity.CENTER; setPadding(dp(16), dp(8), dp(16), 0) }
+        leftTitle = TextView(this).apply { setTextColor(rowTitleColor); textSize = 30f; gravity = Gravity.CENTER; setPadding(0, dp(24), 0, 0) }
+        leftSub = TextView(this).apply { setTextColor(rowSubtitleColor); textSize = 18f; gravity = Gravity.CENTER; setPadding(dp(16), dp(8), dp(16), 0) }
         val iconSize = if (portrait) dp(90) else dp(180)
         left.addView(iconBox, LinearLayout.LayoutParams(iconSize, iconSize).apply { topMargin = if (portrait) dp(0) else dp(70) })
         left.addView(leftTitle, LinearLayout.LayoutParams(-1, -2))
@@ -106,7 +129,13 @@ class SettingsActivity : Activity() {
         content.addView(listScroll, if (portrait) LinearLayout.LayoutParams(-1, 0, 1f) else LinearLayout.LayoutParams(0, -1, 6f))
         root.addView(content, FrameLayout.LayoutParams(-1, -1))
         // tvOS puts a small grey Settings title in the middle at the top.
-        root.addView(TextView(this).apply { text = "Settings"; setTextColor(0xFF7C8699.toInt()); textSize = 22f; gravity = Gravity.CENTER }, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL or Gravity.TOP).apply { topMargin = dp(22) })
+        settingsHeader = TextView(this).apply {
+            text = "Settings"
+            setTextColor(if (darkMode) 0xFFBCC5D4.toInt() else 0xFF7C8699.toInt())
+            textSize = 22f
+            gravity = Gravity.CENTER
+        }
+        root.addView(settingsHeader, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL or Gravity.TOP).apply { topMargin = dp(22) })
         setContentView(root)
 
         val runtimePermissions = buildList {
@@ -125,7 +154,8 @@ class SettingsActivity : Activity() {
             "bt" -> { direct = true; showBluetooth(0) }
             "network" -> { direct = true; showNetwork(0) }
             // Open the AirPlay Settings entry directly when the Control Center shortcut is used.
-            "airplay" -> { direct = true; showMain(7) }
+            "airplay" -> { direct = true; showMain(8) }
+            "appearance" -> showAppearance(0)
             else -> showMain(0)
         }
     }
@@ -193,8 +223,13 @@ class SettingsActivity : Activity() {
     private fun setLeft(title: String, sub: String, kind: Int = -1, color: Int = 0xFF3A6FF7.toInt()) {
         leftTitle.text = title
         leftSub.text = sub
+        leftTitle.setTextColor(rowTitleColor)
+        leftSub.setTextColor(rowSubtitleColor)
         iconBox.removeAllViews()
-        iconBox.background = GradientDrawable().apply { cornerRadius = dp(44).toFloat(); setColor(0xFF8B9BB5.toInt()) }
+        iconBox.background = GradientDrawable().apply {
+            cornerRadius = dp(44).toFloat()
+            setColor(if (darkMode) 0xFF28313F.toInt() else 0xFF8B9BB5.toInt())
+        }
         if (kind >= 0) {
             iconBox.addView(StatusIcon(this, kind), FrameLayout.LayoutParams(minOf(dp(100), iconBox.layoutParams?.width ?: dp(100)), minOf(dp(100), iconBox.layoutParams?.width ?: dp(100)), Gravity.CENTER))
         } else {
@@ -227,7 +262,7 @@ class SettingsActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             val verticalPadding = dp(if (compact) 4 else 11)
             setPadding(dp(20), verticalPadding, dp(18), verticalPadding)
-            background = GradientDrawable().apply { cornerRadius = dp(16).toFloat(); setColor(0x99FFFFFF.toInt()) }
+            background = GradientDrawable().apply { cornerRadius = dp(16).toFloat(); setColor(rowColor) }
             isFocusable = true
             isClickable = true
             isFocusableInTouchMode = true
@@ -236,20 +271,24 @@ class SettingsActivity : Activity() {
                 false
             }
         }
-        val t = TextView(this).apply { text = title; setTextColor(0xFF1D2430.toInt()); textSize = 17f; maxLines = 1 }
+        val t = TextView(this).apply { text = title; setTextColor(rowTitleColor); textSize = 17f; maxLines = 1 }
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         col.addView(t)
         var s: TextView? = null
         if (!sub.isNullOrBlank()) {
-            s = TextView(this).apply { text = sub; setTextColor(0xFF6B7585.toInt()); textSize = 12f; maxLines = 1 }
+            s = TextView(this).apply { text = sub; setTextColor(rowSubtitleColor); textSize = 12f; maxLines = 1 }
             col.addView(s)
         }
         box.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
-        box.addView(TextView(this).apply { text = "\u203A"; setTextColor(0xFF8A93A6.toInt()); textSize = 24f })
+        val arrow = TextView(this).apply { text = "\u203A"; setTextColor(rowArrowColor); textSize = 24f }
+        box.addView(arrow)
         box.setOnFocusChangeListener { v, has ->
-            (v.background as GradientDrawable).setColor(if (has) 0xFFFFFFFF.toInt() else 0x99FFFFFF.toInt())
-            t.setTextColor(if (has) 0xFF111111.toInt() else 0xFF1D2430.toInt())
-            s?.setTextColor(if (has) 0xFF555555.toInt() else 0xFF6B7585.toInt())
+            (v.background as GradientDrawable).setColor(if (has) {
+                if (darkMode) 0xFF394553.toInt() else Color.WHITE
+            } else rowColor)
+            t.setTextColor(if (has && !darkMode) 0xFF111111.toInt() else rowTitleColor)
+            s?.setTextColor(if (has && !darkMode) 0xFF555555.toInt() else rowSubtitleColor)
+            arrow.setTextColor(if (has && !darkMode) 0xFF555555.toInt() else rowArrowColor)
             v.animate().scaleX(if (has) 1.02f else 1f).scaleY(if (has) 1.02f else 1f).setDuration(140).start()
             if (has) { Tick.play(this, 0); onFocus?.invoke() }
         }
@@ -316,19 +355,52 @@ class SettingsActivity : Activity() {
         row("Network", netSummary, { setLeft("Network", netSummary, StatusIcon.WIFI) }) { lastMainIndex = 0; showWifi(0) }
         row("Bluetooth", btState, { setLeft("Bluetooth", btState, StatusIcon.BLUETOOTH) }) { lastMainIndex = 1; showBluetooth(0) }
         row("Home screen", "Icon size, favorite apps, start-up input and wallpaper", { setLeft("Home screen", "Icons and wallpaper") }) { lastMainIndex = 2; showHomeScreen(0) }
+        row("Appearance", if (darkMode) "Dark mode" else "Light mode", { setLeft("Appearance", if (darkMode) "Dark mode" else "Light mode", StatusIcon.GEAR) }) {
+            lastMainIndex = 3
+            showAppearance(0)
+        }
         val h24 = home.getBoolean("clock24", false)
-        row("Date and time", if (h24) "24-hour clock" else "12-hour clock", { setLeft("Date and time", if (h24) "24-hour clock" else "12-hour clock") }) { lastMainIndex = 3; showDateTime(0) }
+        row("Date and time", if (h24) "24-hour clock" else "12-hour clock", { setLeft("Date and time", if (h24) "24-hour clock" else "12-hour clock") }) { lastMainIndex = 4; showDateTime(0) }
         val tickOn = Tick.enabled(this)
-        row("Sound", "Sound effects: " + if (tickOn) "On" else "Off", { setLeft("Sound", "Sound effects: " + if (tickOn) "On" else "Off") }) { lastMainIndex = 4; showSound(0) }
+        row("Sound", "Sound effects: " + if (tickOn) "On" else "Off", { setLeft("Sound", "Sound effects: " + if (tickOn) "On" else "Off") }) { lastMainIndex = 5; showSound(0) }
         val storage = storageSummary()
-        row("Storage and speed", storage, { setLeft("Storage and speed", storage) }) { lastMainIndex = 5; showGeneral(0) }
-        row("System", "Display, apps, language, accessibility and more", { setLeft("System", "Open the TV settings") }) { lastMainIndex = 6; showSystem(0) }
+        row("Storage and speed", storage, { setLeft("Storage and speed", storage) }) { lastMainIndex = 6; showGeneral(0) }
+        row("System", "Display, apps, language, accessibility and more", { setLeft("System", "Open the TV settings") }) { lastMainIndex = 7; showSystem(0) }
         if (packageManager.getLaunchIntentForPackage("com.mb.airplayreceiver") != null) {
             row("AirPlay Receiver", "Name, password, and connection approval options", {
                 setLeft("AirPlay Receiver", "Configure the receiver")
             }) { openAirPlayReceiver() }
         }
         focusAt(focusIndex)
+    }
+
+    // Let users choose a persistent Light or Dark palette without mixing it into wallpaper controls.
+    private fun showAppearance(focusIndex: Int) {
+        startPage("appearance")
+        val darkSelected = darkMode
+        row("Light mode", if (darkSelected) "Use the bright, frosted-glass appearance" else "Selected · bright frosted-glass appearance", {
+            setLeft("Light mode", if (darkSelected) "Bright frosted-glass appearance" else "Currently selected", StatusIcon.GEAR)
+        }) {
+            LauncherAppearance.setDark(this, false)
+            applyAppearanceChrome()
+            showAppearance(0)
+        }
+        row("Dark mode", if (darkSelected) "Selected · dark surfaces and softly dimmed icons" else "Use dark surfaces and softly dimmed icons", {
+            setLeft("Dark mode", if (darkSelected) "Currently selected" else "Dark surfaces and softly dimmed icons", StatusIcon.GEAR)
+        }) {
+            LauncherAppearance.setDark(this, true)
+            applyAppearanceChrome()
+            showAppearance(1)
+        }
+        focusAt(focusIndex)
+    }
+
+    // Restyle the settings background immediately when the user changes appearance.
+    private fun applyAppearanceChrome() {
+        themeOverlay.background = settingsGlass()
+        settingsHeader.setTextColor(if (darkMode) 0xFFBCC5D4.toInt() else 0xFF7C8699.toInt())
+        leftTitle.setTextColor(rowTitleColor)
+        leftSub.setTextColor(rowSubtitleColor)
     }
 
     // Goes back to the page that is open after a picker dialog closes.
@@ -341,7 +413,7 @@ class SettingsActivity : Activity() {
         val cols = home.getInt("cols", 6)
         val sizeName = sizes.firstOrNull { it.second == cols }?.first ?: "Medium"
         row("Icon size: $sizeName", "How big the app icons are on the home screen", { setLeft("Icon size", sizeName) }) {
-            AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+            themedAlertDialog()
                 .setTitle("Icon size")
                 .setSingleChoiceItems(sizes.map { "${it.first}  (${it.second} per row)" }.toTypedArray(), sizes.indexOfFirst { it.second == cols }.coerceAtLeast(0)) { d, w ->
                     home.edit().putInt("cols", sizes[w].second).apply(); d.dismiss(); showHomeScreen(0)
@@ -535,7 +607,7 @@ class SettingsActivity : Activity() {
         row("Change every: ${intervalLabel(intervalMs)}", every, {
             setLeft("Change every", intervalLabel(intervalMs), -1, color)
         }) {
-            AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+            themedAlertDialog()
                 .setTitle("Change wallpaper every")
                 .setSingleChoiceItems(intervals.map { it.first }.toTypedArray(), intervals.indexOfFirst { it.second == intervalMs }) { d, w ->
                     home.edit().putLong(WallpaperView.PREF_INTERVAL, intervals[w].second).apply()
@@ -570,7 +642,7 @@ class SettingsActivity : Activity() {
 
     private fun pickClockZone(home: android.content.SharedPreferences) {
         val names = (listOf("System default") + zones.map { it.second }).toTypedArray()
-        AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+        themedAlertDialog()
             .setTitle("Clock time zone")
             .setItems(names) { _, w ->
                 if (w == 0) home.edit().remove("clock_tz").apply() else home.edit().putString("clock_tz", zones[w - 1].first).apply()
@@ -587,7 +659,7 @@ class SettingsActivity : Activity() {
             Triple(info.id, l, info.type)
         }.sortedWith(compareBy({ if (it.third == android.media.tv.TvInputInfo.TYPE_TUNER) 1 else 0 }, { it.second.lowercase() }))
         val names = (listOf("Off (show the home screen)") + inputs.map { it.second }).toTypedArray()
-        AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+        themedAlertDialog()
             .setTitle("Start-up input")
             .setItems(names) { _, w ->
                 val e = home.edit()
@@ -637,9 +709,18 @@ class SettingsActivity : Activity() {
     private fun setLeftApp(title: String, sub: String, icon: android.graphics.drawable.Drawable?) {
         leftTitle.text = title
         leftSub.text = sub
+        leftTitle.setTextColor(rowTitleColor)
+        leftSub.setTextColor(rowSubtitleColor)
         iconBox.removeAllViews()
-        iconBox.background = GradientDrawable().apply { cornerRadius = dp(44).toFloat(); setColor(0xFFE9EEF7.toInt()) }
-        iconBox.addView(android.widget.ImageView(this).apply { setImageDrawable(icon); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER },
+        iconBox.background = GradientDrawable().apply {
+            cornerRadius = dp(44).toFloat()
+            setColor(if (darkMode) 0xFF28313F.toInt() else 0xFFE9EEF7.toInt())
+        }
+        iconBox.addView(android.widget.ImageView(this).apply {
+            setImageDrawable(icon)
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            alpha = if (darkMode) 0.88f else 1f
+        },
             FrameLayout.LayoutParams(dp(150), dp(150), Gravity.CENTER))
     }
 
@@ -697,7 +778,7 @@ class SettingsActivity : Activity() {
             hint = "Password"
             setSingleLine()
         }
-        AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+        themedAlertDialog()
             .setTitle("Connect to ${r.SSID}")
             .setView(input)
             .setPositiveButton("Connect") { _, _ -> addAndConnect(r, input.text.toString()) }
@@ -750,7 +831,7 @@ class SettingsActivity : Activity() {
             }
             b.bondedDevices.orEmpty().forEach { d ->
                 row(d.name ?: d.address, "Paired", { setLeft(d.name ?: d.address, "Paired", StatusIcon.BLUETOOTH) }) {
-                    AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+                    themedAlertDialog()
                         .setTitle(d.name ?: d.address)
                         .setItems(arrayOf("Forget this device")) { _, _ ->
                             runCatching { d.javaClass.getMethod("removeBond").invoke(d) }
@@ -999,7 +1080,7 @@ class SettingsActivity : Activity() {
                 openSystem(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
                 return@row
             }
-            AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+            themedAlertDialog()
                 .setTitle("System animations")
                 .setItems(arrayOf("Off (fastest)", "Fast (0.5x)", "Normal (1x)")) { _, w ->
                     setAnim(floatArrayOf(0f, 0.5f, 1f)[w]); showBoost(1)

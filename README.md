@@ -7,12 +7,12 @@ Built for old, low-memory TV boxes (tested on Android 5.1.1, 8.0 and 9, 1.5 to 1
 
 ## Download
 
-**Latest version: 1.2.67.** Download the APK that matches your TV:
+**Latest version: 1.2.68.** Download the APK that matches your TV:
 
-- [Modern APK — Android 4.2+, target API 26](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.67-Modern.apk)
-- [Legacy APK — Android 4.2+, target API 22](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.67-Legacy.apk)
+- [Modern APK — Android 4.2+, target API 26](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.68-Modern.apk)
+- [Legacy APK — Android 4.2+, target API 22](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.68-Legacy.apk)
 
-Both are direct APK downloads. The Legacy build is intended for older TV firmware that needs the legacy Wi-Fi scan behavior. These are branch builds; tagged **[GitHub Releases](https://github.com/mbnetworku/Apple-TV-launcher/releases)** are listed below as well.
+Both are direct APK downloads. The Legacy build is intended for older TV firmware that needs the legacy Wi-Fi scan behavior. These are main-branch builds; tagged **[GitHub Releases](https://github.com/mbnetworku/Apple-TV-launcher/releases)** are listed below as well.
 
 ### APK downloads by version
 
@@ -20,17 +20,18 @@ Every APK in the repository's `releases/` folder and every APK attached to a pub
 
 | Version | APK downloads |
 |---|---|
-| **1.2.67 — latest** | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.67-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.67-Legacy.apk) |
-| 1.2.66 | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.66-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.66-Legacy.apk) |
-| 1.2.65 | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.65-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.65-Legacy.apk) |
-| 1.2.64 | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.64-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.64-Legacy.apk) |
-| 1.2.63 | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.63-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.63-Legacy.apk) |
-| 1.2.62 | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.62-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.62-Legacy.apk) |
-| 1.2.61 | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.61-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.61-Legacy.apk) |
-| 1.2.60 | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.60-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.60-Legacy.apk) |
-| 1.2.59 | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.59-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.59-Legacy.apk) |
-| 1.2.18 | [AppleTVLauncher-1.2.18.apk](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/AppleTVLauncher-1.2.18.apk) |
-| 1.2.6 | [AppleTVLauncher-1.2.6.apk](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/AppleTVLauncher-1.2.6.apk) |
+| **1.2.68 — latest** | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.68-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.68-Legacy.apk) |
+| 1.2.67 | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.67-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.67-Legacy.apk) |
+| 1.2.66 | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.66-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.66-Legacy.apk) |
+| 1.2.65 | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.65-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.65-Legacy.apk) |
+| 1.2.64 | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.64-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.64-Legacy.apk) |
+| 1.2.63 | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.63-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.63-Legacy.apk) |
+| 1.2.62 | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.62-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.62-Legacy.apk) |
+| 1.2.61 | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.61-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.61-Legacy.apk) |
+| 1.2.60 | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.60-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.60-Legacy.apk) |
+| 1.2.59 | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.59-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.59-Legacy.apk) |
+| 1.2.18 | [AppleTVLauncher-1.2.18.apk](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/AppleTVLauncher-1.2.18.apk) |
+| 1.2.6 | [AppleTVLauncher-1.2.6.apk](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/AppleTVLauncher-1.2.6.apk) |
 | 1.2.5 | [AppleTVLauncher-1.2.5.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/download/v1.2.5/AppleTVLauncher-1.2.5.apk) · [AppleTVHome.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/download/v1.2.5/AppleTVHome.apk) |
 | 1.2.4 | [AppleTVLauncher-1.2.4.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/download/v1.2.4/AppleTVLauncher-1.2.4.apk) |
 | 1.2.2 | [AppleTVLauncher-1.2.2.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/download/v1.2.2/AppleTVLauncher-1.2.2.apk) |
@@ -38,7 +39,7 @@ Every APK in the repository's `releases/` folder and every APK attached to a pub
 | 1.1.8 | [AppleTVLauncher-1.1.8.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/download/v1.1.8/AppleTVLauncher-1.1.8.apk) |
 | 1.1 | [AppleTVLauncher-1.1.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/download/v1.1/AppleTVLauncher-1.1.apk) |
 | 1.0.1 | [AppleTVLauncher-1.0.1.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/download/v1.0.1/AppleTVLauncher-1.0.1.apk) |
-| 1.0 | [AppleTVHome.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/download/v1.0/AppleTVHome.apk) · [AppleTVHome-1.0.apk](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/AppleTVHome-1.0.apk) |
+| 1.0 | [AppleTVHome.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/download/v1.0/AppleTVHome.apk) · [AppleTVHome-1.0.apk](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/AppleTVHome-1.0.apk) |
 
 The APKs are signed with the project's test key (not a Play Store key). Android asks you to allow "unknown sources" once. An app installed with one signing key can't be updated by an APK signed with another: uninstall first if the TV refuses an update.
 
@@ -47,12 +48,12 @@ The APKs are signed with the project's test key (not a Play Store key). Android 
 On a PC with adb, JDK 17, the Android SDK (platform 34, build-tools 34.0.0) and Gradle 8.7, with network ADB turned on in the box's Developer options:
 
 ```powershell
-git clone --branch codex/apple-tv-home-1.2.66 --single-branch https://github.com/mbnetworku/Apple-TV-launcher.git
+git clone --branch main --single-branch https://github.com/mbnetworku/Apple-TV-launcher.git
 cd Apple-TV-launcher
 powershell -ExecutionPolicy Bypass -File tools\Setup-New-Box.ps1 -TvIp <TV_IP> -Debloat -HideStatusBar
 ```
 
-It checks out the launcher branch (currently version 1.2.67), connects to the box, backs up the package lists, builds and installs the launcher and Volume Bar, makes the launcher the only Home app (root needed), and writes an undo script. Run it with `-SkipBuild` to use prebuilt APKs from `dist\`. With Claude Code, say: "Set up my new TV box at <TV_IP> using SETUP-NEW-BOX.md".
+It checks out the launcher branch (currently version 1.2.68), connects to the box, backs up the package lists, builds and installs the launcher and Volume Bar, makes the launcher the only Home app (root needed), and writes an undo script. Run it with `-SkipBuild` to use prebuilt APKs from `dist\`. With Claude Code, say: "Set up my new TV box at <TV_IP> using SETUP-NEW-BOX.md".
 
 Full step-by-step commands, the debloat list, undo and troubleshooting: [SETUP-NEW-BOX.md](SETUP-NEW-BOX.md).
 
@@ -69,13 +70,14 @@ Full step-by-step commands, the debloat list, undo and troubleshooting: [SETUP-N
 - **Network** page: LAN or Wi-Fi, IPv4 address, gateway, subnet mask and DNS, updated live.
 - **Input** button in the top bar and the remote's Source key open the TV's own input menu (HDMI, AV, VGA, antenna). The button is hidden on devices that have no TV inputs. **Start-up input** can open one input automatically when the TV starts.
 - **Icon size**, **Favorite apps**, **Clock time zone** (for devices whose own time zone is unset) and a soft **tick sound** (on or off) on arrows and OK.
+- **Appearance**: choose Light or Dark in Settings. The Dark palette applies across launcher settings, gently darkens home icons and background, and is shared with the AirPlay Receiver screen.
 - Pre-installed system apps that have a screen are shown too; hide any you don't want.
 - On HP4105 only, selecting Wi-Fi while the radio is on but disconnected opens Android's network chooser so nearby networks can be selected. Other TV models keep the launcher Wi-Fi panel.
 - Control Center opens from its top-bar button or the remote's Settings/Menu key. Its optional AirPlay shortcut appears when AirPlay Receiver is installed and opens the receiver's Settings entry; AirPlay has no separate top-bar shortcut.
 
 ## Screenshots
 
-Captured on the HP4105 Android TV with Apple TV Home 1.2.67. The screenshots show the home screen, app grid, Control Center, settings, wallpaper picker and AirPlay settings shortcut.
+Captured on the HP4105 Android TV with Apple TV Home 1.2.68. The screenshots show the home screen, app grid, Control Center, settings, wallpaper picker and AirPlay settings shortcut.
 
 | Home | All apps |
 |---|---|
@@ -95,7 +97,7 @@ Captured on the HP4105 Android TV with Apple TV Home 1.2.67. The screenshots sho
 2. Go back to Developer options and turn on **USB debugging** (some TVs call it ADB debugging or Network debugging). If the TV has no network option, reboot it once after switching it on.
 3. On your PC install the Android platform-tools (<https://developer.android.com/tools/releases/platform-tools>).
 4. Find the TV's IP address (Settings → Network) and connect: `adb connect <tv-ip>:5555`. Accept the "Allow USB debugging?" prompt on the TV (tick **Always allow**).
-5. Install the APK you downloaded: `adb install -r Apple-TV-Home-1.2.67-Modern.apk` (or use the Legacy filename).
+5. Install the APK you downloaded: `adb install -r Apple-TV-Home-1.2.68-Modern.apk` (or use the Legacy filename).
 6. Make it the Home app: `adb shell cmd package set-home-activity com.mb.appletvlauncher/com.mb.tvlauncher.MainActivity`
 7. Optional, to let the Speed boost page change animation speed: `adb shell pm grant com.mb.appletvlauncher android.permission.WRITE_SECURE_SETTINGS`
 
@@ -104,7 +106,7 @@ Captured on the HP4105 Android TV with Apple TV Home 1.2.67. The screenshots sho
 Pick whichever is easiest for you.
 
 **A. USB stick + a file manager**
-1. Copy the Modern or Legacy 1.2.67 APK you downloaded to a USB stick and plug it into the TV.
+1. Copy the Modern or Legacy 1.2.68 APK you downloaded to a USB stick and plug it into the TV.
 2. Install a file manager on the TV from the Play Store (for example X-plore or File Commander).
 3. Open the stick in the file manager and select the APK.
 4. If Android asks, allow the file manager to **Install unknown apps** (Settings → Security & restrictions → Unknown sources), then press Install.
@@ -112,8 +114,8 @@ Pick whichever is easiest for you.
 **B. The Downloader app**
 1. Install **Downloader** (by AFTVnews) from the Play Store.
 2. Open it and enter the direct download URL for the build you want:
-   - Modern: `https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.67-Modern.apk`
-   - Legacy: `https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.67-Legacy.apk`
+   - Modern: `https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.68-Modern.apk`
+   - Legacy: `https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.68-Legacy.apk`
 3. Let it download, press Install, and allow unknown apps for Downloader if asked.
 
 **C. From your phone**

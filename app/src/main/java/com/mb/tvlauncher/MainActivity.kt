@@ -70,6 +70,7 @@ class MainActivity : Activity() {
     private var visibleApps: MutableList<AppEntry> = ArrayList()
     private val handler = Handler(Looper.getMainLooper())
     private val prefs by lazy { getSharedPreferences("home", Context.MODE_PRIVATE) }
+    private var appliedDarkTheme = false
     private val tick = object : Runnable {
         override fun run() {
             val now = Date()
@@ -196,6 +197,8 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Remember the palette used to build the home controls so they can refresh after Settings closes.
+        appliedDarkTheme = LauncherAppearance.isDark(this)
         SystemBar.apply(this)  // hide or show the bottom system bar (Settings > System bar)
 
         val root = FrameLayout(this)
@@ -366,6 +369,13 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        // Recreate the lightweight launcher screen when the Appearance page changed its saved palette.
+        val currentDarkTheme = LauncherAppearance.isDark(this)
+        if (currentDarkTheme != appliedDarkTheme) {
+            appliedDarkTheme = currentDarkTheme
+            recreate()
+            return
+        }
         Tick.quiet(900) // the first icon is focused by itself when Home appears: no tick for that
         SystemBar.apply(this)
         pill.visibility = if (prefs.getBoolean("hide_bar", false)) View.GONE else View.VISIBLE
@@ -426,7 +436,8 @@ class MainActivity : Activity() {
         shelfLogo.setImageBitmap(art)
         shelfName.text = name
         // Slightly soften only the enlarged focused app icon so its tile does not overpower the wallpaper.
-        shelfLogo.alpha = 0.80f; shelfLogo.scaleX = 1f; shelfLogo.scaleY = 1f
+        shelfLogo.alpha = if (LauncherAppearance.isDark(this)) 0.72f else 0.80f
+        shelfLogo.scaleX = 1f; shelfLogo.scaleY = 1f
         shelfName.alpha = 1f; shelfName.translationY = 0f
         shelfBox.alpha = 1f
     }
@@ -434,7 +445,7 @@ class MainActivity : Activity() {
     private fun setGridMode(on: Boolean) {
         if (gridMode == on) return
         gridMode = on
-        dim.animate().alpha(if (on) 0.22f else 0f).setDuration(110).start()
+        dim.animate().alpha(if (on) 0.22f else if (LauncherAppearance.isDark(this)) 0.12f else 0f).setDuration(110).start()
         bigBox.animate().alpha(if (on) 0f else 1f).setDuration(110).start()
         // In the full app list the first row scrolls up under the status bar. Making the bar a solid
         // dark capsule there keeps the icons from showing through it; back on the home screen it
@@ -1433,7 +1444,7 @@ class MainActivity : Activity() {
         if (!keep) {
             gridMode = false
             scroll.scrollTo(0, 0)
-            dim.alpha = 0f
+            dim.alpha = if (LauncherAppearance.isDark(this)) 0.12f else 0f
             bigBox.alpha = 1f
         }
         val target = focusPkg?.let { findTile(it) } ?: firstTile()
@@ -1542,12 +1553,17 @@ class MainActivity : Activity() {
             // tvOS dock icons are wide cards. Android icons are square, so the square art is shown
             // at full tile height in the middle and the card is filled with the art own edge colour,
             // which makes it read as one wide icon.
-            val img = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER; setImageBitmap(art) }
+            val img = ImageView(this).apply {
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                setImageBitmap(art)
+                alpha = if (LauncherAppearance.isDark(this@MainActivity)) 0.88f else 1f
+            }
             card.addView(img, FrameLayout.LayoutParams(-1, -1))
         } else {
             val img = ImageView(this).apply {
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 if (icon != null) setImageDrawable(icon) else setImageResource(android.R.drawable.ic_menu_preferences)
+                alpha = if (LauncherAppearance.isDark(this@MainActivity)) 0.88f else 1f
             }
             val glyph: View = if (app.kind == 1) StatusIcon(this, StatusIcon.GEAR) else img
             card.addView(glyph, FrameLayout.LayoutParams(h * 56 / 100, h * 56 / 100, Gravity.CENTER))
@@ -1790,7 +1806,8 @@ private class WifiToggleVisual(context: Context, initiallyEnabled: Boolean) : Vi
 // Small drawn icons for the Control Center (the TV font has no power symbol, so it is drawn here).
 @SuppressLint("ViewConstructor") // Instantiated directly by the programmatic launcher UI.
 class GlyphView(c: android.content.Context, private val kind: Int) : android.view.View(c) {
-    var ink: Int = android.graphics.Color.WHITE
+    // Dark mode tones drawn launcher symbols down slightly without reducing their size.
+    var ink: Int = if (LauncherAppearance.isDark(c)) 0xD9FFFFFF.toInt() else android.graphics.Color.WHITE
     private val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
         style = android.graphics.Paint.Style.STROKE
         strokeCap = android.graphics.Paint.Cap.ROUND

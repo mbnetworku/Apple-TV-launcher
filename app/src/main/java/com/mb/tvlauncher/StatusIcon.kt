@@ -12,6 +12,9 @@ import android.view.View
 @SuppressLint("ViewConstructor") // Directly created by the programmatic launcher UI.
 class StatusIcon(context: Context, private val kind: Int) : View(context) {
 
+    // Slightly lower the white icon brightness in Dark mode while keeping its shape and contrast.
+    private val baseInk = if (LauncherAppearance.isDark(context)) 0xD9FFFFFF.toInt() else Color.WHITE
+
     companion object {
         const val WIFI = 0
         const val LAN = 1
@@ -33,11 +36,11 @@ class StatusIcon(context: Context, private val kind: Int) : View(context) {
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        color = Color.WHITE
+        color = baseInk
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
     }
-    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = baseInk }
     private val rect = RectF()
     private val path = Path()
 

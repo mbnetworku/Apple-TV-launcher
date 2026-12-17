@@ -26,6 +26,11 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:banner="@drawable/banner"
         android:theme="@style/AppTheme">
+        <!-- Expose only the selected Light/Dark value to the matching AirPlay companion UI. -->
+        <provider
+            android:name=".LauncherAppearanceProvider"
+            android:authorities="com.mb.appletvlauncher.appearance"
+            android:exported="true" />
         <activity
             android:name=".MainActivity"
             tools:targetApi="21"
