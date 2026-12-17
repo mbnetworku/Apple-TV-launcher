@@ -39,6 +39,9 @@ import java.util.Locale
 
 @SuppressLint("SetTextI18n", "ViewConstructor")
 class MainActivity : Activity() {
+    // Same look on 1080p and 4K screens (see DisplayScale).
+    override fun attachBaseContext(newBase: android.content.Context) { super.attachBaseContext(DisplayScale.wrap(newBase)) }
+
 
     private class AppEntry(val label: String, val component: ComponentName?, val info: ResolveInfo?, val kind: Int = 0) {
         val pkg: String? get() = component?.packageName
@@ -1200,6 +1203,109 @@ class MainActivity : Activity() {
         }
 
         // Offer direct access to installed TV apps from the magnifier shortcut.
+        // Spotlight search like Apple TV: a search field on top and the matching apps below, filtered while you type.
+        fun showSpotlight() {
+            val apps = visibleApps.filter { it.component != null }.sortedBy { it.label.lowercase() }
+            val dialog = android.app.Dialog(this, android.R.style.Theme_Translucent_NoTitleBar)
+            val root = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(dp(40), dp(36), dp(40), dp(16))
+                setBackgroundColor(0xFF0B0E13.toInt())
+            }
+            // The rounded search field with a magnifier, like the tvOS Search screen.
+            val pill = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(18), 0, dp(18), 0)
+                background = GradientDrawable().apply { cornerRadius = dp(26).toFloat(); setColor(0x33FFFFFF) }
+            }
+            pill.addView(StatusIcon(this, StatusIcon.SEARCH), LinearLayout.LayoutParams(dp(22), dp(22)))
+            val field = android.widget.EditText(this).apply {
+                hint = "Search"
+                setHintTextColor(0x99FFFFFF.toInt()); setTextColor(Color.WHITE); textSize = 20f
+                background = null
+                setSingleLine()
+                imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+                setPadding(dp(12), 0, 0, 0)
+            }
+            pill.addView(field, LinearLayout.LayoutParams(0, -1, 1f))
+            root.addView(pill, LinearLayout.LayoutParams(minOf(dp(560), resources.displayMetrics.widthPixels - dp(80)), dp(52)))
+            val heading = TextView(this).apply {
+                setTextColor(0xCCFFFFFF.toInt()); textSize = 16f; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setPadding(dp(6), dp(26), 0, dp(10))
+            }
+            root.addView(heading, LinearLayout.LayoutParams(-1, -2))
+            val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; clipChildren = false; clipToPadding = false; setPadding(dp(8), dp(12), dp(8), dp(40)) }
+            val gridScroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false; clipChildren = false; clipToPadding = false; addView(grid) }
+            root.addView(gridScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+            val columns = 7
+            fun render(query: String) {
+                grid.removeAllViews()
+                val q = query.trim()
+                val found = if (q.isEmpty()) apps else apps.filter { it.label.contains(q, ignoreCase = true) }
+                heading.text = if (q.isEmpty()) "All apps" else if (found.isEmpty()) "No results for \u201C$q\u201D" else "Apps"
+                found.chunked(columns).forEach { chunk ->
+                    val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; clipChildren = false; clipToPadding = false }
+                    chunk.forEach { app ->
+                        val tile = LinearLayout(this).apply {
+                            orientation = LinearLayout.VERTICAL
+                            gravity = Gravity.CENTER_HORIZONTAL
+                            isFocusable = true; isClickable = true
+                            setPadding(dp(6), dp(10), dp(6), dp(8))
+                            background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(0x00FFFFFF) }
+                        }
+                        val img = ImageView(this).apply {
+                            runCatching { setImageDrawable(app.info?.loadIcon(packageManager)) }
+                            // Rounded corners like tvOS app icons.
+                            outlineProvider = object : android.view.ViewOutlineProvider() {
+                                override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, dp(16).toFloat()) }
+                            }
+                            clipToOutline = true
+                        }
+                        tile.addView(img, LinearLayout.LayoutParams(dp(72), dp(72)))
+                        val name = TextView(this).apply {
+                            text = app.label; setTextColor(0xE6FFFFFF.toInt()); textSize = 13f; maxLines = 1
+                            ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER; setPadding(0, dp(8), 0, 0)
+                        }
+                        tile.addView(name, LinearLayout.LayoutParams(-1, -2))
+                        tile.setOnFocusChangeListener { v, has ->
+                            (v.background as GradientDrawable).setColor(if (has) 0x40FFFFFF else 0x00FFFFFF)
+                            v.animate().scaleX(if (has) 1.1f else 1f).scaleY(if (has) 1.1f else 1f).setDuration(140).start()
+                            if (has) Tick.play(this, 0)
+                        }
+                        tile.setOnClickListener {
+                            Tick.play(this, 1)
+                            dialog.dismiss()
+                            app.component?.let { c -> open(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(c)) }
+                        }
+                        line.addView(tile, LinearLayout.LayoutParams(0, -2, 1f))
+                    }
+                    // Keep the last row the same tile width as the others.
+                    repeat(columns - chunk.size) { line.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f)) }
+                    grid.addView(line, LinearLayout.LayoutParams(-1, -2))
+                }
+            }
+            render("")
+            field.addTextChangedListener(object : android.text.TextWatcher {
+                override fun afterTextChanged(s: android.text.Editable?) { render(s?.toString() ?: "") }
+                override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
+                override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
+            })
+            // Down from the field goes to the first result; Done on the keyboard does the same.
+            fun toResults(): Boolean {
+                val first = ((grid.getChildAt(0) as? ViewGroup)?.getChildAt(0))
+                if (first != null) { first.requestFocus(); return true }
+                return false
+            }
+            field.setOnKeyListener { _, code, ev -> ev.action == android.view.KeyEvent.ACTION_DOWN && code == android.view.KeyEvent.KEYCODE_DPAD_DOWN && toResults() }
+            field.setOnEditorActionListener { _, _, _ -> toResults(); true }
+            dialog.setContentView(root)
+            dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
+            dialog.show()
+            dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            field.requestFocus()
+        }
         fun showAppList() {
             val apps = visibleApps.filter { it.component != null }.sortedBy { it.label.lowercase() }
             val labels = apps.map { it.label }.toTypedArray()
@@ -1221,7 +1327,7 @@ class MainActivity : Activity() {
             "accessibility" to quickAction(StatusIcon(this, StatusIcon.ACCESSIBILITY), "Accessibility") {
                 open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             },
-            "apps" to quickAction(StatusIcon(this, StatusIcon.SEARCH), "Apps") { showAppList() },
+            "apps" to quickAction(StatusIcon(this, StatusIcon.SEARCH), "Search") { showSpotlight() },
             // AirPlay is built into the launcher: this opens its screen (name, how to connect, Settings).
             "airplay" to quickAction(StatusIcon(this, StatusIcon.AIRPLAY), "AirPlay") {
                 open(Intent(this, com.mb.airplay.MainActivity::class.java))

@@ -18,6 +18,9 @@ import android.annotation.SuppressLint
 @TargetApi(21) // The activity exits on older Android versions before creating or using platform TV APIs.
 @SuppressLint("SetTextI18n")
 class InputActivity : Activity() {
+    // Same look on 1080p and 4K screens (see DisplayScale).
+    override fun attachBaseContext(newBase: android.content.Context) { super.attachBaseContext(DisplayScale.wrap(newBase)) }
+
 
     private lateinit var tv: TvView
     private lateinit var label: TextView

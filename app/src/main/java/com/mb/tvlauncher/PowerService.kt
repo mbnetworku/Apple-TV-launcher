@@ -9,7 +9,14 @@ import android.view.accessibility.AccessibilityEvent
 class PowerService : AccessibilityService() {
     override fun onServiceConnected() { instance = this }
     override fun onUnbind(intent: android.content.Intent?): Boolean { instance = null; return super.onUnbind(intent) }
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
+    // Android shows "App isn't available" (SuspendedAppActivity) when something opens an app that was switched off on purpose,
+    // for example the operator watchdog at every start. Press Back once to close it. Only the window name is looked at.
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        val e = event ?: return
+        if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && e.className?.toString()?.endsWith("SuspendedAppActivity") == true) {
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ performGlobalAction(GLOBAL_ACTION_BACK) }, 700)
+        }
+    }
     override fun onInterrupt() {}
 
     companion object {

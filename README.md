@@ -45,7 +45,7 @@ The APKs are signed with the project's test key (not a Play Store key). Android 
 
 ## What is new in 1.3 (source builds)
 
-Version 1.3.x is source only for now: build it (see Build) until a release with the APK is published.
+The newest build is always at [releases/latest/download/AppleTVHome.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AppleTVHome.apk); you can also build it yourself (see Build).
 
 - **AirPlay is built in.** iPhones and Macs see the TV as "AirPlay TV" with no extra app. The receiver keeps running while the launcher runs, shows the "Allow this device?" question over any app (needs the "display over other apps" permission) and opens the mirror screen by itself. Settings has an AirPlay row for the name, password and approval.
 - **Software update** page in Settings and an update pop-up (Update now, Later, Skip this version).
@@ -53,6 +53,12 @@ Version 1.3.x is source only for now: build it (see Build) until a release with 
 - A redrawn Control Center (Ethernet tile, clock, no borders), App Store and YouTube lockup icons, a tvOS Settings gear, tighter app grid with names under the selected tile, hold OK on an app for Move, Hide or Uninstall.
 - **17 wallpapers** (12 new nature photos), a horizontal Control Center icon, a tvOS Settings gear for the launcher Settings tile (the Android Settings tile keeps its own icon).
 - **Get new wallpapers:** Settings > Home screen > Wallpaper > "Get new wallpapers" downloads any picture listed in [pictures/index.json](pictures/index.json) that the TV does not have yet. To add wallpapers, put the image in the [pictures](pictures) folder, add its file name to `index.json`, and push.
+- **1.3.17:** Settings > Control Center is redesigned: an on/off switch for every tile and button, with a live miniature of the panel that updates as you toggle.
+- **1.3.15:** Spotlight search. The magnifier in the Control Center opens a search screen that filters your apps as you type, with rounded app icons.
+- **1.3.14:** tvOS-style Settings rows: the selected row is a bright white card with a shadow, bigger bold titles and a soft fade at the bottom of the list.
+- **1.3.13:** the layout scales from the real screen size, so the launcher looks the same on 720p, 1080p and 4K TVs.
+- **1.3.12:** the installer’s **Open** button now starts the launcher (it was missing a normal app entry).
+- **1.3.11:** the "App isn’t available" box that Android shows for apps that were switched off on purpose is closed by the Sleep accessibility service.
 - Needs Android 5.0 or newer (it was 4.2) because of the AirPlay receiver.
 
 ### Licence note

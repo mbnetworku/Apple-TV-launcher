@@ -33,6 +33,9 @@ private class SwitchView(c: Context) : View(c) {
 
 /** AirPlay options use the launcher-selected palette, with the focused setting previewed at left. */
 class SettingsActivity : Activity() {
+    // Same look on 1080p and 4K screens (see DisplayScale).
+    override fun attachBaseContext(newBase: android.content.Context) { super.attachBaseContext(com.mb.tvlauncher.DisplayScale.wrap(newBase)) }
+
 
     private lateinit var list: LinearLayout
     private lateinit var iconBox: FrameLayout

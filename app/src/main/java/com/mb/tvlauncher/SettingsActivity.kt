@@ -16,6 +16,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.wifi.ScanResult
 import android.net.wifi.WifiConfiguration
@@ -39,8 +40,12 @@ import java.util.Locale
 
 @SuppressLint("MissingPermission", "SetTextI18n") // Bluetooth operations have a guarded permission flow; UI strings are currently English-only.
 class SettingsActivity : Activity() {
+    // Same look on 1080p and 4K screens (see DisplayScale).
+    override fun attachBaseContext(newBase: android.content.Context) { super.attachBaseContext(DisplayScale.wrap(newBase)) }
+
 
     private lateinit var iconBox: FrameLayout
+    private var iconPx = 0   // normal size of the big icon on the left; the Control Center page makes it wider for its preview
     private lateinit var leftTitle: TextView
     private lateinit var leftSub: TextView
     private lateinit var list: LinearLayout
@@ -118,13 +123,14 @@ class SettingsActivity : Activity() {
         leftTitle = TextView(this).apply { setTextColor(rowTitleColor); textSize = 30f; gravity = Gravity.CENTER; setPadding(0, dp(24), 0, 0) }
         leftSub = TextView(this).apply { setTextColor(rowSubtitleColor); textSize = 18f; gravity = Gravity.CENTER; setPadding(dp(16), dp(8), dp(16), 0) }
         val iconSize = if (portrait) dp(90) else dp(180)
+        iconPx = iconSize
         left.addView(iconBox, LinearLayout.LayoutParams(iconSize, iconSize).apply { topMargin = if (portrait) dp(0) else dp(70) })
         left.addView(leftTitle, LinearLayout.LayoutParams(-1, -2))
         left.addView(leftSub, LinearLayout.LayoutParams(-1, -2))
         content.addView(left, if (portrait) LinearLayout.LayoutParams(-1, -2) else LinearLayout.LayoutParams(0, -1, 4f))
 
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; clipChildren = false; clipToPadding = false; setPadding(dp(8), dp(40), dp(8), dp(80)) }
-        listScroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false; clipChildren = false; clipToPadding = false }
+        listScroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false; clipChildren = false; clipToPadding = false; isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(dp(48)) }
         listScroll.addView(list)
         content.addView(listScroll, if (portrait) LinearLayout.LayoutParams(-1, 0, 1f) else LinearLayout.LayoutParams(0, -1, 6f))
         root.addView(content, FrameLayout.LayoutParams(-1, -1))
@@ -221,6 +227,8 @@ class SettingsActivity : Activity() {
     }
 
     private fun setLeft(title: String, sub: String, kind: Int = -1, color: Int = 0xFF3A6FF7.toInt()) {
+        // Back to the normal square icon (the Control Center page uses a wider preview).
+        (iconBox.layoutParams as? LinearLayout.LayoutParams)?.let { if (it.width != iconPx || it.height != iconPx) { it.width = iconPx; it.height = iconPx; iconBox.layoutParams = it } }
         leftTitle.text = title
         leftSub.text = sub
         leftTitle.setTextColor(rowTitleColor)
@@ -271,25 +279,24 @@ class SettingsActivity : Activity() {
                 false
             }
         }
-        val t = TextView(this).apply { text = title; setTextColor(rowTitleColor); textSize = 17f; maxLines = 1 }
+        val t = TextView(this).apply { text = title; setTextColor(rowTitleColor); textSize = 19f; maxLines = 1; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) }
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         col.addView(t)
         var s: TextView? = null
         if (!sub.isNullOrBlank()) {
-            s = TextView(this).apply { text = sub; setTextColor(rowSubtitleColor); textSize = 12f; maxLines = 1 }
+            s = TextView(this).apply { text = sub; setTextColor(rowSubtitleColor); textSize = 13f; maxLines = 1 }
             col.addView(s)
         }
         box.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
         val arrow = TextView(this).apply { text = "\u203A"; setTextColor(rowArrowColor); textSize = 24f }
         box.addView(arrow)
         box.setOnFocusChangeListener { v, has ->
-            (v.background as GradientDrawable).setColor(if (has) {
-                if (darkMode) 0xFF394553.toInt() else Color.WHITE
-            } else rowColor)
-            t.setTextColor(if (has && !darkMode) 0xFF111111.toInt() else rowTitleColor)
-            s?.setTextColor(if (has && !darkMode) 0xFF555555.toInt() else rowSubtitleColor)
-            arrow.setTextColor(if (has && !darkMode) 0xFF555555.toInt() else rowArrowColor)
-            v.animate().scaleX(if (has) 1.02f else 1f).scaleY(if (has) 1.02f else 1f).setDuration(140).start()
+            // Like tvOS: the selected row is a bright white card with dark text, in dark and light mode, and it lifts with a shadow.
+            (v.background as GradientDrawable).setColor(if (has) 0xFFF2F2F5.toInt() else rowColor)
+            t.setTextColor(if (has) 0xFF111111.toInt() else rowTitleColor)
+            s?.setTextColor(if (has) 0xFF4A4F5A.toInt() else rowSubtitleColor)
+            arrow.setTextColor(if (has) 0xFF4A4F5A.toInt() else rowArrowColor)
+            v.animate().scaleX(if (has) 1.04f else 1f).scaleY(if (has) 1.04f else 1f).translationZ(if (has) dp(12).toFloat() else 0f).setDuration(160).start()
             if (has) { Tick.play(this, 0); onFocus?.invoke() }
         }
         box.setOnClickListener { Tick.play(this, 1); onClick() }
@@ -372,31 +379,69 @@ class SettingsActivity : Activity() {
         }) { openAirPlaySettings() }
         val ver = UpdateChecker.currentVersion(this)
         row("Software update", "Version $ver · automatic check: " + if (UpdateChecker.autoOn(this)) "On" else "Off", { setLeft("Software update", "Version $ver") }) { lastMainIndex = if (list.childCount > 0) list.childCount - 1 else 0; showUpdate(0) }
-        row("Control Center", "Choose what the panel shows", { setLeft("Control Center", "Tiles and buttons") }) { lastMainIndex = if (list.childCount > 0) list.childCount - 1 else 0; showControlCenterSettings(0) }
+        row("Control Center", "Choose what the panel shows", { setLeft("Control Center", "Tiles and buttons", StatusIcon.CONTROL_CENTER) }) { lastMainIndex = if (list.childCount > 0) list.childCount - 1 else 0; showControlCenterSettings(0) }
         focusAt(focusIndex)
     }
 
     // Control Center: choose which tiles and round buttons the panel shows (Power Off and the network tile always stay).
+    // Every option is an on/off switch; the left side shows a small live copy of the panel.
     private val ccItems = listOf(
-        "sound" to "Sound settings tile", "bluetooth" to "Bluetooth tile", "sleep" to "Sleep Timer tile",
-        "input" to "TV Input button", "datetime" to "Date and time button", "accessibility" to "Accessibility button",
-        "apps" to "Apps button", "airplay" to "AirPlay button"
+        Triple("sound", "Sound settings", "Tile with sound and display shortcuts"),
+        Triple("bluetooth", "Bluetooth", "Tile that shows Bluetooth and opens it"),
+        Triple("sleep", "Sleep Timer", "Tile to set the TV to sleep later"),
+        Triple("input", "TV Input", "Round button for HDMI and TV inputs"),
+        Triple("datetime", "Date and time", "Round button for the clock settings"),
+        Triple("accessibility", "Accessibility", "Round button for accessibility"),
+        Triple("apps", "Search", "Round button that opens Spotlight search"),
+        Triple("airplay", "AirPlay", "Round button for the AirPlay screen")
     )
 
     private fun showControlCenterSettings(focusIndex: Int) {
         startPage("controlcenter")
         val home = getSharedPreferences("home", Context.MODE_PRIVATE)
         val hidden = (home.getString("cc_hidden", "") ?: "").split(',').filter { it.isNotEmpty() }.toMutableSet()
-        ccItems.forEachIndexed { i, (key, label) ->
+        fun save() = home.edit().putString("cc_hidden", hidden.joinToString(",")).apply()
+
+        // Wide left area with the miniature panel.
+        (iconBox.layoutParams as? LinearLayout.LayoutParams)?.let { it.width = dp(310); it.height = dp(158); iconBox.layoutParams = it }
+        iconBox.removeAllViews()
+        iconBox.background = null
+        val preview = CcPreview(this, hidden)
+        iconBox.addView(preview, FrameLayout.LayoutParams(-1, -1))
+        fun setTexts(title: String, sub: String) {
+            leftTitle.text = title; leftSub.text = sub
+            leftTitle.setTextColor(rowTitleColor); leftSub.setTextColor(rowSubtitleColor)
+        }
+        setTexts("Control Center", "Choose what the panel shows. Power Off and the network tile are always there.")
+
+        val pills = ArrayList<SwitchPill>()
+        val subs = ArrayList<TextView>()
+        ccItems.forEach { (key, label, what) ->
             val on = key !in hidden
-            row(label + ": " + if (on) "Shown" else "Hidden", "Press OK to " + (if (on) "hide it" else "show it") + " in Control Center", { setLeft("Control Center", label + if (on) " is shown" else " is hidden") }) {
-                if (on) hidden.add(key) else hidden.remove(key)
-                home.edit().putString("cc_hidden", hidden.joinToString(",")).apply()
-                showControlCenterSettings(i)
+            val box = row(label, if (on) "Shown" else "Hidden", { preview.focus = key; preview.invalidate(); setTexts(label, what) }) { }
+            // Swap the arrow for a switch.
+            val pill = SwitchPill(this, on)
+            box.let { it as LinearLayout }.removeViewAt(box.let { it as LinearLayout }.childCount - 1)
+            (box as LinearLayout).addView(pill, LinearLayout.LayoutParams(-2, -2))
+            pills.add(pill)
+            val sub = (box.getChildAt(0) as LinearLayout).getChildAt(1) as TextView
+            subs.add(sub)
+            val prev = box.onFocusChangeListener
+            box.setOnFocusChangeListener { v, has -> prev?.onFocusChange(v, has); pill.focused = has }
+            box.setOnClickListener {
+                Tick.play(this, 1)
+                if (key in hidden) hidden.remove(key) else hidden.add(key)
+                save()
+                pill.on = key !in hidden
+                sub.text = if (pill.on) "Shown" else "Hidden"
+                preview.invalidate()
             }
         }
-        row("Show everything again", "Bring back every tile and button", { setLeft("Control Center", "Show all") }) {
-            home.edit().remove("cc_hidden").apply(); showControlCenterSettings(0)
+        row("Show everything again", "Switch every tile and button back on", { preview.focus = null; preview.invalidate(); setTexts("Show everything", "Brings back every tile and button.") }) {
+            hidden.clear(); save()
+            pills.forEach { it.on = true }
+            subs.forEach { it.text = "Shown" }
+            preview.invalidate()
         }
         focusAt(focusIndex)
     }
@@ -1153,5 +1198,91 @@ class SettingsActivity : Activity() {
                 }.show()
         }
         focusAt(focusIndex)
+    }
+}
+
+// An on/off switch like tvOS: green when on, grey when off, with a round white knob.
+private class SwitchPill(context: Context, on: Boolean) : View(context) {
+    private val d = resources.displayMetrics.density
+    private val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    var on: Boolean = on
+        set(v) { field = v; invalidate() }
+    var focused: Boolean = false
+        set(v) { field = v; invalidate() }
+    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension((54 * d).toInt(), (32 * d).toInt())
+    override fun onDraw(c: android.graphics.Canvas) {
+        val w = width.toFloat(); val h = height.toFloat()
+        p.color = if (on) 0xFF34C759.toInt() else if (focused) 0xFFB9BEC8.toInt() else 0xFF59616F.toInt()
+        c.drawRoundRect(0f, 0f, w, h, h / 2, h / 2, p)
+        p.color = Color.WHITE
+        p.setShadowLayer(3 * d, 0f, 1 * d, 0x55000000)
+        c.drawCircle(if (on) w - h / 2 else h / 2, h / 2, h / 2 - 3 * d, p)
+        p.clearShadowLayer()
+    }
+}
+
+// A small drawing of the Control Center panel. Hidden items are left out, like in the real panel,
+// and the item that is selected in the list gets a white outline.
+private class CcPreview(context: Context, private val hidden: Set<String>) : View(context) {
+    var focus: String? = null
+    private val d = resources.displayMetrics.density
+    private val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private val t = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    }
+    private val r = android.graphics.RectF()
+
+    private fun tile(c: android.graphics.Canvas, l: Float, tp: Float, rt: Float, b: Float, label: String, key: String?, radius: Float = 9 * d) {
+        r.set(l, tp, rt, b)
+        val sel = key != null && key == focus
+        p.style = android.graphics.Paint.Style.FILL
+        p.color = if (sel) 0x66FFFFFF else 0x33FFFFFF
+        c.drawRoundRect(r, radius, radius, p)
+        if (sel) {
+            p.style = android.graphics.Paint.Style.STROKE; p.strokeWidth = 2 * d; p.color = Color.WHITE
+            c.drawRoundRect(r, radius, radius, p)
+            p.style = android.graphics.Paint.Style.FILL
+        }
+        t.textAlign = android.graphics.Paint.Align.CENTER
+        t.color = if (sel) Color.WHITE else 0xDDFFFFFF.toInt()
+        c.drawText(label, (l + rt) / 2, (tp + b) / 2 + 3 * d, t)
+    }
+
+    override fun onDraw(c: android.graphics.Canvas) {
+        val w = width.toFloat(); val h = height.toFloat()
+        p.style = android.graphics.Paint.Style.FILL
+        p.color = 0xCC2B2E35.toInt()
+        c.drawRoundRect(0f, 0f, w, h, 18 * d, 18 * d, p)
+        val pad = 10 * d; val gap = 6 * d
+        t.textAlign = android.graphics.Paint.Align.LEFT; t.textSize = 8f * d; t.color = 0xAAFFFFFF.toInt()
+        c.drawText("9:41 PM", pad + 3 * d, pad + 8 * d, t)
+        t.textSize = 8.5f * d
+        var y = pad + 14 * d
+        val mainH = 62 * d
+        val leftW = (w - 2 * pad - gap) * 0.38f
+        val rx = pad + leftW + gap
+        tile(c, pad, y, pad + leftW, y + mainH, "Power Off", null)
+        if ("sound" !in hidden) {
+            val half = (mainH - gap) / 2
+            tile(c, rx, y, w - pad, y + half, "Network", null)
+            tile(c, rx, y + half + gap, w - pad, y + mainH, "Sound settings", "sound")
+        } else {
+            tile(c, rx, y, w - pad, y + mainH, "Network", null)
+        }
+        y += mainH + gap
+        val devices = listOf("bluetooth" to "Bluetooth", "sleep" to "Sleep Timer").filter { it.first !in hidden }
+        if (devices.isNotEmpty()) {
+            val dh = 26 * d
+            val each = (w - 2 * pad - gap * (devices.size - 1)) / devices.size
+            devices.forEachIndexed { i, (k, n) -> tile(c, pad + i * (each + gap), y, pad + i * (each + gap) + each, y + dh, n, k) }
+            y += dh + gap
+        }
+        val buttons = listOf("input" to "Input", "datetime" to "Time", "accessibility" to "Access", "apps" to "Search", "airplay" to "AirPlay").filter { it.first !in hidden }
+        if (buttons.isNotEmpty()) {
+            val bh = 22 * d
+            val each = (w - 2 * pad - gap * (buttons.size - 1)) / buttons.size
+            t.textSize = 7.5f * d
+            buttons.forEachIndexed { i, (k, n) -> tile(c, pad + i * (each + gap), y, pad + i * (each + gap) + each, y + bh, n, k, bh / 2) }
+        }
     }
 }

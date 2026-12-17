@@ -19,6 +19,9 @@ import android.widget.TextView
 // It does not bring up the launcher. Back or a click outside closes it.
 @SuppressLint("SetTextI18n", "ViewConstructor")
 class InputPickerActivity : Activity() {
+    // Same look on 1080p and 4K screens (see DisplayScale).
+    override fun attachBaseContext(newBase: android.content.Context) { super.attachBaseContext(DisplayScale.wrap(newBase)) }
+
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
