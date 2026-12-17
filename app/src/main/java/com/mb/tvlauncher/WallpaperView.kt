@@ -7,6 +7,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Handler
+import android.os.SystemClock
 import android.os.Looper
 import android.view.View
 import android.view.animation.LinearInterpolator
@@ -142,10 +143,15 @@ class WallpaperView(context: Context) : FrameLayout(context) {
         incoming.scaleY = 1.07f
         incoming.alpha = 0f
         incoming.animate().cancel()
+        handler.removeCallbacks(zoomStep)
         if (zoom) {
             // A fixed wallpaper zooms slowly over 2 minutes; a rotating one over its time on screen.
-            val span = if (fixed != null) 120_000L else interval + 2 * fadeMs
-            incoming.animate().scaleX(1.15f).scaleY(1.15f).setDuration(span).setInterpolator(LinearInterpolator()).start()
+            // The zoom moves a fraction of a pixel per second, so it is done in 4 small steps per second instead
+            // of a 60 fps animation: the GPU stays free for the menu animations (this was the main cause of lag).
+            zoomView = incoming
+            zoomStart = SystemClock.uptimeMillis()
+            zoomSpan = if (fixed != null) 120_000L else interval + 2 * fadeMs
+            handler.post(zoomStep)
         } else {
             incoming.scaleX = 1f
             incoming.scaleY = 1f
@@ -161,6 +167,20 @@ class WallpaperView(context: Context) : FrameLayout(context) {
         }.start()
     }
 
+    private var zoomView: ImageView? = null
+    private var zoomStart = 0L
+    private var zoomSpan = 1L
+    private val zoomStep = object : Runnable {
+        override fun run() {
+            val v = zoomView ?: return
+            if (!running) return
+            val t = ((SystemClock.uptimeMillis() - zoomStart).toFloat() / zoomSpan).coerceIn(0f, 1f)
+            val s = 1.07f + 0.08f * t
+            v.scaleX = s; v.scaleY = s
+            if (t < 1f) handler.postDelayed(this, 250L)
+        }
+    }
+
     private fun begin() {
         names = wallpaperNames(context)   // pick up pictures downloaded since the last time
         if (running) return
@@ -168,10 +188,12 @@ class WallpaperView(context: Context) : FrameLayout(context) {
         applyOff()
         running = true
         handler.post(advance)
+        if (zoom && zoomView != null) handler.post(zoomStep)   // carry on zooming after the screen comes back
     }
 
     private fun halt() {
         running = false
+        handler.removeCallbacks(zoomStep)
         handler.removeCallbacks(advance)
     }
 

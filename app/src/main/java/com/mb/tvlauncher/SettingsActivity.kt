@@ -198,7 +198,8 @@ class SettingsActivity : Activity() {
             addAction(BluetoothAdapter.ACTION_DISCOVERY_FINISHED)
             addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
         }
-        registerReceiver(receiver, f)
+        // System broadcasts only; Android 13+ wants the export flag spelled out.
+        if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, f, Context.RECEIVER_EXPORTED) else registerReceiver(receiver, f)
         // Numbers on the main list (free storage) and the Storage page must never be out of date.
         if (page == "main" && resumedBefore) showMain(currentFocus?.let { list.indexOfChild(it) }?.takeIf { it >= 0 } ?: lastMainIndex)
         resumedBefore = true
@@ -843,8 +844,19 @@ class SettingsActivity : Activity() {
         Settings.Secure.getInt(contentResolver, Settings.Secure.LOCATION_MODE) == 0
     }.getOrDefault(false) else false
 
+    // Apps built for Android 10+ can no longer switch Wi-Fi or join networks themselves, and for Android 13+ the same
+    // goes for the Bluetooth switch. On those versions these pages hand over to the TV's own settings screens.
+    private val wifiLocked get() = android.os.Build.VERSION.SDK_INT >= 29 && applicationInfo.targetSdkVersion >= 29
+    private val btSwitchLocked get() = android.os.Build.VERSION.SDK_INT >= 33 && applicationInfo.targetSdkVersion >= 33
+
     private fun showWifi(focusIndex: Int) {
         startPage("wifi")
+        if (wifiLocked) {
+            val now = currentSsid()
+            row("Open Wi-Fi settings", now, { setLeft("Wi-Fi", now, StatusIcon.WIFI) }) { openSystem(Settings.ACTION_WIFI_SETTINGS) }
+            focusAt(focusIndex)
+            return
+        }
         val on = wm.isWifiEnabled
         row("Wi-Fi: " + if (on) "On" else "Off", currentSsid(), { setLeft("Wi-Fi", currentSsid(), StatusIcon.WIFI) }) {
             wm.isWifiEnabled = !on
@@ -928,8 +940,10 @@ class SettingsActivity : Activity() {
         }
         val on = b.isEnabled
         row("Bluetooth: " + if (on) "On" else "Off", null, { setLeft("Bluetooth", if (on) "On" else "Off", StatusIcon.BLUETOOTH) }) {
-            if (on) b.disable() else b.enable()
-            handler.postDelayed({ showBluetooth(0) }, 1500)
+            if (btSwitchLocked) { openSystem(Settings.ACTION_BLUETOOTH_SETTINGS) } else {
+                if (on) b.disable() else b.enable()
+                handler.postDelayed({ showBluetooth(0) }, 1500)
+            }
         }
         if (on && locationOff()) row("Turn on Location", "Needed to find nearby Bluetooth devices. Press OK", { setLeft("Location is off", "Turn it on to find devices", StatusIcon.BLUETOOTH) }) { openSystem(Settings.ACTION_LOCATION_SOURCE_SETTINGS) }
         if (on) {

@@ -1,158 +1,276 @@
 # Apple TV Home
 
-> **Guides:** [SETUP-ANDROID-12-TV-BOX.md](SETUP-ANDROID-12-TV-BOX.md) is the step-by-step setup for an Android 12 box (no root). [SETUP-NEW-BOX.md](SETUP-NEW-BOX.md) sets up a rooted older box with one command. [CLAUDE.md](CLAUDE.md) holds the project notes for Claude Code and other contributors. [VolumeBar/](VolumeBar) is the separate volume app for the notification area. [PURPOSE.md](PURPOSE.md) explains why this launcher exists and its benefits. See also the [license (MIT)](LICENSE), the [code of conduct](CODE_OF_CONDUCT.md) and the [security policy](SECURITY.md).
+**An Apple TV (tvOS) style home screen for Android TV boxes, with a built-in AirPlay receiver.**
+Frosted dock, Control Center, Spotlight search, tvOS-style Settings, automatic updates, 4K-ready layout. Written in Kotlin for low-memory, low-power boxes.
 
-An Apple TV–style home screen for Android TV / Google TV, written in Kotlin with no extra libraries.
-Built for old, low-memory TV boxes (tested on Android 5.1.1, 8.0 and 9, 1.5 to 1.9 GB RAM), so it stays light.
+[**Download (Android 10+)**](https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AppleTVHome.apk) ·
+[Download for Android 5–9](https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AppleTVHome-Legacy.apk) ·
+[All releases](https://github.com/mbnetworku/Apple-TV-launcher/releases) ·
+[Setup guide for an Android 12 box](SETUP-ANDROID-12-TV-BOX.md)
 
-## Download
+![Home screen](docs/screenshots/home.jpg)
 
-**Latest version: 1.2.68.** Download the APK that matches your TV:
+**Contents:** [Features](#features) · [Which build?](#which-build-do-i-need) · [Install](#install) · [First-time setup](#first-time-setup-5-minutes) · [Remote control](#using-it-with-a-remote) · [AirPlay](#airplay) · [Updates & wallpapers](#updates-and-wallpapers) · [Permissions](#what-each-permission-is-for) · [Performance & 4K](#performance-and-4k) · [Troubleshooting](#troubleshooting) · [Build](#build-from-source) · [Project layout](#project-layout) · [Changelog](#changelog) · [Licence](#licence)
 
-- [Modern APK — Android 4.2+, target API 26](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.68-Modern.apk)
-- [Legacy APK — Android 4.2+, target API 22](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.68-Legacy.apk)
+---
 
-Both are direct APK downloads. The Legacy build is intended for older TV firmware that needs the legacy Wi-Fi scan behavior. These are main-branch builds; tagged **[GitHub Releases](https://github.com/mbnetworku/Apple-TV-launcher/releases)** are listed below as well.
+## Features
 
-### APK downloads by version
+### Home screen
+- **Dock + app rows.** The first row is a frosted dock; press Down for the full **All apps** grid, with the app name under the selected tile and a slow wallpaper behind it.
+- **Top Shelf.** The selected app shows a big, clean glyph or logo above the dock, like tvOS (YouTube and App Store have their own artwork).
+- **Rearrange everything.** Hold OK on an app (or hold it with a mouse) for **Move**, **Hide** or **Uninstall**. Hidden apps are kept in a "Hidden apps" tile. Apps can be moved to any position in any row.
+- **Light and Dark appearance**, 12/24-hour clock, icon size, favourite apps shown first.
+- **Wallpapers.** 17 photos built in, rotating with a slow zoom and cross-fade, or pick one, or turn the wallpaper off.
 
-Every APK in the repository's `releases/` folder and every APK attached to a published GitHub release is linked here.
+![All apps](docs/screenshots/all-apps.jpg)
 
-| Version | APK downloads |
+### Control Center
+Open it from the top-bar button (or the remote's Menu/Settings key):
+- **Power Off** (really puts the TV to sleep), **network tile** (Ethernet or Wi-Fi; press it for the network page), **Sound settings**, **Bluetooth**, **Sleep Timer** (15 / 30 / 60 / 90 minutes).
+- Round shortcut buttons: **TV Input**, **Date and time**, **Accessibility**, **Search**, **AirPlay**.
+- **Fully customisable.** *Settings → Control Center* shows a live miniature of the panel and an on/off switch for every tile and button. Hidden items disappear and the rest re-flow, exactly like in the miniature.
+
+![Control Center settings with live preview](docs/screenshots/control-center-settings.jpg)
+
+### Spotlight search
+The magnifier in the Control Center opens a full-screen search. It lists all your apps; type and the list filters live. Press Down to jump to the results and OK to open one.
+
+![Spotlight search](docs/screenshots/spotlight.jpg)
+
+### tvOS-style Settings
+A big icon and description on the left, a list on the right, the selected row as a bright white card. Pages: **Network**, **Bluetooth**, **Home screen** (icon size, favourite apps, start-up input, wallpaper), **Appearance**, **Date and time** (including a display-only time zone), **Sound** (soft tick sounds on/off), **Storage and speed** (live numbers, memory boost), **System** (shortcuts to the TV's own Display, Apps, Language, Accessibility, About screens), **AirPlay**, **Software update** and **Control Center**.
+
+![Home screen settings](docs/screenshots/settings-home.jpg)
+
+### Built-in AirPlay receiver
+iPhones, iPads and Macs see the TV as an AirPlay device with **no extra app on the TV**. Screen mirroring, and videos cast from apps that send plain files or HLS streams. An "Allow this device?" question pops up **over whatever app you are watching**. Details in [AirPlay](#airplay).
+
+### System extras
+- **Input button** and the remote's **Source** key open the TV's own input menu (HDMI, AV, VGA, antenna); the button is hidden on boxes with no inputs. Optional **start-up input**.
+- **Storage** page (free space, apps, your files, system) and **Network** page (IP, gateway, mask, DNS) that refresh live.
+- **Software update** inside the launcher: a pop-up with *Update now*, *Later* and *Skip this version*.
+- **Developer-friendly:** no ads, no accounts, no analytics, and no background service besides the AirPlay receiver and the optional sleep helper. The only network calls are the update check and the wallpaper list on GitHub, plus AirPlay on your local network.
+
+---
+
+## Which build do I need?
+
+| Build | Android | Built for | Pick it when |
+|---|---|---|---|
+| **Modern** (`AppleTVHome.apk`) | **10 or newer** (API 29+) | Android 14 (target API 34) | Your box runs Android 10, 11, 12, 13 or 14. This is the one most people want. |
+| **Legacy** (`AppleTVHome-Legacy.apk`) | 5.0 to 9 (API 21+) | target API 22 | Older boxes, or Android 8 firmware that returns an empty Wi-Fi list for newer apps. |
+
+Both have every feature above. The updater inside the app picks the matching build by itself.
+
+**A difference you may notice on Android 10+:** since Android 10, an app built for Android 10 or newer is no longer allowed to join Wi-Fi networks or switch Wi-Fi on and off by itself, and on Android 13+ the same goes for the Bluetooth switch. So in the Modern build those buttons open the TV's own Wi-Fi/Bluetooth screens instead of an in-app panel. Everything else (pairing, scanning, status) stays in the launcher. The Legacy build keeps its in-app Wi-Fi panel.
+
+---
+
+## Install
+
+Pick one. Whichever you choose, the TV must allow installing apps from outside the Play Store (*Settings → Security → Unknown sources*, or the one-time prompt for the app you install from).
+
+### A. On the TV, no PC (easiest)
+1. Install **Downloader** (by AFTVnews) from the Play Store.
+2. Open it and enter `https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AppleTVHome.apk` (or `…/AppleTVHome-Legacy.apk`).
+3. Press **Install**. Allow *Install unknown apps* for Downloader if asked.
+
+### B. USB stick
+Copy the APK to a USB stick, open it with any file manager on the TV, press **Install**.
+
+### C. From a PC with adb
+```powershell
+# 1. TV: Settings > Device Preferences > About > press OK on "Build" 7 times,
+#    then Developer options > turn on USB debugging (network debugging).
+adb connect <TV_IP>:5555          # accept the prompt on the TV
+adb install -r AppleTVHome.apk
+```
+> **Some operator boxes delete apps installed over adb** with a watchdog app. If it vanishes a few seconds after installing, copy the APK to the TV and install it with a file manager instead (method A or B).
+
+### D. Fully guided setup of a whole box
+- [SETUP-ANDROID-12-TV-BOX.md](SETUP-ANDROID-12-TV-BOX.md): step by step for an Android 12 box without root (debloat, home screen, permissions, undo).
+- [SETUP-NEW-BOX.md](SETUP-NEW-BOX.md) and `tools/Setup-New-Box.ps1`: one command for a rooted older box.
+
+**To go back:** uninstall Apple TV Home (the stock launcher returns). If you disabled the stock launcher, re-enable it in the TV's *Apps* settings.
+
+---
+
+## First-time setup (5 minutes)
+
+Open the app once from your apps list, then:
+
+| Step | Why | How |
+|---|---|---|
+| **1. Make it the Home app** | So the Home button opens it | Press Home; if asked, choose **Apple TV Home → Always**. Otherwise on a PC: `adb shell cmd package set-home-activity com.mb.appletvlauncher/com.mb.tvlauncher.MainActivity` |
+| **2. Turn on the sleep helper** | Power Off, Sleep Timer and closing Android's "App isn't available" box | *Settings → Accessibility → Apple TV Home Sleep → On*. It reads **only the window name**, never your screen. |
+| **3. Allow the AirPlay pop-up over apps** | So "Allow this device?" shows over YouTube etc. | *Settings → Apps → Apple TV Home → Display over other apps → Allow* (or `adb shell appops set com.mb.appletvlauncher SYSTEM_ALERT_WINDOW allow`) |
+| **4. Allow updates (optional)** | The installer needs your OK once | The first time you press *Update now*, allow *Install unknown apps* for Apple TV Home |
+| **5. Memory boost (optional)** | Lets *Storage and speed* change the animation speed | `adb shell pm grant com.mb.appletvlauncher android.permission.WRITE_SECURE_SETTINGS` |
+
+> Android switches the accessibility service off after some app updates. If **Power Off** stops working, repeat step 2.
+
+---
+
+## Using it with a remote
+
+| Key | Where | What it does |
+|---|---|---|
+| **OK** | on an app | Opens it |
+| **Hold OK** | on an app | Menu: **Move**, **Hide**, **Uninstall** (system apps get *App info*). While moving: arrows move it, OK places it |
+| **Menu** | home | Opens the Control Center. While moving an app it opens the menu |
+| **Down** | dock | Opens the **All apps** grid; **Up** returns |
+| **Source / Input** | anywhere | The TV's own input list |
+| **Back** | any page | One level back; from Spotlight or the Control Center it closes them |
+| **Mouse** | home | Click, or press and drag an app to move it |
+
+---
+
+## AirPlay
+
+1. Put the iPhone / iPad / Mac on the **same network** as the TV (cable on the TV side is best for video).
+2. On the iPhone: **Control Center → Screen Mirroring** (or the AirPlay icon inside a video app) and pick the TV, shown as **AirPlay TV** by default.
+3. The TV asks **"Allow this device?"** wherever you are, even inside another app. Press OK.
+4. To stop, end mirroring on the iPhone.
+
+*Settings → AirPlay* lets you change the TV's name, set a password, and choose whether new devices need approval.
+
+**What works:** screen mirroring with sound, and videos cast from apps that send plain files or HLS streams.
+**What does not:** protected (DRM) video such as Netflix or Apple TV+ refuses AirPlay on any unofficial receiver.
+The receiver keeps running in the background while the launcher runs, uses the hardware video decoder, and keeps the most recent key-frame so mirroring never starts with a black picture.
+
+---
+
+## Updates and wallpapers
+
+**Updates.** *Settings → Software update* checks the latest [GitHub release](https://github.com/mbnetworku/Apple-TV-launcher/releases). With **Automatic check** on, the launcher looks at most every 6 hours and shows a pop-up when something newer exists: **Update now** (downloads and opens the Android installer), **Later**, or **Skip this version** (undo it on the same page).
+
+**New wallpapers.** *Settings → Home screen → Wallpaper → Get new wallpapers* downloads every picture listed in [`pictures/index.json`](pictures/index.json) that the TV does not have yet. To add pictures to everyone's launcher: put a 1920×1080 JPG into [`pictures/`](pictures), add its file name to `index.json`, push.
+
+---
+
+## What each permission is for
+
+Apple TV Home asks only for what its features need. Nothing is collected or sent anywhere except what is listed under *Network*.
+
+| Permission | Why |
 |---|---|
-| **1.2.68 — latest** | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.68-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.68-Legacy.apk) |
-| 1.2.67 | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.67-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.67-Legacy.apk) |
-| 1.2.66 | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.66-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.66-Legacy.apk) |
-| 1.2.65 | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.65-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.65-Legacy.apk) |
-| 1.2.64 | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.64-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.64-Legacy.apk) |
-| 1.2.63 | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.63-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.63-Legacy.apk) |
-| 1.2.62 | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.62-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.62-Legacy.apk) |
-| 1.2.61 | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.61-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.61-Legacy.apk) |
-| 1.2.60 | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.60-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.60-Legacy.apk) |
-| 1.2.59 | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.59-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.59-Legacy.apk) |
-| 1.2.18 | [AppleTVLauncher-1.2.18.apk](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/AppleTVLauncher-1.2.18.apk) |
-| 1.2.6 | [AppleTVLauncher-1.2.6.apk](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/AppleTVLauncher-1.2.6.apk) |
-| 1.2.5 | [AppleTVLauncher-1.2.5.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/download/v1.2.5/AppleTVLauncher-1.2.5.apk) · [AppleTVHome.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/download/v1.2.5/AppleTVHome.apk) |
-| 1.2.4 | [AppleTVLauncher-1.2.4.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/download/v1.2.4/AppleTVLauncher-1.2.4.apk) |
-| 1.2.2 | [AppleTVLauncher-1.2.2.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/download/v1.2.2/AppleTVLauncher-1.2.2.apk) |
-| 1.1.9 | [AppleTVLauncher-1.1.9.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/download/v1.1.9/AppleTVLauncher-1.1.9.apk) |
-| 1.1.8 | [AppleTVLauncher-1.1.8.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/download/v1.1.8/AppleTVLauncher-1.1.8.apk) |
-| 1.1 | [AppleTVLauncher-1.1.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/download/v1.1/AppleTVLauncher-1.1.apk) |
-| 1.0.1 | [AppleTVLauncher-1.0.1.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/download/v1.0.1/AppleTVLauncher-1.0.1.apk) |
-| 1.0 | [AppleTVHome.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/download/v1.0/AppleTVHome.apk) · [AppleTVHome-1.0.apk](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/AppleTVHome-1.0.apk) |
+| `QUERY_ALL_PACKAGES` | To show every installed app in the dock and in Spotlight |
+| `INTERNET`, `ACCESS_NETWORK_STATE` | Update check, wallpaper list, AirPlay on the local network |
+| `CHANGE_WIFI_MULTICAST_STATE` | So the TV can be found as an AirPlay device |
+| `ACCESS_WIFI_STATE`, `CHANGE_WIFI_STATE`, location | Android requires location permission to read the Wi-Fi name and scan results (Legacy build also joins networks) |
+| `BLUETOOTH`, `BLUETOOTH_CONNECT`, `BLUETOOTH_SCAN` | The Bluetooth page: list, scan, pair and forget devices |
+| `SYSTEM_ALERT_WINDOW` | The AirPlay "Allow this device?" pop-up over other apps |
+| `SCHEDULE_EXACT_ALARM` / `USE_EXACT_ALARM` | The Sleep Timer must fire exactly on time |
+| `REQUEST_INSTALL_PACKAGES` | Installing a downloaded update |
+| `REQUEST_DELETE_PACKAGES` | The *Uninstall* option |
+| `READ_EXTERNAL_STORAGE` | The Storage page |
+| `KILL_BACKGROUND_PROCESSES` | The memory boost on *Storage and speed* |
+| `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK` | Start-up input; keeping the TV awake while mirroring |
+| Accessibility service | Power Off / Sleep (lock-screen action) and closing the system's "App isn't available" box. Reads only the window name |
 
-The APKs are signed with the project's test key (not a Play Store key). Android asks you to allow "unknown sources" once. An app installed with one signing key can't be updated by an APK signed with another: uninstall first if the TV refuses an update.
+---
 
-## What is new in 1.3 (source builds)
+## Performance and 4K
 
-The newest build is always at [releases/latest/download/AppleTVHome.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AppleTVHome.apk); you can also build it yourself (see Build).
+Built and measured on a low-end box (Android 12, 2 GB RAM, 32-bit ARM, Mali GPU), where the GPU, not the CPU, is the limit:
+- The slow wallpaper zoom moves a fraction of a pixel per second, so it now runs in 4 small steps per second instead of a 60 fps animation. The screen no longer redraws about 55 times a second while idle (it is now about 4), so the GPU is free when you press a key.
+- The home screen draws one shade layer instead of two full-screen layers behind the apps.
+- Result on the reference box while moving around the home screen: **median frame 26 ms → 15 ms** (about 38 → 66 frames per second) and the slowest 1% of frames 57 ms → 32 ms.
+- The release build is not debuggable, so ART fully compiles it.
 
-- **AirPlay is built in.** iPhones and Macs see the TV as "AirPlay TV" with no extra app. The receiver keeps running while the launcher runs, shows the "Allow this device?" question over any app (needs the "display over other apps" permission) and opens the mirror screen by itself. Settings has an AirPlay row for the name, password and approval.
-- **Software update** page in Settings and an update pop-up (Update now, Later, Skip this version).
-- **Power Off and Sleep Timer** work through a small accessibility service ("Apple TV Home Sleep") that you switch on once.
-- A redrawn Control Center (Ethernet tile, clock, no borders), App Store and YouTube lockup icons, a tvOS Settings gear, tighter app grid with names under the selected tile, hold OK on an app for Move, Hide or Uninstall.
-- **17 wallpapers** (12 new nature photos), a horizontal Control Center icon, a tvOS Settings gear for the launcher Settings tile (the Android Settings tile keeps its own icon).
-- **Get new wallpapers:** Settings > Home screen > Wallpaper > "Get new wallpapers" downloads any picture listed in [pictures/index.json](pictures/index.json) that the TV does not have yet. To add wallpapers, put the image in the [pictures](pictures) folder, add its file name to `index.json`, and push.
-- **1.3.17:** Settings > Control Center is redesigned: an on/off switch for every tile and button, with a live miniature of the panel that updates as you toggle.
-- **1.3.15:** Spotlight search. The magnifier in the Control Center opens a search screen that filters your apps as you type, with rounded app icons.
-- **1.3.14:** tvOS-style Settings rows: the selected row is a bright white card with a shadow, bigger bold titles and a soft fade at the bottom of the list.
-- **1.3.13:** the layout scales from the real screen size, so the launcher looks the same on 720p, 1080p and 4K TVs.
-- **1.3.12:** the installer’s **Open** button now starts the launcher (it was missing a normal app entry).
-- **1.3.11:** the "App isn’t available" box that Android shows for apps that were switched off on purpose is closed by the Sleep accessibility service.
-- Needs Android 5.0 or newer (it was 4.2) because of the AirPlay receiver.
+**720p, 1080p, 4K.** All sizes are derived from the real screen height (the layout is always 540 dp tall), so the same layout is used at every resolution and does not shrink when a box switches to a 4K output. Wallpapers are 1080p pictures scaled up.
 
-### Licence note
-The AirPlay part is built on [RPiPlay](rpiplay/LICENSE) (GPL-3.0), libplist (LGPL-2.1) and fdk-aac, so **a build that contains it is distributed under GPL-3.0**. See [NOTICE.md](NOTICE.md).
+---
 
-## Set up a new TV box with one command
+## Troubleshooting
 
-On a PC with adb, JDK 17, the Android SDK (platform 34, build-tools 34.0.0) and Gradle 8.7, with network ADB turned on in the box's Developer options:
+| Problem | What to do |
+|---|---|
+| **The installer's *Open* button does nothing** | Fixed in 1.3.12. Update, or open the launcher from your apps list. |
+| **Power Off / Sleep Timer does nothing** | Turn the *Apple TV Home Sleep* accessibility service on again (setup step 2). Android turns it off after some updates. |
+| **"App isn't available… managed by Shell" after every start** | An operator app that was switched off on purpose tries to open at boot. It is harmless: the sleep helper now closes the box by itself. |
+| **The Wi-Fi page only shows "Open Wi-Fi settings"** | Normal on Android 10+ (see [Which build?](#which-build-do-i-need)). Use the Legacy build if you need the in-app panel. |
+| **AirPlay pop-up does not show over other apps** | Allow *Display over other apps* (setup step 3). |
+| **AirPlay shows a black picture** | Update to 1.3.6 or newer (fixed). Make sure the TV is on a cable or 5 GHz Wi-Fi. |
+| **No update pop-up** | You already have the newest version, you skipped it (*Settings → Software update*), or the TV has no internet. |
+| **The app vanishes after `adb install`** | Some operator boxes delete adb-installed apps. Install it from a file manager instead. |
+| **Wrong build installed ("older SDK")** | Android 9 or older cannot install the Modern build: use `AppleTVHome-Legacy.apk`. |
+| **Storage shows 0 for "your files"** | Android 11+ hides other apps' folders from apps; the page then shows what it is allowed to see. |
+
+More: [AUDIT.md](AUDIT.md) (what was tested and fixed) and [SECURITY.md](SECURITY.md) (reporting a problem).
+
+---
+
+## Build from source
+
+Needs **JDK 17**, **Gradle 8.7**, Android SDK **platform 34** + **build-tools 34.0.0**, **NDK 26.1.10909125** and **CMake 3.22.1** (the AirPlay receiver is native code).
 
 ```powershell
-git clone --branch main --single-branch https://github.com/mbnetworku/Apple-TV-launcher.git
+git clone https://github.com/mbnetworku/Apple-TV-launcher.git
 cd Apple-TV-launcher
-powershell -ExecutionPolicy Bypass -File tools\Setup-New-Box.ps1 -TvIp <TV_IP> -Debloat -HideStatusBar
+# create local.properties with:  sdk.dir=<path to your Android SDK>
+gradle assembleModernRelease     # Android 10+      -> app/build/outputs/apk/modern/release/
+gradle assembleLegacyRelease     # Android 5 to 9   -> app/build/outputs/apk/legacy/release/
 ```
 
-It checks out the launcher branch (currently version 1.2.68), connects to the box, backs up the package lists, builds and installs the launcher and Volume Bar, makes the launcher the only Home app (root needed), and writes an undo script. Run it with `-SkipBuild` to use prebuilt APKs from `dist\`. With Claude Code, say: "Set up my new TV box at <TV_IP> using SETUP-NEW-BOX.md".
+| Flavor | minSdk | targetSdk | Notes |
+|---|---|---|---|
+| `modern` | 29 | 34 | In-app Wi-Fi/Bluetooth switching hands over to the system screens |
+| `legacy` | 21 | 22 | Keeps old Wi-Fi scan behaviour for Android 8 TV firmware |
 
-Full step-by-step commands, the debloat list, undo and troubleshooting: [SETUP-NEW-BOX.md](SETUP-NEW-BOX.md).
+Release builds are signed with the debug key so a new build installs over the old one and keeps your settings. Both flavors share one package id (`com.mb.appletvlauncher`): install only one at a time. For a published release name the files `AppleTVHome.apk` (modern) and `AppleTVHome-Legacy.apk` (legacy); the in-app updater chooses by the word "legacy".
 
-## What it does
+---
 
-- Frosted dock with a row of rounded app tiles. The selected tile pops up with a small bounce and a white outline.
-- Press Down for the "All apps" view: the first row rises, the other rows come up, the background dims and the app name appears under the selected tile. How far it rises depends on how many apps you have.
-- Rotating wallpapers with a slow zoom and cross-fade (`app/src/main/assets/wallpapers`). With no images the launcher draws its own mountain scene.
-- Settings → Wallpaper: preview and choose any of five supplied photos, turn the wallpaper off, or rotate them automatically; set the interval and slow zoom.
-- Compact top bar: Bluetooth (when on), LAN (when connected), Wi-Fi network name, Input (when available), a clock that opens Date and time settings, then separate Control Center and Settings buttons in that order.
-- Press and hold an app with the mouse and drag it to a new place; release without moving (or long-press OK, or press Menu) for Move, Hide, Uninstall (or App info for built-in system apps). A "Hidden apps" tile brings hidden apps back.
-- Apple TV–style Settings: Wi-Fi (scan, connect with password), Bluetooth (on/off, scan, pair, forget), Speed boost (free memory, animation speed) and shortcuts to the system Sound, Display, Apps, Date, Language, Accessibility and About screens.
-- **Storage** page with accurate sizes that refresh by themselves (free space, room to install apps, your files, apps and data, system, whole chip).
-- **Network** page: LAN or Wi-Fi, IPv4 address, gateway, subnet mask and DNS, updated live.
-- **Input** button in the top bar and the remote's Source key open the TV's own input menu (HDMI, AV, VGA, antenna). The button is hidden on devices that have no TV inputs. **Start-up input** can open one input automatically when the TV starts.
-- **Icon size**, **Favorite apps**, **Clock time zone** (for devices whose own time zone is unset) and a soft **tick sound** (on or off) on arrows and OK.
-- **Appearance**: choose Light or Dark in Settings. The Dark palette applies across launcher settings, gently darkens home icons and background, and is shared with the AirPlay Receiver screen.
-- Pre-installed system apps that have a screen are shown too; hide any you don't want.
-- On HP4105 only, selecting Wi-Fi while the radio is on but disconnected opens Android's network chooser so nearby networks can be selected. Other TV models keep the launcher Wi-Fi panel.
-- Control Center opens from its top-bar button or the remote's Settings/Menu key. Its optional AirPlay shortcut appears when AirPlay Receiver is installed and opens the receiver's Settings entry; AirPlay has no separate top-bar shortcut.
+## Project layout
 
-## Screenshots
-
-Captured on the HP4105 Android TV with Apple TV Home 1.2.68. The screenshots show the home screen, app grid, Control Center, settings, wallpaper picker and AirPlay settings shortcut.
-
-| Home | All apps |
+| Path | What is in it |
 |---|---|
-| ![Launcher home screen](docs/screenshots/home.png) | ![All apps screen](docs/screenshots/all-apps.png) |
+| `app/src/main/java/com/mb/tvlauncher/` | The launcher: `MainActivity` (home, Control Center, Spotlight), `SettingsActivity`, `PowerService` (sleep helper), `UpdateChecker`, `WallpaperView` / `WallpaperUpdater`, `DisplayScale`, `StatusIcon` |
+| `app/src/main/java/com/mb/airplay/` | The AirPlay receiver UI and logic (`AirPlayHost`, `AirPlayCore`, pop-up, settings, video player) |
+| `app/src/main/cpp/`, `rpiplay/`, `libplist/` | Native AirPlay code (RPiPlay, libplist, fdk-aac) |
+| `app/src/main/assets/wallpapers/` | The 17 built-in wallpapers |
+| `pictures/` | Wallpapers the app can download (+ `index.json`) |
+| `VolumeBar/` | Separate tiny app: a volume control in the notification area |
+| `tools/` | `Setup-New-Box.ps1` (one-command setup for rooted boxes) |
+| `docs/screenshots/` | The pictures in this README |
+| [`CLAUDE.md`](CLAUDE.md) | Notes for contributors and AI coding tools: gotchas, test method, release steps |
 
-| Control Center | Home screen settings |
-|---|---|
-| ![Control Center with AirPlay shortcut](docs/screenshots/control-center.png) | ![Home screen settings](docs/screenshots/settings-home.png) |
+---
 
-| Wallpaper picker | AirPlay settings shortcut |
-|---|---|
-| ![Wallpaper picker with automatic slideshow and five previews](docs/screenshots/wallpaper-picker.png) | ![AirPlay Receiver settings entry](docs/screenshots/airplay-settings.png) |
+## Changelog
 
-## Install, method 1: with USB debugging (adb)
+<details open>
+<summary><b>1.4.0</b> — Android 10+ build, smoother, new README</summary>
 
-1. On the TV open Settings → Device Preferences → About and click **Build** 7 times. This unlocks Developer options.
-2. Go back to Developer options and turn on **USB debugging** (some TVs call it ADB debugging or Network debugging). If the TV has no network option, reboot it once after switching it on.
-3. On your PC install the Android platform-tools (<https://developer.android.com/tools/releases/platform-tools>).
-4. Find the TV's IP address (Settings → Network) and connect: `adb connect <tv-ip>:5555`. Accept the "Allow USB debugging?" prompt on the TV (tick **Always allow**).
-5. Install the APK you downloaded: `adb install -r Apple-TV-Home-1.2.68-Modern.apk` (or use the Legacy filename).
-6. Make it the Home app: `adb shell cmd package set-home-activity com.mb.appletvlauncher/com.mb.tvlauncher.MainActivity`
-7. Optional, to let the Speed boost page change animation speed: `adb shell pm grant com.mb.appletvlauncher android.permission.WRITE_SECURE_SETTINGS`
+- **Modern build is now Android 10 and newer, built for Android 14 (API 34).** A separate **Legacy** build covers Android 5–9. The updater picks the right one.
+- Wi-Fi and Bluetooth switching hand over to the system screens where Android no longer lets apps do it.
+- Sleep Timer uses an exact alarm with the proper permission (and an inexact fallback).
+- **Smoother:** wallpaper zoom in small steps (idle redraw 55 → 4 per second), one shade layer instead of two; median frame 26 → 15 ms on the reference box.
+- Sleep Timer menu rows no longer cut off the second line of text.
+</details>
 
-## Install, method 2: without USB debugging
+<details>
+<summary>1.3.x</summary>
 
-Pick whichever is easiest for you.
+- **1.3.17** Settings → Control Center redesigned: switches and a live preview.
+- **1.3.15** Spotlight search. **1.3.14** tvOS-style Settings rows.
+- **1.3.13** Layout scales from the real screen size (720p–4K). **1.3.12** The installer's *Open* button works. **1.3.11** Closes the "App isn't available" box.
+- **1.3.10** Customisable Control Center. **1.3.9** 12 new wallpapers and *Get new wallpapers*.
+- **1.3.0–1.3.7** Built-in AirPlay receiver, Software update, Power Off and Sleep Timer through the accessibility service, tvOS icons and Top Shelf, Android 12 setup guide, black-screen mirroring fix.
+</details>
 
-**A. USB stick + a file manager**
-1. Copy the Modern or Legacy 1.2.68 APK you downloaded to a USB stick and plug it into the TV.
-2. Install a file manager on the TV from the Play Store (for example X-plore or File Commander).
-3. Open the stick in the file manager and select the APK.
-4. If Android asks, allow the file manager to **Install unknown apps** (Settings → Security & restrictions → Unknown sources), then press Install.
+<details>
+<summary>1.2.x and older</summary>
 
-**B. The Downloader app**
-1. Install **Downloader** (by AFTVnews) from the Play Store.
-2. Open it and enter the direct download URL for the build you want:
-   - Modern: `https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.68-Modern.apk`
-   - Legacy: `https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/releases/Apple-TV-Home-1.2.68-Legacy.apk`
-3. Let it download, press Install, and allow unknown apps for Downloader if asked.
+Older APKs are kept in [`releases/`](releases) and on the [Releases](https://github.com/mbnetworku/Apple-TV-launcher/releases) page. Highlights: Input button and Source key (1.1), Storage and Network pages (1.2.0), tick sounds, time zone display (1.2.3), wallpaper settings (1.2.5).
+</details>
 
-**C. From your phone**
-Send the APK to the TV with an app such as "Send files to TV", then open it on the TV and install it.
+---
 
-**Making it the default Home app without adb**
-Open the app once ("Apple TV Home" appears in your apps list), then press the Home button. If the TV asks which Home app to use, choose **Apple TV Home** and **Always**. Some TVs ignore this and keep opening their own launcher. In that case use method 1 for step 6, or disable the stock launcher from the TV's Apps settings.
+## Licence
 
-To go back: uninstall Apple TV Home. If you disabled the stock launcher, re-enable it (`adb shell pm enable <package>` or the TV's Apps settings).
+The launcher's own code is released under the [MIT licence](LICENSE). The AirPlay receiver is built on [RPiPlay](rpiplay/LICENSE) (GPL-3.0), libplist (LGPL-2.1) and fdk-aac, so **a build that includes it is distributed under GPL-3.0**. Details and credits: [NOTICE.md](NOTICE.md). Please also read the [code of conduct](CODE_OF_CONDUCT.md) and [SECURITY.md](SECURITY.md). Why this project exists: [PURPOSE.md](PURPOSE.md).
 
-## Build
-
-Needs JDK 17 and the Android SDK (platform 34, build-tools 34.0.0). Create `local.properties` with your `sdk.dir`, then run `gradle assembleModernRelease` for Android 12+ or `gradle assembleLegacyRelease` for older Wi-Fi firmware.
-
-The `legacy` APK targets SDK 22 for Android 8 TV firmware where newer targets can return an empty Wi-Fi scan list. The `modern` APK targets SDK 26, which removes Android 12's old-target warning while keeping minSdk 17.
-
-## Wallpapers
-
-The five wallpapers in `app/src/main/assets/wallpapers` were supplied for this project. The picker lets you select one image or enable the automatic slideshow. Replace or remove any image you do not have the right to redistribute.
+*Apple, Apple TV, AirPlay and tvOS are trademarks of Apple Inc. This is an independent project and is not affiliated with or endorsed by Apple.*

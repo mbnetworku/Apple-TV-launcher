@@ -15,8 +15,8 @@ android {
         // The 32-bit ARM TV box is the main target; arm64 is added so it also runs on newer boxes.
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
         externalNativeBuild { cmake { cppFlags += "-std=c++14"; arguments += "-DANDROID_STL=c++_shared" } }
-        versionCode = 133
-        versionName = "1.3.17"
+        versionCode = 139
+        versionName = "1.4.0"
     }
     // Some Android 8 TV firmware returns empty Wi-Fi scans when an app targets SDK 23 or newer.
     flavorDimensions += "compatibility"
@@ -28,8 +28,9 @@ android {
         }
         create("modern") {
             dimension = "compatibility"
-            // SDK 26 removes Android 12's old-target warning while keeping minSdk 17 support.
-            targetSdk = 26
+            // Modern build: Android 10 (API 29) and newer, built for the newest Android API available here (14).
+            minSdk = 29
+            targetSdk = 34
             versionNameSuffix = "-modern"
         }
     }

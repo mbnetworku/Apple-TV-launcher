@@ -61,9 +61,13 @@ object UpdateChecker {
                     val tag = json.optString("tag_name")
                     val assets = json.optJSONArray("assets")
                     var apk = ""
+                    // The release has one APK per build: the legacy build (Android 5-9) takes the file with "legacy" in its name,
+                    // the modern build (Android 10+) takes the other one.
+                    val isLegacy = runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName.endsWith("-legacy") }.getOrDefault(false)
                     if (assets != null) for (i in 0 until assets.length()) {
                         val a = assets.getJSONObject(i)
-                        if (a.optString("name").endsWith(".apk")) { apk = a.optString("browser_download_url"); break }
+                        val n = a.optString("name")
+                        if (n.endsWith(".apk") && n.contains("legacy", ignoreCase = true) == isLegacy) { apk = a.optString("browser_download_url"); break }
                     }
                     if (tag.isNotBlank() && apk.isNotBlank()) info = Info(tag, tag.trimStart('v', 'V'), apk, json.optString("body"))
                 } else failed = true
@@ -128,6 +132,7 @@ object UpdateChecker {
                 }.onFailure { Toast.makeText(app, "Could not open the installer", Toast.LENGTH_LONG).show() }
             }
         }
-        app.registerReceiver(receiver, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
+        val filter = IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE)
+        if (android.os.Build.VERSION.SDK_INT >= 33) app.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED) else app.registerReceiver(receiver, filter)
     }
 }

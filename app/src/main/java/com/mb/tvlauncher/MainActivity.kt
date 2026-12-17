@@ -60,6 +60,28 @@ class MainActivity : Activity() {
     private lateinit var wifiGroup: View
     private lateinit var wifiText: TextView
     private lateinit var dim: View
+    private lateinit var shade: GradientDrawable
+    private var shadeLevel = 0f
+    private var shadeAnim: android.animation.ValueAnimator? = null
+
+    // Dimming amount: more in the app grid, a little in dark mode, none in light mode.
+    private fun baseDim(grid: Boolean) = if (grid) 0.22f else if (LauncherAppearance.isDark(this)) 0.12f else 0f
+    // Top and bottom edges get a 13% black vignette on top of the dimming.
+    private fun shadeColors(base: Float): IntArray {
+        fun c(a: Float) = (a * 255f).toInt().coerceIn(0, 255) shl 24
+        val edge = 1f - (1f - base) * (1f - 0x22 / 255f)
+        return intArrayOf(c(edge), c(base), c(base), c(edge))
+    }
+    private fun setShade(base: Float, animate: Boolean) {
+        shadeAnim?.cancel()
+        if (!animate) { shadeLevel = base; shade.colors = shadeColors(base); return }
+        val from = shadeLevel
+        shadeAnim = android.animation.ValueAnimator.ofFloat(from, base).apply {
+            duration = 110
+            addUpdateListener { shadeLevel = it.animatedValue as Float; shade.colors = shadeColors(shadeLevel) }
+            start()
+        }
+    }
     private lateinit var shelfBox: FrameLayout
     private lateinit var shelfBack: ImageView
     private lateinit var shelfLogo: ImageView
@@ -235,13 +257,11 @@ class MainActivity : Activity() {
             addView(shelfName, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL or Gravity.TOP).apply { topMargin = dp(290) })
         }
         root.addView(shelfBox, FrameLayout.LayoutParams(-1, -1))
-        root.addView(View(this).apply {
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0x22000000, 0x00000000, 0x00000000, 0x22000000)
-            )
-        }, FrameLayout.LayoutParams(-1, -1))
-        dim = View(this).apply { setBackgroundColor(Color.BLACK); alpha = 0f }
+        // One shade layer for both the soft top/bottom vignette and the dimming (it used to be two full-screen
+        // layers; every full-screen layer costs a few milliseconds on a TV box GPU).
+        shadeLevel = baseDim(false)
+        shade = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, shadeColors(shadeLevel))
+        dim = View(this).apply { background = shade }
         root.addView(dim, FrameLayout.LayoutParams(-1, -1))
 
         pill = LinearLayout(this).apply {
@@ -339,7 +359,11 @@ class MainActivity : Activity() {
             clipToPadding = false
             setPadding(dp(32), 0, dp(32), (screenH * 0.35f).toInt())
         }
-        scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false; clipChildren = false; clipToPadding = false }
+        // The home scroll position is driven by setGridMode (one smooth animation). The stock ScrollView also jumps by itself
+        // to reveal a newly focused tile, which made the row change jerk; returning 0 switches that jump off.
+        scroll = object : ScrollView(this) {
+            override fun computeScrollDeltaToGetChildRectOnScreen(rect: android.graphics.Rect?): Int = 0
+        }.apply { isVerticalScrollBarEnabled = false; clipChildren = false; clipToPadding = false }
         scroll.addView(rows)
         root.addView(scroll, FrameLayout.LayoutParams(-1, -1))
         bigBox.visibility = View.GONE   // tvOS has no big left-hand clock, only the small one top right
@@ -467,7 +491,7 @@ class MainActivity : Activity() {
         // scroll is back at the top while the mode can still be "on", which left the lower rows off the screen.
         val changed = gridMode != on
         gridMode = on
-        if (changed) dim.animate().alpha(if (on) 0.22f else if (LauncherAppearance.isDark(this)) 0.12f else 0f).setDuration(110).start()
+        if (changed) setShade(baseDim(on), true)
         if (changed) bigBox.animate().alpha(if (on) 0f else 1f).setDuration(110).start()
         // In the full app list the first row scrolls up under the status bar. Making the bar a solid
         // dark capsule there keeps the icons from showing through it; back on the home screen it
@@ -483,10 +507,18 @@ class MainActivity : Activity() {
             val centerY = loc[1] + scroll.scrollY + focused.height / 2
             target = maxOf(0, centerY - (resources.displayMetrics.heightPixels * 0.52f).toInt())
         }
-        ObjectAnimator.ofInt(scroll, "scrollY", scroll.scrollY, target).setDuration(240).apply {
-            interpolator = DecelerateInterpolator(1.6f)
-        }.start()
+        if (target == scroll.scrollY && rowAnim?.isRunning != true) return
+        // One animation at a time: a new key press takes over from the current position instead of fighting the old one.
+        rowAnim?.cancel()
+        val distance = kotlin.math.abs(target - scroll.scrollY)
+        rowAnim = ObjectAnimator.ofInt(scroll, "scrollY", scroll.scrollY, target).apply {
+            duration = (230 + distance * 0.16f).toLong().coerceIn(230L, 360L)
+            // Starts quickly and settles softly, like the tvOS row change.
+            interpolator = android.view.animation.PathInterpolator(0.22f, 0.8f, 0.2f, 1f)
+            start()
+        }
     }
+    private var rowAnim: ObjectAnimator? = null
 
     @Deprecated("Stay on the home screen")
     override fun onBackPressed() { }
@@ -836,8 +868,15 @@ class MainActivity : Activity() {
                         val triggerAt = System.currentTimeMillis() + minutes * 60_000L
                         runCatching {
                             val pending = sleepPendingIntent()
-                            if (android.os.Build.VERSION.SDK_INT >= 23) {
-                                alarm.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC, triggerAt, pending)
+                            if (android.os.Build.VERSION.SDK_INT >= 21) {
+                                // An alarm-clock alarm is exact and, unlike setExact, needs no "Alarms and reminders" permission on Android 12+.
+                                val show = android.app.PendingIntent.getActivity(this, 4202, Intent(this, MainActivity::class.java), android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+                                try {
+                                    alarm.setAlarmClock(android.app.AlarmManager.AlarmClockInfo(triggerAt, show), pending)
+                                } catch (e: SecurityException) {
+                                    // A TV that refuses exact alarms: an inexact one can come a few minutes late but still puts the TV to sleep.
+                                    alarm.setAndAllowWhileIdle(android.app.AlarmManager.RTC, triggerAt, pending)
+                                }
                             } else if (android.os.Build.VERSION.SDK_INT >= 19) {
                                 alarm.setExact(android.app.AlarmManager.RTC, triggerAt, pending)
                             } else {
@@ -852,7 +891,7 @@ class MainActivity : Activity() {
                     sleepDialog.dismiss()
                 }
                 optionViews.add(option)
-                menu.addView(option, LinearLayout.LayoutParams(-1, dp(40)).apply {
+                menu.addView(option, LinearLayout.LayoutParams(-1, dp(48)).apply {
                     if (index > 0) topMargin = dp(5)
                 })
             }
@@ -1211,7 +1250,7 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
                 setPadding(dp(40), dp(36), dp(40), dp(16))
-                setBackgroundColor(0xFF0B0E13.toInt())
+                setBackgroundColor(0xCC0B0E13.toInt())
             }
             // The rounded search field with a magnifier, like the tvOS Search screen.
             val pill = LinearLayout(this).apply {
@@ -1302,6 +1341,15 @@ class MainActivity : Activity() {
             field.setOnEditorActionListener { _, _, _ -> toResults(); true }
             dialog.setContentView(root)
             dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
+            // See-through: the home screen stays visible behind, blurred where Android supports it (12+).
+            dialog.window?.let { w ->
+                w.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+                w.attributes = w.attributes.apply { dimAmount = 0.1f }
+                if (android.os.Build.VERSION.SDK_INT >= 31) {
+                    w.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                    w.attributes = w.attributes.apply { blurBehindRadius = dp(28) }
+                }
+            }
             dialog.show()
             dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             field.requestFocus()
@@ -1609,7 +1657,7 @@ class MainActivity : Activity() {
         if (!keep) {
             gridMode = false
             scroll.scrollTo(0, 0)
-            dim.alpha = if (LauncherAppearance.isDark(this)) 0.12f else 0f
+            setShade(baseDim(false), false)
             bigBox.alpha = 1f
         }
         val target = focusPkg?.let { findTile(it) } ?: firstTile()
