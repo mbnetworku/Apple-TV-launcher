@@ -206,9 +206,9 @@ Apple TV Home asks only for what its features need. Nothing is collected or sent
 ## Performance and 4K
 
 Built and measured on a low-end box (Android 12, 2 GB RAM, 32-bit ARM, Mali GPU), where the GPU, not the CPU, is the limit:
-- The slow wallpaper zoom moves a fraction of a pixel per second, so it now runs in 4 small steps per second instead of a 60 fps animation. The screen no longer redraws about 55 times a second while idle (it is now about 4), so the GPU is free when you press a key.
-- The home screen draws one shade layer instead of two full-screen layers behind the apps.
-- Result on the reference box while moving around the home screen: **median frame 26 ms → 15 ms** (about 38 → 66 frames per second) and the slowest 1% of frames 57 ms → 32 ms.
+- The slow wallpaper zoom moves a fraction of a pixel per second, so it runs in small steps instead of a 60 fps animation: 4 per second when idle (it used to redraw about 55 times a second), and 20 per second for 5 minutes after a key press so the GPU does not slow down between moves.
+- The home screen has no separate full-screen dimming layer (the wallpaper dims itself), and the Top Shelf tint is one smaller layer. Each tile keeps one permanent GPU layer.
+- Result on the reference box: **median frame 26 ms → 15 ms** while browsing, and **9–11 ms (about 60 fps) when moving between rows** since 1.4.3.
 - The release build is not debuggable, so ART fully compiles it.
 
 **720p, 1080p, 4K.** All sizes are derived from the real screen height (the layout is always 540 dp tall), so the same layout is used at every resolution and does not shrink when a box switches to a 4K output. Wallpapers are 1080p pictures scaled up.
@@ -276,6 +276,15 @@ Release builds are signed with the debug key so a new build installs over the ol
 ## Changelog
 
 <details open>
+<summary><b>1.4.3</b> — smoother row-to-row movement</summary>
+
+- Moving between rows now runs at about 60 fps on the reference box (9–11 ms per frame; going up into the first row used to take 18–25 ms).
+- One full-screen layer fewer: the dimming is done by the wallpaper itself, and the shelf tint is one smaller layer instead of two full-screen ones.
+- Each app tile keeps one permanent GPU layer instead of building a new one on every focus move; the shelf no longer forces a relayout on every key press.
+- A TV box GPU slows down when idle, so for 5 minutes after a key press the wallpaper zoom updates 20 times a second to keep it awake, then it goes quiet again.
+</details>
+
+<details>
 <summary><b>1.4.2</b> — update pop-up polish</summary>
 
 - The update pop-up cuts long release notes at a word or sentence instead of in the middle of a word.

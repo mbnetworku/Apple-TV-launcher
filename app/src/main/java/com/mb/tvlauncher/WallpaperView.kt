@@ -6,6 +6,9 @@ import android.animation.ObjectAnimator
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
 import android.os.Handler
 import android.os.SystemClock
 import android.os.Looper
@@ -137,6 +140,7 @@ class WallpaperView(context: Context) : FrameLayout(context) {
         front = 1 - front
         val incoming = views[front]
         incoming.setImageBitmap(bmp)
+        applyDim()
         incoming.pivotX = width / 2f
         incoming.pivotY = 0f
         incoming.scaleX = 1.07f
@@ -167,17 +171,50 @@ class WallpaperView(context: Context) : FrameLayout(context) {
         }.start()
     }
 
+    // --- Dimming without an extra full-screen layer: a colour filter on the pictures darkens them in the same draw. ---
+    private var dimLevel = 0f
+    private var dimAnim: android.animation.ValueAnimator? = null
+    private fun applyDim() {
+        val f = if (dimLevel < 0.004f) null else PorterDuffColorFilter(Color.argb((dimLevel * 255f).toInt().coerceIn(0, 255), 0, 0, 0), PorterDuff.Mode.SRC_ATOP)
+        for (v in views) v.colorFilter = f
+    }
+    fun setDim(level: Float, animate: Boolean) {
+        dimAnim?.cancel()
+        if (!animate) { dimLevel = level; applyDim(); return }
+        dimAnim = android.animation.ValueAnimator.ofFloat(dimLevel, level).apply {
+            duration = 110
+            addUpdateListener { dimLevel = it.animatedValue as Float; applyDim() }
+            start()
+        }
+    }
+
+    // --- Keep the GPU awake while someone is using the remote. ---
+    // A TV box GPU slows down when nothing is drawn, so the first frames of a row change ran at a third of the speed.
+    // For 5 minutes after a key press (or after coming back to the home screen) the slow zoom therefore updates
+    // 20 times a second instead of 4; after that the screen goes quiet again to save power.
+    private var warmUntil = 0L
+    fun warmUp() {
+        val now = SystemClock.uptimeMillis()
+        val wasCold = now > warmUntil
+        warmUntil = now + 300_000L
+        if (wasCold && zoom && zoomView != null && running) { handler.removeCallbacks(zoomStep); handler.post(zoomStep) }
+    }
+
     private var zoomView: ImageView? = null
     private var zoomStart = 0L
     private var zoomSpan = 1L
+    private var tick = false
     private val zoomStep = object : Runnable {
         override fun run() {
             val v = zoomView ?: return
             if (!running) return
+            val warm = SystemClock.uptimeMillis() < warmUntil
             val t = ((SystemClock.uptimeMillis() - zoomStart).toFloat() / zoomSpan).coerceIn(0f, 1f)
-            val s = 1.07f + 0.08f * t
+            var s = 1.07f + 0.08f * t
+            // After the zoom has finished, while the remote is in use, a change far below one pixel keeps the screen redrawing.
+            if (t >= 1f && warm) { tick = !tick; if (tick) s += 0.00008f }
             v.scaleX = s; v.scaleY = s
-            if (t < 1f) handler.postDelayed(this, 250L)
+            if (t < 1f || warm) handler.postDelayed(this, if (warm) 50L else 250L)
         }
     }
 

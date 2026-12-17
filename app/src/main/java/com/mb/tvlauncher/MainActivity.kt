@@ -59,29 +59,10 @@ class MainActivity : Activity() {
     private lateinit var lanGroup: View
     private lateinit var wifiGroup: View
     private lateinit var wifiText: TextView
-    private lateinit var dim: View
-    private lateinit var shade: GradientDrawable
-    private var shadeLevel = 0f
-    private var shadeAnim: android.animation.ValueAnimator? = null
-
+    private lateinit var wallpaperView: WallpaperView
     // Dimming amount: more in the app grid, a little in dark mode, none in light mode.
     private fun baseDim(grid: Boolean) = if (grid) 0.22f else if (LauncherAppearance.isDark(this)) 0.12f else 0f
-    // Top and bottom edges get a 13% black vignette on top of the dimming.
-    private fun shadeColors(base: Float): IntArray {
-        fun c(a: Float) = (a * 255f).toInt().coerceIn(0, 255) shl 24
-        val edge = 1f - (1f - base) * (1f - 0x22 / 255f)
-        return intArrayOf(c(edge), c(base), c(base), c(edge))
-    }
-    private fun setShade(base: Float, animate: Boolean) {
-        shadeAnim?.cancel()
-        if (!animate) { shadeLevel = base; shade.colors = shadeColors(base); return }
-        val from = shadeLevel
-        shadeAnim = android.animation.ValueAnimator.ofFloat(from, base).apply {
-            duration = 110
-            addUpdateListener { shadeLevel = it.animatedValue as Float; shade.colors = shadeColors(shadeLevel) }
-            start()
-        }
-    }
+    private fun setShade(grid: Boolean, animate: Boolean) = wallpaperView.setDim(baseDim(grid), animate)
     private lateinit var shelfBox: FrameLayout
     private lateinit var shelfBack: ImageView
     private lateinit var shelfLogo: ImageView
@@ -228,7 +209,8 @@ class MainActivity : Activity() {
         SystemBar.apply(this)  // hide or show the bottom system bar (Settings > System bar)
 
         val root = FrameLayout(this)
-        root.addView(WallpaperView(this), FrameLayout.LayoutParams(-1, -1))
+        wallpaperView = WallpaperView(this)
+        root.addView(wallpaperView, FrameLayout.LayoutParams(-1, -1))
         // "Top shelf": on tvOS the big picture above the dock follows the icon you are on. Android apps
         // do not supply that artwork, so this shows the focused app art large, blurred and tinted, with
         // its logo and name in the middle. It fades out when you go down into the full app grid.
@@ -250,19 +232,14 @@ class MainActivity : Activity() {
         }
         shelfBox = FrameLayout(this).apply {
             alpha = 0f
-            addView(shelfBack, FrameLayout.LayoutParams(-1, -1))
-            // Keep the wallpaper visible through the selected-app artwork layer.
-            addView(View(this@MainActivity).apply { setBackgroundColor(0x14000000) }, FrameLayout.LayoutParams(-1, -1))
+            // Only the top part of the screen: below it the wash is invisible, and a smaller layer is cheaper to draw on a weak GPU.
+            addView(shelfBack, FrameLayout.LayoutParams(-1, dp(250)))
             addView(shelfLogo, FrameLayout.LayoutParams(dp(120), dp(120), Gravity.CENTER_HORIZONTAL or Gravity.TOP).apply { topMargin = dp(150) })
             addView(shelfName, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL or Gravity.TOP).apply { topMargin = dp(290) })
         }
         root.addView(shelfBox, FrameLayout.LayoutParams(-1, -1))
-        // One shade layer for both the soft top/bottom vignette and the dimming (it used to be two full-screen
-        // layers; every full-screen layer costs a few milliseconds on a TV box GPU).
-        shadeLevel = baseDim(false)
-        shade = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, shadeColors(shadeLevel))
-        dim = View(this).apply { background = shade }
-        root.addView(dim, FrameLayout.LayoutParams(-1, -1))
+        // Dimming is done by the wallpaper itself (colour filter), so there is no extra full-screen layer on top of it.
+        wallpaperView.setDim(baseDim(false), false)
 
         pill = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -397,6 +374,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        wallpaperView.warmUp()
         // The built-in AirPlay receiver runs for as long as the launcher is alive, so phones always see the TV.
         com.mb.airplay.AirPlayHost.ensureStarted(this)
         // Quiet update check (at most every 6 hours, only when switched on in Settings > Software update).
@@ -467,8 +445,11 @@ class MainActivity : Activity() {
         shelfLogo.animate().cancel(); shelfName.animate().cancel(); shelfBox.animate().cancel()
         // YouTube is shown like tvOS: the big red logo with the word beside it, and no separate name below.
         val lp = shelfLogo.layoutParams as FrameLayout.LayoutParams
-        if (youtube) { lp.width = dp(330); lp.height = dp(90); lp.topMargin = dp(170) } else { lp.width = dp(120); lp.height = dp(120); lp.topMargin = dp(150) }
-        shelfLogo.layoutParams = lp
+        val wantW = if (youtube) dp(330) else dp(120)
+        val wantH = if (youtube) dp(90) else dp(120)
+        val wantTop = if (youtube) dp(170) else dp(150)
+        // Only touch the layout when the size really changes: setting it every time forced a relayout on every key press.
+        if (lp.width != wantW || lp.height != wantH || lp.topMargin != wantTop) { lp.width = wantW; lp.height = wantH; lp.topMargin = wantTop; shelfLogo.layoutParams = lp }
         // YouTube and plain glyph icons (no full-bleed tile) are shown with no background plate, shadow or rounded frame.
         val bare = youtube || plain
         shelfLogo.scaleType = if (bare) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
@@ -491,7 +472,7 @@ class MainActivity : Activity() {
         // scroll is back at the top while the mode can still be "on", which left the lower rows off the screen.
         val changed = gridMode != on
         gridMode = on
-        if (changed) setShade(baseDim(on), true)
+        if (changed) setShade(on, true)
         if (changed) bigBox.animate().alpha(if (on) 0f else 1f).setDuration(110).start()
         // In the full app list the first row scrolls up under the status bar. Making the bar a solid
         // dark capsule there keeps the icons from showing through it; back on the home screen it
@@ -536,6 +517,7 @@ class MainActivity : Activity() {
     }
 
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+        if (e.action == KeyEvent.ACTION_DOWN) wallpaperView.warmUp()   // keeps the GPU clock up while the remote is in use
         if (movingPkg != null) {
             if (e.action == KeyEvent.ACTION_DOWN) {
                 when (e.keyCode) {
@@ -1657,7 +1639,7 @@ class MainActivity : Activity() {
         if (!keep) {
             gridMode = false
             scroll.scrollTo(0, 0)
-            setShade(baseDim(false), false)
+            setShade(false, false)
             bigBox.alpha = 1f
         }
         val target = focusPkg?.let { findTile(it) } ?: firstTile()
@@ -1936,6 +1918,9 @@ class MainActivity : Activity() {
             label.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
             addView(label, FrameLayout.LayoutParams(minOf(label.measuredWidth, dp(300)), -2, Gravity.START or Gravity.TOP).apply { marginStart = -(w * 0.04f).toInt() })
         }
+        // One permanent GPU layer per tile: scaling it is then just drawing a texture. (The old withLayer() built and
+        // threw away a layer on every focus move, which caused the stutter in the first frames of a row change.)
+        card.setLayerType(View.LAYER_TYPE_HARDWARE, null)
         card.setOnFocusChangeListener { v, has ->
             // Icons that are not full-bleed have no cropped art; show the plain icon on the shelf instead of nothing.
             if (has) { Tick.play(this, 0); setGridMode(rowIndex >= 1, wrapper); showShelf(if (isSettingsApp(app)) tvosSettingsShelf else (art ?: shelfFallback(icon)), app.label, rowIndex, isYouTube, plain = art == null || isSettingsApp(app)) }
@@ -1946,7 +1931,6 @@ class MainActivity : Activity() {
             v.animate().scaleX(s).scaleY(s).translationY(if (has) -dp(3).toFloat() else 0f)
                 .setInterpolator(DecelerateInterpolator(1.7f))
                 .setDuration(if (has) 120 else 100)
-                .withLayer()
                 .start()
             // Depth and scale show focus cleanly; a white stroke made white-background icons look framed.
             if (android.os.Build.VERSION.SDK_INT >= 21) v.elevation = if (has) dp(10).toFloat() else 0f
