@@ -56,7 +56,6 @@ class MainActivity : Activity() {
     private lateinit var lanGroup: View
     private lateinit var wifiGroup: View
     private lateinit var wifiText: TextView
-    private lateinit var airplayGroup: View
     private lateinit var dim: View
     private lateinit var shelfBox: FrameLayout
     private lateinit var shelfBack: ImageView
@@ -169,8 +168,8 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             visibility = View.GONE
-            setPadding(dp(10), dp(6), dp(10), dp(6))
-            background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(Color.TRANSPARENT) }
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+            background = GradientDrawable().apply { cornerRadius = dp(16).toFloat(); setColor(Color.TRANSPARENT) }
             isFocusable = true
             isClickable = true
             hoverFocus(this)
@@ -184,13 +183,13 @@ class MainActivity : Activity() {
                 open(Intent(this@MainActivity, SettingsActivity::class.java).putExtra("page", target ?: "main"))
             }
         }
-        g.addView(StatusIcon(this, kind), LinearLayout.LayoutParams(dp(22), dp(22)))
+        g.addView(StatusIcon(this, kind), LinearLayout.LayoutParams(dp(20), dp(20)))
         val t = labelView ?: TextView(this)
         t.text = label
         t.setTextColor(Color.WHITE)
-        t.textSize = 16f
+        t.textSize = 14f
         t.maxLines = 1
-        t.setPadding(dp(6), 0, 0, 0)
+        t.setPadding(dp(4), 0, 0, 0)
         g.addView(t)
         return g
     }
@@ -243,16 +242,16 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             clipChildren = false
             clipToPadding = false
-            setPadding(dp(16), dp(6), dp(8), dp(6))
-            background = glass(dp(26).toFloat(), 0x3A)
+            setPadding(dp(12), dp(4), dp(6), dp(4))
+            background = glass(dp(22).toFloat(), 0x3A)
         }
         btGroup = statusGroup(StatusIcon.BLUETOOTH, "Bluetooth", null, "bt")
         lanGroup = statusGroup(StatusIcon.LAN, "LAN", null, "main")
         wifiText = TextView(this)
         wifiGroup = statusGroup(StatusIcon.WIFI, "Wi-Fi", wifiText, "wifi")
         clock = TextView(this).apply {
-            setTextColor(Color.WHITE); textSize = 20f
-            setPadding(dp(10), dp(6), dp(10), dp(6))
+            setTextColor(Color.WHITE); textSize = 18f
+            setPadding(dp(6), dp(4), dp(6), dp(4))
             background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(Color.TRANSPARENT) }
             isFocusable = true
             isClickable = true
@@ -286,18 +285,17 @@ class MainActivity : Activity() {
             addView(bigTime)
             addView(bigDate)
         }
-        // Give Control Center and Settings separate, clearly identifiable buttons in the top bar.
         val controlCenterButton = FrameLayout(this).apply {
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x44FFFFFF) }
             isFocusable = true
             isClickable = true
             contentDescription = "Control Center"
             hoverFocus(this)
-            addView(StatusIcon(this@MainActivity, StatusIcon.CONTROL_CENTER), FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
+            addView(StatusIcon(this@MainActivity, StatusIcon.CONTROL_CENTER), FrameLayout.LayoutParams(dp(21), dp(21), Gravity.CENTER))
             setOnClickListener { Tick.play(this@MainActivity, 1); showControlCenter() }
             setOnFocusChangeListener { v, has ->
                 (v.background as GradientDrawable).setColor(if (has) 0xAAFFFFFF.toInt() else 0x44FFFFFF)
-                v.animate().scaleX(if (has) 1.2f else 1f).scaleY(if (has) 1.2f else 1f).setDuration(140).start()
+                v.animate().scaleX(if (has) 1.14f else 1f).scaleY(if (has) 1.14f else 1f).setDuration(140).start()
             }
         }
         val settingsButton = FrameLayout(this).apply {
@@ -306,50 +304,25 @@ class MainActivity : Activity() {
             isClickable = true
             contentDescription = "Settings"
             hoverFocus(this)
-            addView(StatusIcon(this@MainActivity, StatusIcon.GEAR), FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER))
+            addView(StatusIcon(this@MainActivity, StatusIcon.GEAR), FrameLayout.LayoutParams(dp(21), dp(21), Gravity.CENTER))
             setOnClickListener {
                 Tick.play(this@MainActivity, 1)
                 open(Intent(this@MainActivity, SettingsActivity::class.java))
             }
             setOnFocusChangeListener { v, has ->
                 (v.background as GradientDrawable).setColor(if (has) 0xAAFFFFFF.toInt() else 0x44FFFFFF)
-                v.animate().scaleX(if (has) 1.2f else 1f).scaleY(if (has) 1.2f else 1f).setDuration(140).start()
-            }
-        }
-        // Show a labeled, one-press shortcut only when the optional receiver app is installed.
-        airplayGroup = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(10), dp(6), dp(10), dp(6))
-            background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(Color.TRANSPARENT) }
-            isFocusable = true
-            isClickable = true
-            contentDescription = "Open AirPlay Receiver"
-            hoverFocus(this)
-            addView(StatusIcon(this@MainActivity, StatusIcon.AIRPLAY), LinearLayout.LayoutParams(dp(22), dp(22)))
-            addView(TextView(this@MainActivity).apply {
-                text = "AirPlay"
-                setTextColor(Color.WHITE)
-                textSize = 16f
-                setPadding(dp(6), 0, 0, 0)
-            })
-            setOnClickListener { Tick.play(this@MainActivity, 1); openAirPlayReceiver() }
-            setOnFocusChangeListener { v, has ->
-                if (has) Tick.play(this@MainActivity, 0)
-                (v.background as GradientDrawable).setColor(if (has) 0x55FFFFFF else Color.TRANSPARENT)
-                v.animate().scaleX(if (has) 1.08f else 1f).scaleY(if (has) 1.08f else 1f).setDuration(140).start()
+                v.animate().scaleX(if (has) 1.14f else 1f).scaleY(if (has) 1.14f else 1f).setDuration(140).start()
             }
         }
         inputGroup = statusGroup(StatusIcon.INPUT, "Input", null, null).apply {
             visibility = View.VISIBLE
             setOnClickListener { openInputs() }
         }
-        val gap = dp(6)
+        val gap = dp(4)
         pill.addView(inputGroup, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = gap })
-        pill.addView(clock, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
-        pill.addView(settingsButton, LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginStart = dp(8) })
-        pill.addView(airplayGroup, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6) })
-        pill.addView(controlCenterButton, LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginStart = dp(6) })
+        pill.addView(clock, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(5) })
+        pill.addView(controlCenterButton, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(5) })
+        pill.addView(settingsButton, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(4) })
 
         val screenH = resources.displayMetrics.heightPixels
         spacerH = (screenH * 0.66f).toInt()
@@ -364,7 +337,7 @@ class MainActivity : Activity() {
         root.addView(scroll, FrameLayout.LayoutParams(-1, -1))
         bigBox.visibility = View.GONE   // tvOS has no big left-hand clock, only the small one top right
         root.addView(bigBox, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { topMargin = dp(24); marginStart = dp(48) })
-        root.addView(pill, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { topMargin = dp(28); marginEnd = dp(40) })
+        root.addView(pill, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { topMargin = dp(24); marginEnd = dp(32) })
         setContentView(root)
     }
 
@@ -396,7 +369,6 @@ class MainActivity : Activity() {
         Tick.quiet(900) // the first icon is focused by itself when Home appears: no tick for that
         SystemBar.apply(this)
         pill.visibility = if (prefs.getBoolean("hide_bar", false)) View.GONE else View.VISIBLE
-        airplayGroup.visibility = if (airPlayLaunchIntent() != null) View.VISIBLE else View.GONE
         // The Input button is only shown on a TV that actually has inputs (HDMI, AV, antenna...).
         inputGroup.visibility = if (hasInputs()) View.VISIBLE else View.GONE
         if (movingPkg == null) populate()
@@ -512,9 +484,16 @@ class MainActivity : Activity() {
             if (e.action == KeyEvent.ACTION_UP) openInputs()
             return true
         }
+        // A remote with a dedicated Settings key can open Control Center directly from the home screen.
+        if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0 && e.keyCode == KeyEvent.KEYCODE_SETTINGS) {
+            showControlCenter()
+            return true
+        }
         if (e.action == KeyEvent.ACTION_DOWN && e.keyCode == KeyEvent.KEYCODE_MENU) {
             val tag = currentFocus?.tag as? String
             visibleApps.firstOrNull { it.pkg == tag }?.let { showMenu(it); return true }
+            // On non-app controls, Menu becomes the remote shortcut for Control Center.
+            if (e.repeatCount == 0) { showControlCenter(); return true }
         }
         return super.dispatchKeyEvent(e)
     }
@@ -1742,16 +1721,6 @@ class MainActivity : Activity() {
     // Detect the installed AirPlay app each time Home resumes, so the shortcut follows installs and removals.
     private fun airPlayLaunchIntent(): Intent? =
         runCatching { packageManager.getLaunchIntentForPackage("com.mb.airplayreceiver") }.getOrNull()
-
-    // Open the receiver; its own Settings screen contains the name, password, and access controls.
-    private fun openAirPlayReceiver() {
-        val target = airPlayLaunchIntent()
-        if (target == null) {
-            Toast.makeText(this, "AirPlay Receiver is not installed", Toast.LENGTH_SHORT).show()
-            return
-        }
-        open(target)
-    }
 
     private fun open(i: Intent, opts: Bundle? = null) {
         if (i.component?.className?.endsWith("SettingsActivity") != true) {

@@ -7,10 +7,10 @@ Built for old, low-memory TV boxes (tested on Android 5.1.1, 8.0 and 9, 1.5 to 1
 
 ## Download
 
-**Latest version: 1.2.66.** Download the APK that matches your TV:
+**Latest version: 1.2.67.** Download the APK that matches your TV:
 
-- [Modern APK — Android 4.2+, target API 26](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.66-Modern.apk)
-- [Legacy APK — Android 4.2+, target API 22](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.66-Legacy.apk)
+- [Modern APK — Android 4.2+, target API 26](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.67-Modern.apk)
+- [Legacy APK — Android 4.2+, target API 22](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.67-Legacy.apk)
 
 Both are direct APK downloads. The Legacy build is intended for older TV firmware that needs the legacy Wi-Fi scan behavior. These are branch builds; tagged **[GitHub Releases](https://github.com/mbnetworku/Apple-TV-launcher/releases)** are listed below as well.
 
@@ -20,7 +20,8 @@ Every APK in the repository's `releases/` folder and every APK attached to a pub
 
 | Version | APK downloads |
 |---|---|
-| **1.2.66 — latest** | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.66-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.66-Legacy.apk) |
+| **1.2.67 — latest** | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.67-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.67-Legacy.apk) |
+| 1.2.66 | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.66-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.66-Legacy.apk) |
 | 1.2.65 | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.65-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.65-Legacy.apk) |
 | 1.2.64 | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.64-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.64-Legacy.apk) |
 | 1.2.63 | [Modern](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.63-Modern.apk) · [Legacy](https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.63-Legacy.apk) |
@@ -51,7 +52,7 @@ cd Apple-TV-launcher
 powershell -ExecutionPolicy Bypass -File tools\Setup-New-Box.ps1 -TvIp <TV_IP> -Debloat -HideStatusBar
 ```
 
-It checks out the 1.2.66 branch, connects to the box, backs up the package lists, builds and installs the launcher and Volume Bar, makes the launcher the only Home app (root needed), and writes an undo script. Run it with `-SkipBuild` to use prebuilt APKs from `dist\`. With Claude Code, say: "Set up my new TV box at <TV_IP> using SETUP-NEW-BOX.md".
+It checks out the launcher branch (currently version 1.2.67), connects to the box, backs up the package lists, builds and installs the launcher and Volume Bar, makes the launcher the only Home app (root needed), and writes an undo script. Run it with `-SkipBuild` to use prebuilt APKs from `dist\`. With Claude Code, say: "Set up my new TV box at <TV_IP> using SETUP-NEW-BOX.md".
 
 Full step-by-step commands, the debloat list, undo and troubleshooting: [SETUP-NEW-BOX.md](SETUP-NEW-BOX.md).
 
@@ -61,7 +62,7 @@ Full step-by-step commands, the debloat list, undo and troubleshooting: [SETUP-N
 - Press Down for the "All apps" view: the first row rises, the other rows come up, the background dims and the app name appears under the selected tile. How far it rises depends on how many apps you have.
 - Rotating wallpapers with a slow zoom and cross-fade (`app/src/main/assets/wallpapers`). With no images the launcher draws its own mountain scene.
 - Settings → Wallpaper: preview and choose any of five supplied photos, turn the wallpaper off, or rotate them automatically; set the interval and slow zoom.
-- Fixed top bar: Bluetooth (when on), LAN (when the cable is connected), Wi-Fi network name, a clock that opens Date and time settings, a volume button and a settings button. A large clock and date sit on the left (12 or 24 hour, chosen in Settings). Each item opens the matching Settings page.
+- Compact top bar: Bluetooth (when on), LAN (when connected), Wi-Fi network name, Input (when available), a clock that opens Date and time settings, then separate Control Center and Settings buttons in that order.
 - Press and hold an app with the mouse and drag it to a new place; release without moving (or long-press OK, or press Menu) for Move, Hide, Uninstall (or App info for built-in system apps). A "Hidden apps" tile brings hidden apps back.
 - Apple TV–style Settings: Wi-Fi (scan, connect with password), Bluetooth (on/off, scan, pair, forget), Speed boost (free memory, animation speed) and shortcuts to the system Sound, Display, Apps, Date, Language, Accessibility and About screens.
 - **Storage** page with accurate sizes that refresh by themselves (free space, room to install apps, your files, apps and data, system, whole chip).
@@ -70,11 +71,11 @@ Full step-by-step commands, the debloat list, undo and troubleshooting: [SETUP-N
 - **Icon size**, **Favorite apps**, **Clock time zone** (for devices whose own time zone is unset) and a soft **tick sound** (on or off) on arrows and OK.
 - Pre-installed system apps that have a screen are shown too; hide any you don't want.
 - On HP4105 only, selecting Wi-Fi while the radio is on but disconnected opens Android's network chooser so nearby networks can be selected. Other TV models keep the launcher Wi-Fi panel.
-- When the separate AirPlay Receiver app is installed, the home bar shows an AirPlay shortcut and Control Center has a shortcut to its Settings entry. Receiver name, password and approval controls remain in the receiver app.
+- Control Center opens from its top-bar button or the remote's Settings/Menu key. Its optional AirPlay shortcut appears when AirPlay Receiver is installed and opens the receiver's Settings entry; AirPlay has no separate top-bar shortcut.
 
 ## Screenshots
 
-Captured on the HP4105 Android TV with Apple TV Home 1.2.66. The screenshots show the home screen, app grid, Control Center, settings, wallpaper picker and AirPlay settings shortcut.
+Captured on the HP4105 Android TV with Apple TV Home 1.2.67. The screenshots show the home screen, app grid, Control Center, settings, wallpaper picker and AirPlay settings shortcut.
 
 | Home | All apps |
 |---|---|
@@ -94,7 +95,7 @@ Captured on the HP4105 Android TV with Apple TV Home 1.2.66. The screenshots sho
 2. Go back to Developer options and turn on **USB debugging** (some TVs call it ADB debugging or Network debugging). If the TV has no network option, reboot it once after switching it on.
 3. On your PC install the Android platform-tools (<https://developer.android.com/tools/releases/platform-tools>).
 4. Find the TV's IP address (Settings → Network) and connect: `adb connect <tv-ip>:5555`. Accept the "Allow USB debugging?" prompt on the TV (tick **Always allow**).
-5. Install the APK you downloaded: `adb install -r Apple-TV-Home-1.2.66-Modern.apk` (or use the Legacy filename).
+5. Install the APK you downloaded: `adb install -r Apple-TV-Home-1.2.67-Modern.apk` (or use the Legacy filename).
 6. Make it the Home app: `adb shell cmd package set-home-activity com.mb.appletvlauncher/com.mb.tvlauncher.MainActivity`
 7. Optional, to let the Speed boost page change animation speed: `adb shell pm grant com.mb.appletvlauncher android.permission.WRITE_SECURE_SETTINGS`
 
@@ -103,7 +104,7 @@ Captured on the HP4105 Android TV with Apple TV Home 1.2.66. The screenshots sho
 Pick whichever is easiest for you.
 
 **A. USB stick + a file manager**
-1. Copy the Modern or Legacy 1.2.66 APK you downloaded to a USB stick and plug it into the TV.
+1. Copy the Modern or Legacy 1.2.67 APK you downloaded to a USB stick and plug it into the TV.
 2. Install a file manager on the TV from the Play Store (for example X-plore or File Commander).
 3. Open the stick in the file manager and select the APK.
 4. If Android asks, allow the file manager to **Install unknown apps** (Settings → Security & restrictions → Unknown sources), then press Install.
@@ -111,8 +112,8 @@ Pick whichever is easiest for you.
 **B. The Downloader app**
 1. Install **Downloader** (by AFTVnews) from the Play Store.
 2. Open it and enter the direct download URL for the build you want:
-   - Modern: `https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.66-Modern.apk`
-   - Legacy: `https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.66-Legacy.apk`
+   - Modern: `https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.67-Modern.apk`
+   - Legacy: `https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/codex/apple-tv-home-1.2.66/releases/Apple-TV-Home-1.2.67-Legacy.apk`
 3. Let it download, press Install, and allow unknown apps for Downloader if asked.
 
 **C. From your phone**
