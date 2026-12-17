@@ -78,7 +78,7 @@ class MainActivity : Activity(), AirPlayCore.Listener {
         setContentView(root)
         // The receiver itself lives in AirPlayHost (started with the launcher); this screen only shows it.
         AirPlayHost.ensureStarted(this)
-        core = AirPlayHost.core!!
+        core = AirPlayHost.awaitCore(this)
         refreshAll()
         settingsPill.requestFocus()
         AirPlayHost.attach(this)

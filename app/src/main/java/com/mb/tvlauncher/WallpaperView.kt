@@ -24,15 +24,23 @@ class WallpaperView(context: Context) : FrameLayout(context) {
         const val DEFAULT_INTERVAL = 40_000L
         const val FIXED_OFF = "off"             // PREF_FIXED value: no wallpaper, plain dark background
 
+        // Opens a picture: the downloaded copy if there is one, otherwise the one inside the app.
+        fun open(context: Context, name: String): java.io.InputStream {
+            val f = java.io.File(java.io.File(context.filesDir, "wallpapers"), name)
+            return if (f.exists()) java.io.FileInputStream(f) else context.assets.open("wallpapers/$name")
+        }
+
         fun isOff(context: Context) =
             context.getSharedPreferences("home", Context.MODE_PRIVATE).getString(PREF_FIXED, null) == FIXED_OFF
 
-        fun wallpaperNames(context: Context): List<String> = (context.assets.list("wallpapers") ?: emptyArray())
+        // Pictures shipped inside the app plus the ones downloaded later (Settings > Wallpaper > Get new wallpapers).
+        fun wallpaperNames(context: Context): List<String> = ((context.assets.list("wallpapers") ?: emptyArray()) + (java.io.File(context.filesDir, "wallpapers").list() ?: emptyArray()))
+            .distinct()
             .filter { it.lowercase().let { n -> n.endsWith(".jpg") || n.endsWith(".jpeg") || n.endsWith(".png") || n.endsWith(".webp") } }
             .sorted()
     }
 
-    private val names: List<String> = wallpaperNames(context)
+    private var names: List<String> = wallpaperNames(context)
     private val prefs = context.getSharedPreferences("home", Context.MODE_PRIVATE)
     private val views = arrayOf(ImageView(context), ImageView(context))
     private val handler = Handler(Looper.getMainLooper())
@@ -101,12 +109,12 @@ class WallpaperView(context: Context) : FrameLayout(context) {
 
     private fun decode(name: String): Bitmap? = runCatching {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        context.assets.open("wallpapers/$name").use { BitmapFactory.decodeStream(it, null, bounds) }
+        open(context, name).use { BitmapFactory.decodeStream(it, null, bounds) }
         val opts = BitmapFactory.Options().apply {
             inPreferredConfig = Bitmap.Config.RGB_565
             inSampleSize = if (bounds.outWidth > 2400) 2 else 1
         }
-        context.assets.open("wallpapers/$name").use { BitmapFactory.decodeStream(it, null, opts) }
+        open(context, name).use { BitmapFactory.decodeStream(it, null, opts) }
     }.getOrNull()
 
     private fun loadNext() {
@@ -154,6 +162,7 @@ class WallpaperView(context: Context) : FrameLayout(context) {
     }
 
     private fun begin() {
+        names = wallpaperNames(context)   // pick up pictures downloaded since the last time
         if (running) return
         readPrefs()
         applyOff()

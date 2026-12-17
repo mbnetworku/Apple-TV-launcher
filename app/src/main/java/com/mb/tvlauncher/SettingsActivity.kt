@@ -514,23 +514,22 @@ class SettingsActivity : Activity() {
         "03-iceland-sunset.jpg" -> "Iceland at sunset"
         "04-falcon-front.jpg" -> "Falcon · front"
         "05-falcon-profile.jpg" -> "Falcon · profile"
-        else -> name.substringBeforeLast('.').replace('-', ' ').replaceFirstChar { it.uppercase() }
+        else -> name.substringBeforeLast('.').replace(Regex("^\\d+-"), "").replace('-', ' ').replaceFirstChar { it.uppercase() }
     }
 
     private fun intervalLabel(ms: Long) = intervals.firstOrNull { it.second == ms }?.first ?: "${ms / 1000} seconds"
 
     // Decode a small preview so the wallpaper list remains light on low-memory TV boxes.
     private fun loadWallpaperThumbnail(name: String): Bitmap? = runCatching {
-        val path = "wallpapers/$name"
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        assets.open(path).use { BitmapFactory.decodeStream(it, null, bounds) }
+        WallpaperView.open(this, name).use { BitmapFactory.decodeStream(it, null, bounds) }
         var sample = 1
         while (bounds.outWidth / sample > 320 || bounds.outHeight / sample > 180) sample *= 2
         val options = BitmapFactory.Options().apply {
             inSampleSize = sample
             inPreferredConfig = Bitmap.Config.RGB_565
         }
-        assets.open(path).use { BitmapFactory.decodeStream(it, null, options) }
+        WallpaperView.open(this, name).use { BitmapFactory.decodeStream(it, null, options) }
     }.getOrNull()
 
     // Put a cropped photo preview before its title in the TV-remote-friendly settings row.
@@ -629,6 +628,19 @@ class SettingsActivity : Activity() {
             rightMargin = dp(16)
         })
         markWallpaperChoice(offRow, off)
+
+        // Download new pictures that were added to the pictures folder on GitHub.
+        row("Get new wallpapers", "Download new photos from GitHub", { setLeft("Get new wallpapers", "Checks the project pictures folder", -1, color) }, compact = true) {
+            Toast.makeText(this, "Checking for new wallpapers...", Toast.LENGTH_SHORT).show()
+            WallpaperUpdater.fetch(this) { added, failed ->
+                if (isFinishing) return@fetch
+                when {
+                    added > 0 -> { Toast.makeText(this, "Added $added new wallpaper" + (if (added == 1) "" else "s"), Toast.LENGTH_LONG).show(); wallpaper.reload(); showWallpaper(0) }
+                    failed -> Toast.makeText(this, "Could not check. Is the TV online?", Toast.LENGTH_LONG).show()
+                    else -> Toast.makeText(this, "You already have all the wallpapers", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
 
         if (off || names.isEmpty()) { focusAt(focusIndex); return }
         val every = if (fixed != null) "Automatic slideshow only" else "Changes automatically"

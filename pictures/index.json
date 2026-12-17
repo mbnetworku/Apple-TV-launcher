@@ -1,0 +1,17 @@
+{
+  "note": "Wallpapers for Apple TV Home. Settings > Home screen > Wallpaper > Get new wallpapers downloads every file listed here that the TV does not have yet. Add a picture to this folder and list it below.",
+  "pictures": [
+    { "file": "06-misty-mountains.jpg" },
+    { "file": "07-autumn-lake.jpg" },
+    { "file": "08-valley-sunrise.jpg" },
+    { "file": "09-snow-peak-lake.jpg" },
+    { "file": "10-bluebell-forest.jpg" },
+    { "file": "11-calm-lake.jpg" },
+    { "file": "12-frosty-sunrise.jpg" },
+    { "file": "13-forest-light.jpg" },
+    { "file": "14-mossy-forest.jpg" },
+    { "file": "15-misty-jungle.jpg" },
+    { "file": "16-pink-river-dawn.jpg" },
+    { "file": "17-waterfall.jpg" }
+  ]
+}

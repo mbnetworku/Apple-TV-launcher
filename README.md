@@ -51,6 +51,8 @@ Version 1.3.x is source only for now: build it (see Build) until a release with 
 - **Software update** page in Settings and an update pop-up (Update now, Later, Skip this version).
 - **Power Off and Sleep Timer** work through a small accessibility service ("Apple TV Home Sleep") that you switch on once.
 - A redrawn Control Center (Ethernet tile, clock, no borders), App Store and YouTube lockup icons, a tvOS Settings gear, tighter app grid with names under the selected tile, hold OK on an app for Move, Hide or Uninstall.
+- **17 wallpapers** (12 new nature photos), a horizontal Control Center icon, a tvOS Settings gear for the launcher Settings tile (the Android Settings tile keeps its own icon).
+- **Get new wallpapers:** Settings > Home screen > Wallpaper > "Get new wallpapers" downloads any picture listed in [pictures/index.json](pictures/index.json) that the TV does not have yet. To add wallpapers, put the image in the [pictures](pictures) folder, add its file name to `index.json`, and push.
 - Needs Android 5.0 or newer (it was 4.2) because of the AirPlay receiver.
 
 ### Licence note

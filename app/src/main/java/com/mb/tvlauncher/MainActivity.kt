@@ -1584,7 +1584,8 @@ class MainActivity : Activity() {
     private val tvosSettingsShelf: android.graphics.Bitmap by lazy {
         android.graphics.Bitmap.createBitmap(420, 420, android.graphics.Bitmap.Config.ARGB_8888).also { b -> drawTvosGear(android.graphics.Canvas(b), 210f, 210f, 200f) }
     }
-    private fun isSettingsApp(app: AppEntry) = app.kind == 1 || app.pkg == "com.android.tv.settings" || app.pkg == "com.droidlogic.tv.settings"
+    // Only the launcher own Settings tile gets the tvOS gear; the Android system Settings keeps its Android icon.
+    private fun isSettingsApp(app: AppEntry) = app.kind == 1
 
     // Play Store is shown with an App Store style icon: a blue tile with a white "A".
     // The A is drawn on its own layer (flat feet, a crossbar cut free from the legs) and lifted with one soft shadow.

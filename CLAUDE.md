@@ -68,6 +68,9 @@ Needs: JDK 17, Android SDK platform 34 + build-tools 34.0.0, platform-tools (`ad
 - 1.2.69 to 1.3.7: Power tile and Sleep Timer through the accessibility service `PowerService`; System Display and Apps rows open directly; Top Shelf shows bare glyphs, a YouTube lockup, an App Store icon and a tvOS Settings gear; row scroll follows focus; hold OK on an app opens Move, Hide, Uninstall; Control Center with Ethernet tile, clock, no borders, sharper text; Software update (`UpdateChecker`) with a pop-up; built-in AirPlay receiver (`com.mb.airplay`, `AirPlayHost`) with a pop-up approval over any app; frames received before the decoder is ready are kept (fixes the black mirror picture); minSdk 21.
 - 1.2.5: merges the Wallpaper settings (off, one picture or rotate, interval, motion) with 1.2.4; the Wallpaper row sits after Clock time zone in Settings.
 
+## Wallpapers (1.3.9+)
+- 17 pictures ship in `app/src/main/assets/wallpapers`. The same extra 12 live in `pictures/` with `pictures/index.json`; `WallpaperUpdater` downloads listed files that the TV lacks into the app folder `files/wallpapers`, and `WallpaperView` reads both places.
+
 ## Built-in AirPlay receiver (1.3.0+)
 - Code in `com.mb.airplay` (kept in that package because the native JNI names depend on it), native part in `app/src/main/cpp`, sources of RPiPlay in `rpiplay/` and `libplist/` at the repo root. There is no separate AirPlay app: do not install `com.mb.airplayreceiver`.
 - `AirPlayHost` starts the receiver with the launcher and opens the mirror screen when a phone connects. Licence: RPiPlay is GPL-3.0, so releases of this app follow GPL-3.0.

@@ -26,12 +26,25 @@ object AirPlayHost : AirPlayCore.Listener {
     @Volatile private var videoH = 0
 
     /** Starts the receiver once (safe to call again). Called when the launcher starts. */
+    @Volatile private var starting = false
     @Synchronized fun ensureStarted(context: Context) {
-        if (core != null) return
+        if (core != null || starting) return
+        starting = true
         app = context.applicationContext
-        val c = AirPlayCore(app, this)
-        core = c
-        Thread { c.start() }.start()
+        // Everything runs in the background: loading the native libraries took part of the launcher start-up time.
+        Thread {
+            val c = AirPlayCore(app, this)
+            core = c
+            c.start()
+        }.start()
+    }
+
+    /** For the AirPlay screen: waits (a moment at most) until the receiver object exists. */
+    fun awaitCore(context: Context): AirPlayCore {
+        ensureStarted(context)
+        var waited = 0
+        while (core == null && waited < 5000) { Thread.sleep(20); waited += 20 }
+        return core ?: throw IllegalStateException("AirPlay receiver did not start")
     }
 
     /** The AirPlay screen asks to receive events; it gets the current state straight away. */

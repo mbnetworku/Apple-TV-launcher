@@ -103,14 +103,14 @@ class StatusIcon(context: Context, private val kind: Int) : View(context) {
                 c.drawCircle(cx, cy, r * 0.17f, fill)
             }
             CONTROL_CENTER -> {
-                // Two vertical sliders make this distinct from the Settings gear beside the panel.
-                val trackWidth = w * 0.16f
+                // Two horizontal toggles, one above the other (landscape), like the tvOS Control Center icon.
+                val trackHeight = h * 0.24f
                 for (i in 0..1) {
-                    val x = w * (0.38f + 0.28f * i)
-                    rect.set(x - trackWidth / 2f, h * 0.16f, x + trackWidth / 2f, h * 0.84f)
-                    c.drawRoundRect(rect, trackWidth / 2f, trackWidth / 2f, paint)
-                    val knobY = if (i == 0) h * 0.38f else h * 0.66f
-                    c.drawCircle(x, knobY, w * 0.11f, fill)
+                    val y = h * (0.32f + 0.36f * i)
+                    rect.set(w * 0.10f, y - trackHeight / 2f, w * 0.90f, y + trackHeight / 2f)
+                    c.drawRoundRect(rect, trackHeight / 2f, trackHeight / 2f, paint)
+                    val knobX = if (i == 0) w * 0.70f else w * 0.30f
+                    c.drawCircle(knobX, y, trackHeight * 0.34f, fill)
                 }
             }
             SEARCH -> {
