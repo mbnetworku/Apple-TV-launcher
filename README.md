@@ -276,6 +276,12 @@ Release builds are signed with the debug key so a new build installs over the ol
 ## Changelog
 
 <details open>
+<summary><b>1.4.2</b> — update pop-up polish</summary>
+
+- The update pop-up cuts long release notes at a word or sentence instead of in the middle of a word.
+</details>
+
+<details>
 <summary><b>1.4.1</b> — new icon and banner, Developer Mode app, smoother rows</summary>
 
 - **New launcher icon:** a TV with a house on its screen, on a midnight-to-violet gradient (adaptive and round-safe), and a new **TV banner** that shows the name *Apple TV Home*.
