@@ -3,6 +3,7 @@ package com.mb.airplay
 import android.app.Dialog
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.text.InputType
@@ -24,11 +25,14 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
     private val dlg = Dialog(if (overlay) android.view.ContextThemeWrapper(act, android.R.style.Theme_DeviceDefault) else act)
     private val panel = LinearLayout(act)
     private val buttons = LinearLayout(act)
-    private var input: EditText? = null
+    private var inputBuf: StringBuilder? = null
+    private var kb: LKeyboard? = null
     private val first = ArrayList<View>()
     private val darkTheme get() = Prefs.dark(act)
 
     private fun dp(v: Int) = Ui.dp(act, v)
+    // Settings > Appearance > Pop-up size: Compact 0.82, Normal 1.0, Large 1.2 (card width, text and keyboard keys).
+    private val scale: Float = when (act.getSharedPreferences("home", Context.MODE_PRIVATE).getInt("dialog_size", 1)) { 0 -> 0.82f; 2 -> 1.2f; else -> 1f }
 
     init {
         dlg.requestWindowFeature(Window.FEATURE_NO_TITLE)
@@ -36,13 +40,14 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
         panel.orientation = LinearLayout.VERTICAL
         // Keep editing dialogs compact enough to feel like pop-ups on a 16:9 TV.
         panel.setPadding(dp(26), dp(22), dp(26), dp(20))
+        // The same glass as the Control Center panel: see-through, with a thin light edge (the screen behind is blurred on Android 12+).
         panel.background = GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
-            if (darkTheme) intArrayOf(0xF2343841.toInt(), 0xF21C1E24.toInt())
-            else intArrayOf(0xF2F8FAFD.toInt(), 0xF2E4EAF3.toInt())
+            if (darkTheme) intArrayOf(0xEE2E3036.toInt(), 0xEE25272C.toInt())
+            else intArrayOf(0xE6F8FAFD.toInt(), 0xE6E4EAF3.toInt())
         ).apply {
-            cornerRadius = dp(24).toFloat()
-            setStroke(dp(1), if (darkTheme) 0x44FFFFFF else 0x667185A0)
+            cornerRadius = dp(26).toFloat()
+            setStroke(dp(1), if (darkTheme) 0x33FFFFFF else 0x667185A0)
         }
         val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         if (icon >= 0) {
@@ -53,42 +58,98 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
         head.addView(TextView(act).apply {
             text = title
             setTextColor(if (darkTheme) Color.WHITE else 0xFF1D2736.toInt())
-            textSize = 23f
+            textSize = 23f * scale
             maxLines = 2
         })
         panel.addView(head)
         if (message != null) panel.addView(TextView(act).apply {
             text = message
             setTextColor(if (darkTheme) 0xFFB8BCC8.toInt() else 0xFF5C687A.toInt())
-            textSize = 16f
+            textSize = 16f * scale
             setPadding(0, dp(10), 0, 0)
         })
         buttons.orientation = LinearLayout.HORIZONTAL
         buttons.gravity = Gravity.END
     }
 
-    /** A text box. */
+    /** A text box with the launcher's own on-screen keyboard under it (password = dots, with a Show key). */
     fun withInput(initial: String, hint: String, password: Boolean = false): TvDialog {
-        val e = EditText(act).apply {
-            setText(initial); setHint(hint); setSingleLine(true)
-            setTextColor(if (darkTheme) Color.WHITE else 0xFF1D2736.toInt())
-            setHintTextColor(if (darkTheme) 0xFF888C98.toInt() else 0xFF758196.toInt())
-            textSize = 19f
-            inputType = if (password) InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD else InputType.TYPE_CLASS_TEXT
-            setSelection(text.length)
-            setPadding(dp(16), dp(10), dp(16), dp(10))
+        val buf = StringBuilder(initial)
+        var shown = !password
+        val field = TextView(act).apply {
+            textSize = 21f * scale; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.START
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setPadding(dp(18), dp(12), dp(18), dp(12))
             background = GradientDrawable().apply {
                 cornerRadius = dp(14).toFloat()
-                setColor(if (darkTheme) 0xFF15161B.toInt() else 0xFFE8EDF5.toInt())
-                setStroke(dp(2), if (darkTheme) 0xFF5A5E6B.toInt() else 0xFF9AA8BB.toInt())
+                setColor(if (darkTheme) 0x33000000 else 0x33FFFFFF)
+                setStroke(dp(1), if (darkTheme) 0x44FFFFFF else 0x669AA8BB)
             }
         }
-        input = e
-        panel.addView(e, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
+        fun refresh() {
+            if (buf.isEmpty()) { field.text = hint; field.setTextColor(if (darkTheme) 0xFF7F8795.toInt() else 0xFF758196.toInt()) }
+            else {
+                field.text = (if (shown) buf.toString() else "\u2022".repeat(buf.length)) + "\u2502"
+                field.setTextColor(if (darkTheme) 0xFFF1F3F7.toInt() else 0xFF1D2736.toInt())
+            }
+        }
+        refresh()
+        inputBuf = buf
+        panel.addView(field, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
+        val keyboard = LKeyboard(act, darkTheme, password, { buf.append(it); refresh() },
+            { if (buf.isNotEmpty()) { buf.deleteCharAt(buf.length - 1); refresh() } },
+            { shown = it; refresh() }, 40, scale)
+        kb = keyboard
+        panel.addView(keyboard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+        // If the launcher keyboard does not work for someone, a normal Android text box with the system keyboard is one press away.
+        val edit = android.widget.EditText(act).apply {
+            visibility = View.GONE; setSingleLine(true); textSize = 21f * scale
+            setTextColor(if (darkTheme) 0xFFF1F3F7.toInt() else 0xFF1D2736.toInt())
+            setPadding(dp(18), dp(12), dp(18), dp(12))
+            background = field.background
+            inputType = if (password) InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_CLASS_TEXT
+            setHint(hint)
+        }
+        panel.addView(edit, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
+        val sys = TextView(act).apply {
+            text = "Use the Android keyboard instead"; textSize = 14f; gravity = Gravity.CENTER
+            isFocusable = true; isClickable = true
+            setPadding(dp(18), dp(8), dp(18), dp(8))
+            fun paint(has: Boolean) {
+                background = GradientDrawable().apply { cornerRadius = dp(12).toFloat(); setColor(if (has) 0xFFF2F2F5.toInt() else 0x00000000) }
+                setTextColor(if (has) 0xFF111111.toInt() else if (darkTheme) 0xFF9AA3B2.toInt() else 0xFF5C687A.toInt())
+            }
+            paint(false)
+            setOnFocusChangeListener { _, has -> paint(has) }
+        }
+        sys.setOnClickListener {
+            edit.setText(buf); edit.setSelection(edit.text.length)
+            field.visibility = View.GONE; keyboard.visibility = View.GONE; sys.visibility = View.GONE
+            edit.visibility = View.VISIBLE
+            edit.addTextChangedListener(object : android.text.TextWatcher {
+                override fun afterTextChanged(e: android.text.Editable?) { buf.setLength(0); buf.append(e?.toString() ?: "") }
+                override fun beforeTextChanged(x: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(x: CharSequence?, a: Int, b: Int, c: Int) {}
+            })
+            dlg.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+            edit.requestFocus()
+            (act.getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).showSoftInput(edit, 0)
+        }
+        panel.addView(sys, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(4) })
+        first.add(sys)
+        // A USB keyboard works too.
+        dlg.setOnKeyListener { _, code, ev ->
+            if (edit.visibility == View.VISIBLE) false
+            else if (ev.action != android.view.KeyEvent.ACTION_DOWN) false
+            else if (code == android.view.KeyEvent.KEYCODE_DEL) { if (buf.isNotEmpty()) { buf.deleteCharAt(buf.length - 1); refresh() }; true }
+            else if (code != android.view.KeyEvent.KEYCODE_ENTER && code != android.view.KeyEvent.KEYCODE_DPAD_CENTER && code != android.view.KeyEvent.KEYCODE_NUMPAD_ENTER && ev.unicodeChar >= 32 && !ev.isCtrlPressed) {
+                buf.append(ev.unicodeChar.toChar()); refresh(); true
+            } else false
+        }
         return this
     }
 
-    fun text(): String = input?.text?.toString() ?: ""
+    fun text(): String = inputBuf?.toString() ?: ""
 
     /** Adds a button. The action runs, then the dialog closes. */
     fun button(label: String, primary: Boolean = false, action: () -> Unit = {}): TvDialog {
@@ -99,9 +160,9 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
             fun paint(has: Boolean) {
                 background = GradientDrawable().apply {
                     cornerRadius = dp(14).toFloat()
-                    setColor(if (has) Color.WHITE else if (primary) 0xFF0A84FF.toInt() else if (darkTheme) 0x33FFFFFF else 0x228191A5)
+                    setColor(if (has) 0xFFF2F2F5.toInt() else if (primary) 0xFF0A84FF.toInt() else if (darkTheme) 0x33FFFFFF else 0x228191A5)
                 }
-                setTextColor(if (has) 0xFF111111.toInt() else if (primary || darkTheme) Color.WHITE else 0xFF354257.toInt())
+                setTextColor(if (has) 0xFF111111.toInt() else if (primary || darkTheme) 0xFFF1F3F7.toInt() else 0xFF354257.toInt())
                 animate().scaleX(if (has) 1.06f else 1f).scaleY(if (has) 1.06f else 1f).setDuration(120).start()
             }
             paint(false)
@@ -110,6 +171,58 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
         }
         buttons.addView(b, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(10) })
         first.add(b)
+        return this
+    }
+
+    // ---- Lists: a scrollable column of full-width rows in the same style as the buttons ----
+    private var listBox: LinearLayout? = null
+
+    private fun listArea(): LinearLayout {
+        listBox?.let { return it }
+        val lb = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
+        // Never taller than about 300 dp: longer lists scroll.
+        val sv = object : android.widget.ScrollView(act) {
+            override fun onMeasure(w: Int, h: Int) = super.onMeasure(w, View.MeasureSpec.makeMeasureSpec(dp(300), View.MeasureSpec.AT_MOST))
+        }.apply { addView(lb); isVerticalScrollBarEnabled = false; clipToPadding = false }
+        panel.addView(sv, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+        listBox = lb
+        return lb
+    }
+
+    private fun listRow(label: String, ticked: Boolean?, focusFirst: Boolean, onClick: (TextView) -> Unit): TextView {
+        val t = TextView(act).apply {
+            text = (if (ticked == true) "\u2713  " else if (ticked == false) "     " else "") + label
+            textSize = 17f; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+            setPadding(dp(18), dp(10), dp(18), dp(10))
+            isFocusable = true; isClickable = true; isFocusableInTouchMode = true
+            fun paint(has: Boolean) {
+                // Same colours as the rows on the Settings pages.
+                background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(if (has) 0xFFF2F2F5.toInt() else if (darkTheme) 0x33FFFFFF else 0x188191A5) }
+                setTextColor(if (has) 0xFF111111.toInt() else if (darkTheme) 0xFFF1F3F7.toInt() else 0xFF1D2736.toInt())
+            }
+            paint(false)
+            setOnFocusChangeListener { _, has -> paint(has) }
+            setOnClickListener { onClick(this) }
+        }
+        listArea().addView(t, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4) })
+        if (focusFirst) first.add(0, t)
+        return t
+    }
+
+    /** A list of choices. Picking one runs onPick(index) and closes the dialog. selected = the current choice (gets the focus and a tick). */
+    fun items(labels: List<String>, selected: Int = -1, onPick: (Int) -> Unit): TvDialog {
+        labels.forEachIndexed { i, l ->
+            listRow(l, if (selected >= 0) i == selected else null, i == maxOf(selected, 0)) { onPick(i); dlg.dismiss() }
+        }
+        return this
+    }
+
+    /** A list of tick rows. OK ticks or unticks a row (the dialog stays open); the result is read from the checked array. */
+    fun checks(labels: List<String>, checked: BooleanArray): TvDialog {
+        labels.forEachIndexed { i, l ->
+            listRow(l, checked[i], i == 0) { t -> checked[i] = !checked[i]; t.text = (if (checked[i]) "\u2713  " else "     ") + l }
+        }
         return this
     }
 
@@ -122,13 +235,19 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
         dlg.window?.apply {
             if (overlay) setType(if (android.os.Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE)
             // Cap width and leave a clear margin so this reads as a dialog, not another full screen.
-            setLayout(minOf(dp(520), act.resources.displayMetrics.widthPixels - dp(96)), WindowManager.LayoutParams.WRAP_CONTENT)
+            setLayout(minOf((if (kb != null) dp(620) else dp(520)) * scale, (act.resources.displayMetrics.widthPixels - dp(60)).toFloat()).toInt(), WindowManager.LayoutParams.WRAP_CONTENT)
             setGravity(Gravity.CENTER)
-            setDimAmount(0.75f)
-            if (input != null) setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
+            setDimAmount(0.65f)
+            // The system keyboard stays hidden unless "Use the Android keyboard instead" is chosen.
+            setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
+            // Real glass: the screen behind the panel is blurred (Android 12 and later).
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                attributes = attributes.apply { blurBehindRadius = 40 }
+            }
         }
         dlg.show()
-        (input ?: first.firstOrNull())?.requestFocus()
+        (kb?.firstKey() ?: first.firstOrNull())?.requestFocus()
         return this
     }
 }

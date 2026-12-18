@@ -159,6 +159,7 @@ class SettingsActivity : Activity() {
             "wifi" -> { direct = true; showWifi(0) }
             "bt" -> { direct = true; showBluetooth(0) }
             "network" -> { direct = true; showNetwork(0) }
+            "datetime" -> { direct = true; showDateTime(0) }
             // AirPlay is built in: open its own screen (kept so old shortcuts still work).
             "airplay" -> { startActivity(Intent(this, com.mb.airplay.MainActivity::class.java)); finish() }
             "appearance" -> showAppearance(0)
@@ -201,7 +202,8 @@ class SettingsActivity : Activity() {
         // System broadcasts only; Android 13+ wants the export flag spelled out.
         if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, f, Context.RECEIVER_EXPORTED) else registerReceiver(receiver, f)
         // Numbers on the main list (free storage) and the Storage page must never be out of date.
-        if (page == "main" && resumedBefore) showMain(currentFocus?.let { list.indexOfChild(it) }?.takeIf { it >= 0 } ?: lastMainIndex)
+        if (page == "appsizes" && resumedBefore) showAppSizes(currentFocus?.let { focusIndexOf(it) }?.takeIf { it >= 0 } ?: 0)
+        if (page == "main" && resumedBefore) showMain(currentFocus?.let { focusIndexOf(it) }?.takeIf { it >= 0 } ?: lastMainIndex)
         resumedBefore = true
         handler.removeCallbacks(storageLive)
         handler.postDelayed(storageLive, 4000)
@@ -222,8 +224,30 @@ class SettingsActivity : Activity() {
             "main" -> finish()
             "wallpaper", "favs" -> showHomeScreen(0)
             "storage", "boost" -> showGeneral(0)
+            "appsizes" -> showStorage(3)
             "network" -> showWifi(0)
             else -> showMain(lastMainIndex)
+        }
+    }
+
+    private fun blend(a: Int, b: Int, t: Float): Int {
+        fun ch(s: Int) = (((a shr s) and 255) * (1 - t) + ((b shr s) and 255) * t).toInt()
+        return (0xFF shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
+    }
+    private fun accentFor(title: String): Int? {
+        val t = title.lowercase()
+        return when {
+            t.contains("network") || t.contains("wi-fi") || t.contains("bluetooth") || t.contains("airplay") -> 0xFF2F7DE1.toInt()
+            t.contains("home screen") || t.contains("icon size") || t.contains("favorite") || t.contains("start-up") -> 0xFF5B5FC7.toInt()
+            t.contains("wallpaper") || t.contains("slideshow") || t.contains("change every") || t.contains("motion") -> 0xFF1F9BB5.toInt()
+            t.contains("appearance") -> 0xFF8A5BD0.toInt()
+            t.contains("control center") || t.contains("top bar") -> 0xFF5C7AA8.toInt()
+            t.contains("sound") -> 0xFFD0587A.toInt()
+            t.contains("date") || t.contains("time") || t.contains("clock") -> 0xFFE0903A.toInt()
+            t.contains("storage") || t.contains("speed") || t.contains("animation") -> 0xFF3FA66B.toInt()
+            t.contains("software") || t.contains("update") -> 0xFF2FA89A.toInt()
+            t.contains("system") -> 0xFF7C8594.toInt()
+            else -> null
         }
     }
 
@@ -235,10 +259,9 @@ class SettingsActivity : Activity() {
         leftTitle.setTextColor(rowTitleColor)
         leftSub.setTextColor(rowSubtitleColor)
         iconBox.removeAllViews()
-        iconBox.background = GradientDrawable().apply {
-            cornerRadius = dp(44).toFloat()
-            setColor(if (darkMode) 0xFF28313F.toInt() else 0xFF8B9BB5.toInt())
-        }
+        // One calm colour for every Settings icon.
+        val base = if (darkMode) 0xFF28313F.toInt() else 0xFF8B9BB5.toInt()
+        iconBox.background = GradientDrawable().apply { cornerRadius = dp(44).toFloat(); setColor(base) }
         if (kind >= 0) {
             iconBox.addView(StatusIcon(this, kind), FrameLayout.LayoutParams(minOf(dp(100), iconBox.layoutParams?.width ?: dp(100)), minOf(dp(100), iconBox.layoutParams?.width ?: dp(100)), Gravity.CENTER))
         } else {
@@ -265,13 +288,33 @@ class SettingsActivity : Activity() {
         }
     }
 
-    private fun row(title: String, sub: String? = null, onFocus: (() -> Unit)? = null, compact: Boolean = false, onClick: () -> Unit): View {
+    // value: a short grey text on the right of a one-line row (like tvOS). sub: a second line under the title.
+    private fun row(title: String, sub: String? = null, onFocus: (() -> Unit)? = null, compact: Boolean = false, value: String? = null, onClick: () -> Unit): View {
+        // Every page gets the same compact one-line row, whatever way the page was written:
+        //  - "Name: value" in the title is split into the name (left) and the value (right, grey);
+        //  - a short second line becomes the value on the right;
+        //  - a long second line moves to the description in the left panel (shown while the row is selected).
+        var title = title; var value = value; var sub = sub
+        if (!compact) {
+            if (value == null) {
+                val i = title.indexOf(": ")
+                if (i in 1..32 && title.indexOf(": ", i + 2) < 0 && i + 2 < title.length) { value = title.substring(i + 2); title = title.substring(0, i) }
+            }
+            if (!sub.isNullOrBlank() && value == null && sub.length <= 28) { value = sub; sub = null }
+        }
+        val desc = if (!compact && !sub.isNullOrBlank()) sub else null
+        if (!compact) sub = null
+        val focusCb: (() -> Unit)? = if (desc == null) onFocus else ({
+            onFocus?.invoke()
+            if (onFocus == null) setLeft(title, desc)
+            else if (!leftSub.text.toString().contains(desc)) leftSub.text = (leftSub.text.toString() + "\n" + desc).trim()
+        })
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            val verticalPadding = dp(if (compact) 4 else 11)
-            setPadding(dp(20), verticalPadding, dp(18), verticalPadding)
-            background = GradientDrawable().apply { cornerRadius = dp(16).toFloat(); setColor(rowColor) }
+            val verticalPadding = dp(if (compact) 4 else 7)
+            setPadding(dp(18), verticalPadding, dp(14), verticalPadding)
+            background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(rowColor) }
             isFocusable = true
             isClickable = true
             isFocusableInTouchMode = true
@@ -280,29 +323,53 @@ class SettingsActivity : Activity() {
                 false
             }
         }
-        val t = TextView(this).apply { text = title; setTextColor(rowTitleColor); textSize = 19f; maxLines = 1; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) }
+        val t = TextView(this).apply { text = title; setTextColor(rowTitleColor); textSize = 17f; maxLines = 1; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) }
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         col.addView(t)
         var s: TextView? = null
         if (!sub.isNullOrBlank()) {
-            s = TextView(this).apply { text = sub; setTextColor(rowSubtitleColor); textSize = 13f; maxLines = 1 }
+            s = TextView(this).apply { text = sub; setTextColor(rowSubtitleColor); textSize = 12f; maxLines = 1 }
             col.addView(s)
         }
         box.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
-        val arrow = TextView(this).apply { text = "\u203A"; setTextColor(rowArrowColor); textSize = 24f }
+        var valueView: TextView? = null
+        if (!value.isNullOrBlank()) {
+            valueView = TextView(this).apply {
+                text = value; setTextColor(rowSubtitleColor); textSize = 14f; maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END; maxWidth = dp(330); gravity = Gravity.END
+            }
+            box.addView(valueView, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(10) })
+        }
+        val arrow = TextView(this).apply { text = "\u203A"; setTextColor(rowArrowColor); textSize = 22f }
         box.addView(arrow)
         box.setOnFocusChangeListener { v, has ->
             // Like tvOS: the selected row is a bright white card with dark text, in dark and light mode, and it lifts with a shadow.
             (v.background as GradientDrawable).setColor(if (has) 0xFFF2F2F5.toInt() else rowColor)
             t.setTextColor(if (has) 0xFF111111.toInt() else rowTitleColor)
             s?.setTextColor(if (has) 0xFF4A4F5A.toInt() else rowSubtitleColor)
+            valueView?.setTextColor(if (has) 0xFF4A4F5A.toInt() else rowSubtitleColor)
             arrow.setTextColor(if (has) 0xFF4A4F5A.toInt() else rowArrowColor)
-            v.animate().scaleX(if (has) 1.04f else 1f).scaleY(if (has) 1.04f else 1f).translationZ(if (has) dp(12).toFloat() else 0f).setDuration(160).start()
-            if (has) { Tick.play(this, 0); onFocus?.invoke() }
+            v.animate().scaleX(if (has) 1.03f else 1f).scaleY(if (has) 1.03f else 1f).translationZ(if (has) dp(10).toFloat() else 0f).setDuration(160).start()
+            if (has) { Tick.play(this, 0); focusCb?.invoke() }
         }
         box.setOnClickListener { Tick.play(this, 1); onClick() }
-        list.addView(box, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(if (compact) 4 else 6) })
+        list.addView(box, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(if (compact) 3 else 4) })
         return box
+    }
+
+    // A small grey group title in the main list ("CONNECTIONS", "TV"...). It cannot be focused.
+    private fun header(text: String) {
+        list.addView(TextView(this).apply {
+            this.text = text.uppercase(); textSize = 12f; setTextColor(rowSubtitleColor); letterSpacing = 0.1f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setPadding(dp(20), dp(12), 0, dp(3))
+        }, LinearLayout.LayoutParams(-1, -2))
+    }
+    // Position of a view among the focusable rows (headers do not count).
+    private fun focusIndexOf(v: View): Int {
+        var n = 0
+        for (i in 0 until list.childCount) { val c = list.getChildAt(i); if (c === v) return n; if (c.isFocusable) n++ }
+        return -1
     }
 
     private fun startPage(name: String) {
@@ -313,9 +380,14 @@ class SettingsActivity : Activity() {
         list.removeAllViews()
     }
 
+    // Focus the index-th selectable row (group titles do not count). The first row also scrolls the page back to the top.
     private fun focusAt(index: Int) {
-        val i = index.coerceIn(0, maxOf(0, list.childCount - 1))
-        list.getChildAt(i)?.post { list.getChildAt(i)?.requestFocus() }
+        val rows = (0 until list.childCount).map { list.getChildAt(it) }.filter { it.isFocusable }
+        val target = rows.getOrNull(index.coerceIn(0, maxOf(0, rows.size - 1))) ?: return
+        target.post {
+            target.requestFocus()
+            if (index <= 0) { var p = list.parent; while (p != null && p !is android.widget.ScrollView) p = p.parent; (p as? android.widget.ScrollView)?.scrollTo(0, 0) }
+        }
     }
 
     private fun openSystem(action: String) {
@@ -332,7 +404,7 @@ class SettingsActivity : Activity() {
     // AirPlay is part of the launcher: open its own settings (name, password, connection approval).
     private fun openAirPlaySettings() {
         runCatching { startActivity(Intent(this, com.mb.airplay.SettingsActivity::class.java)) }
-            .onFailure { Toast.makeText(this, "Could not open AirPlay settings", Toast.LENGTH_SHORT).show() }
+            .onFailure { LToast.show(this, "Could not open AirPlay settings") }
     }
 
     private fun currentSsid(): String {
@@ -352,7 +424,7 @@ class SettingsActivity : Activity() {
         return s
     }
 
-    // Main list, grouped the way tvOS groups Settings: seven rows instead of twenty-three.
+    // Main list in four groups, one compact line per item (the value on the right, the longer description in the left pane).
     private fun showMain(focusIndex: Int) {
         startPage("main")
         val home = getSharedPreferences("home", Context.MODE_PRIVATE)
@@ -361,26 +433,32 @@ class SettingsActivity : Activity() {
         lastFree = dataSpace().free
         val net = networks()
         val netSummary = if (net.isEmpty()) "Not connected" else net.joinToString("  \u00B7  ") { "${it.kind} ${it.ip ?: ""}".trim() }
-        row("Network", netSummary, { setLeft("Network", netSummary, StatusIcon.WIFI) }) { lastMainIndex = 0; showWifi(0) }
-        row("Bluetooth", btState, { setLeft("Bluetooth", btState, StatusIcon.BLUETOOTH) }) { lastMainIndex = 1; showBluetooth(0) }
-        row("Home screen", "Icon size, favorite apps, start-up input and wallpaper", { setLeft("Home screen", "Icons and wallpaper") }) { lastMainIndex = 2; showHomeScreen(0) }
-        row("Appearance", if (darkMode) "Dark mode" else "Light mode", { setLeft("Appearance", if (darkMode) "Dark mode" else "Light mode", StatusIcon.GEAR) }) {
-            lastMainIndex = 3
-            showAppearance(0)
-        }
         val h24 = home.getBoolean("clock24", false)
-        row("Date and time", if (h24) "24-hour clock" else "12-hour clock", { setLeft("Date and time", if (h24) "24-hour clock" else "12-hour clock") }) { lastMainIndex = 4; showDateTime(0) }
         val tickOn = Tick.enabled(this)
-        row("Sound", "Sound effects: " + if (tickOn) "On" else "Off", { setLeft("Sound", "Sound effects: " + if (tickOn) "On" else "Off") }) { lastMainIndex = 5; showSound(0) }
         val storage = storageSummary()
-        row("Storage and speed", storage, { setLeft("Storage and speed", storage) }) { lastMainIndex = 6; showGeneral(0) }
-        row("System", "Display, apps, language, accessibility and more", { setLeft("System", "Open the TV settings") }) { lastMainIndex = 7; showSystem(0) }
-        row("AirPlay", "TV name, password and connection approval", {
-            setLeft("AirPlay", "Name and password", StatusIcon.AIRPLAY)
-        }) { openAirPlaySettings() }
         val ver = UpdateChecker.currentVersion(this)
-        row("Software update", "Version $ver · automatic check: " + if (UpdateChecker.autoOn(this)) "On" else "Off", { setLeft("Software update", "Version $ver") }) { lastMainIndex = if (list.childCount > 0) list.childCount - 1 else 0; showUpdate(0) }
-        row("Control Center", "Choose what the panel shows", { setLeft("Control Center", "Tiles and buttons", StatusIcon.CONTROL_CENTER) }) { lastMainIndex = if (list.childCount > 0) list.childCount - 1 else 0; showControlCenterSettings(0) }
+        val autoOn = UpdateChecker.autoOn(this)
+
+        header("Connections")
+        row("Network", onFocus = { setLeft("Network", netSummary, StatusIcon.WIFI) }, value = netSummary) { lastMainIndex = 0; showWifi(0) }
+        row("Bluetooth", onFocus = { setLeft("Bluetooth", "Remotes, headphones and game controllers", StatusIcon.BLUETOOTH) }, value = btState) { lastMainIndex = 1; showBluetooth(0) }
+        row("AirPlay", onFocus = { setLeft("AirPlay", "TV name, password and connection approval for iPhone and Mac", StatusIcon.AIRPLAY) }) { openAirPlaySettings() }
+
+        header("Personalise")
+        row("Home screen", onFocus = { setLeft("Home screen", "Icon size, favorite apps, start-up input and wallpaper") }) { lastMainIndex = 3; showHomeScreen(0) }
+        row("Appearance", onFocus = { setLeft("Appearance", "Light or dark look for the launcher", StatusIcon.GEAR) }, value = if (darkMode) "Dark" else "Light") { lastMainIndex = 4; showAppearance(0) }
+        row("Control Center", onFocus = { setLeft("Control Center", "Choose the tiles and buttons in the panel", StatusIcon.CONTROL_CENTER) }) { lastMainIndex = 5; showControlCenterSettings(0) }
+        row("Top bar", onFocus = { setLeft("Top bar", "Show or hide the buttons at the top of the home screen", StatusIcon.CONTROL_CENTER) }) { lastMainIndex = 6; showTopBar(0) }
+
+        header("TV")
+        row("Sound", onFocus = { setLeft("Sound", "Sound effects: " + Tick.modeName(Tick.mode(this))) }, value = if (tickOn) Tick.modeName(Tick.mode(this)) else "Off") { lastMainIndex = 7; showSound(0) }
+        row("Date and time", onFocus = { setLeft("Date and time", if (h24) "24-hour clock" else "12-hour clock") }, value = if (h24) "24-hour" else "12-hour") { lastMainIndex = 8; showDateTime(0) }
+        row("Storage and speed", onFocus = { setLeft("Storage and speed", storage) }, value = storage) { lastMainIndex = 9; showGeneral(0) }
+        row("System", onFocus = { setLeft("System", "Display, apps, language, accessibility and more") }) { lastMainIndex = 10; showSystem(0) }
+
+        header("About")
+        row("About this TV", onFocus = { setLeft("About this TV", "Launcher version, Android version, storage and how long the TV has been on", StatusIcon.GEAR) }, value = "Android " + android.os.Build.VERSION.RELEASE) { lastMainIndex = 11; showAbout(0) }
+        row("Software update", onFocus = { setLeft("Software update", "Version $ver \u00B7 automatic check " + if (autoOn) "on" else "off") }, value = "Version $ver") { lastMainIndex = 12; showUpdate(0) }
         focusAt(focusIndex)
     }
 
@@ -394,8 +472,77 @@ class SettingsActivity : Activity() {
         Triple("datetime", "Date and time", "Round button for the clock settings"),
         Triple("accessibility", "Accessibility", "Round button for accessibility"),
         Triple("apps", "Search", "Round button that opens Spotlight search"),
-        Triple("airplay", "AirPlay", "Round button for the AirPlay screen")
+        Triple("airplay", "AirPlay", "Round button for the AirPlay screen"),
+        Triple("recents", "Recent apps", "Round button to see and close recent apps")
     )
+
+    // Shortcuts the user added (line: id TAB label TAB S|A TAB action or package).
+    private fun customLines(home: android.content.SharedPreferences) = (home.getString("cc_custom", "") ?: "").split("\n").filter { it.split("\t").size >= 4 }
+
+    // An on/off row with a switch, like the Control Center page.
+    private fun switchRow(label: String, desc: String, on: Boolean, kind: Int = -1, onChange: (Boolean) -> Unit): View {
+        val box = row(label, null, { setLeft(label, desc, kind) }) { }
+        var state = on
+        val pill = SwitchPill(this, on)
+        (box as LinearLayout).removeViewAt(box.childCount - 1)
+        box.addView(pill, LinearLayout.LayoutParams(-2, -2))
+        val prev = box.onFocusChangeListener
+        box.setOnFocusChangeListener { v, has -> prev?.onFocusChange(v, has); pill.focused = has }
+        box.setOnClickListener { Tick.play(this, 1); state = !state; pill.on = state; onChange(state) }
+        return box
+    }
+
+    // Settings > Top bar: show or hide each button at the top of the home screen (the Settings gear always stays).
+    private fun showTopBar(focusIndex: Int) {
+        startPage("topbar")
+        val home = getSharedPreferences("home", Context.MODE_PRIVATE)
+        val hidden = (home.getString("top_hidden", "") ?: "").split(',').filter { it.isNotEmpty() }.toMutableSet()
+        fun item(key: String, label: String, desc: String, kind: Int) =
+            switchRow(label, desc, key !in hidden, kind) { on ->
+                if (on) hidden.remove(key) else hidden.add(key)
+                home.edit().putString("top_hidden", hidden.joinToString(",")).apply()
+            }
+        item("input", "TV Input", "The Input button (shown only on a TV that has inputs)", StatusIcon.INPUT)
+        item("network", "Network", "An icon showing Wi-Fi or the Ethernet cable", StatusIcon.WIFI)
+        item("recents", "Recent apps", "See the apps you used lately and close them", StatusIcon.RECENTS)
+        item("clock", "Clock", "The time (opens Date and time)", -1)
+        item("cc", "Control Center", "The button that opens the Control Center", StatusIcon.CONTROL_CENTER)
+        row("Show everything again", null, { setLeft("Top bar", "Brings back every button.", StatusIcon.CONTROL_CENTER) }) {
+            home.edit().remove("top_hidden").apply(); showTopBar(0)
+        }
+        focusAt(focusIndex)
+    }
+
+    // Choices for "Add a shortcut": Android settings screens and installed apps.
+    private val settingChoices = listOf(
+        "Display" to Settings.ACTION_DISPLAY_SETTINGS, "Apps" to Settings.ACTION_APPLICATION_SETTINGS,
+        "Language" to Settings.ACTION_LOCALE_SETTINGS, "Wi-Fi (TV screen)" to Settings.ACTION_WIFI_SETTINGS,
+        "Bluetooth (TV screen)" to Settings.ACTION_BLUETOOTH_SETTINGS, "Sound (TV screen)" to Settings.ACTION_SOUND_SETTINGS,
+        "Storage" to Settings.ACTION_INTERNAL_STORAGE_SETTINGS, "Location" to Settings.ACTION_LOCATION_SOURCE_SETTINGS,
+        "Network" to Settings.ACTION_WIRELESS_SETTINGS, "Developer options" to Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS,
+        "Usage access" to Settings.ACTION_USAGE_ACCESS_SETTINGS, "Privacy" to Settings.ACTION_PRIVACY_SETTINGS,
+        "All settings" to Settings.ACTION_SETTINGS
+    )
+
+    private fun addShortcut(home: android.content.SharedPreferences) {
+        fun save(label: String, type: String, target: String) {
+            val lines = customLines(home).toMutableList()
+            lines.add(listOf(System.currentTimeMillis().toString(), label.replace('\t', ' ').replace('\n', ' '), type, target).joinToString("\t"))
+            home.edit().putString("cc_custom", lines.joinToString("\n")).apply()
+            showControlCenterSettings(ccItems.size + lines.size - 1)
+        }
+        com.mb.airplay.TvDialog(this, "Add a shortcut", "A new round button in the Control Center. What should it open?")
+            .items(listOf("An Android setting", "An app")) { w ->
+                if (w == 0) com.mb.airplay.TvDialog(this, "Android setting")
+                    .items(settingChoices.map { it.first }) { i -> save(settingChoices[i].first, "S", settingChoices[i].second) }.button("Cancel").show()
+                else {
+                    val apps = (home.getString("applist", "") ?: "").split("\n").mapNotNull { l -> l.split("\t").takeIf { it.size >= 2 }?.let { it[0] to it[1] } }
+                    if (apps.isEmpty()) LToast.show(this, "Open the home screen once, then try again")
+                    else com.mb.airplay.TvDialog(this, "App")
+                        .items(apps.map { it.second }) { i -> save(apps[i].second, "A", apps[i].first) }.button("Cancel").show()
+                }
+            }.button("Cancel").show()
+    }
 
     private fun showControlCenterSettings(focusIndex: Int) {
         startPage("controlcenter")
@@ -408,6 +555,7 @@ class SettingsActivity : Activity() {
         iconBox.removeAllViews()
         iconBox.background = null
         val preview = CcPreview(this, hidden)
+        preview.extra = customLines(home).map { l -> l.split("\t").let { "c:" + it[0] to it[1] } }
         iconBox.addView(preview, FrameLayout.LayoutParams(-1, -1))
         fun setTexts(title: String, sub: String) {
             leftTitle.text = title; leftSub.text = sub
@@ -416,17 +564,14 @@ class SettingsActivity : Activity() {
         setTexts("Control Center", "Choose what the panel shows. Power Off and the network tile are always there.")
 
         val pills = ArrayList<SwitchPill>()
-        val subs = ArrayList<TextView>()
-        ccItems.forEach { (key, label, what) ->
+        (ccItems + customLines(home).map { l -> l.split("\t").let { Triple("c:" + it[0], it[1], "A shortcut you added") } }).forEach { (key, label, what) ->
             val on = key !in hidden
-            val box = row(label, if (on) "Shown" else "Hidden", { preview.focus = key; preview.invalidate(); setTexts(label, what) }) { }
+            val box = row(label, null, { preview.focus = key; preview.invalidate(); setTexts(label, what) }) { }
             // Swap the arrow for a switch.
             val pill = SwitchPill(this, on)
             box.let { it as LinearLayout }.removeViewAt(box.let { it as LinearLayout }.childCount - 1)
             (box as LinearLayout).addView(pill, LinearLayout.LayoutParams(-2, -2))
             pills.add(pill)
-            val sub = (box.getChildAt(0) as LinearLayout).getChildAt(1) as TextView
-            subs.add(sub)
             val prev = box.onFocusChangeListener
             box.setOnFocusChangeListener { v, has -> prev?.onFocusChange(v, has); pill.focused = has }
             box.setOnClickListener {
@@ -434,42 +579,209 @@ class SettingsActivity : Activity() {
                 if (key in hidden) hidden.remove(key) else hidden.add(key)
                 save()
                 pill.on = key !in hidden
-                sub.text = if (pill.on) "Shown" else "Hidden"
                 preview.invalidate()
             }
         }
-        row("Show everything again", "Switch every tile and button back on", { preview.focus = null; preview.invalidate(); setTexts("Show everything", "Brings back every tile and button.") }) {
+        row("Add a shortcut", null, { preview.focus = null; preview.invalidate(); setTexts("Add a shortcut", "Add your own round button: an Android setting or an app.") }) { addShortcut(home) }
+        if (customLines(home).isNotEmpty()) row("Remove a shortcut", null, { preview.focus = null; preview.invalidate(); setTexts("Remove a shortcut", "Delete a button you added.") }) {
+            val lines = customLines(home)
+            com.mb.airplay.TvDialog(this, "Remove a shortcut")
+                .items(lines.map { it.split("\t")[1] }) { i ->
+                    home.edit().putString("cc_custom", lines.filterIndexed { j, _ -> j != i }.joinToString("\n")).apply()
+                    showControlCenterSettings(0)
+                }.button("Cancel").show()
+        }
+        row("Show everything again", null, { preview.focus = null; preview.invalidate(); setTexts("Show everything", "Brings back every tile and button.") }) {
             hidden.clear(); save()
             pills.forEach { it.on = true }
-            subs.forEach { it.text = "Shown" }
             preview.invalidate()
         }
         focusAt(focusIndex)
     }
 
+    // About this TV: versions, storage, memory and how long the TV has been on. Refreshes itself when the minute changes.
+    private var aboutSig = ""
+    private fun runningText(): String {
+        val mins = (android.os.SystemClock.elapsedRealtime() / 60000).toInt()
+        val d = mins / 1440; val h = (mins % 1440) / 60; val m = mins % 60
+        return if (d > 0) "${d} d ${h} h ${m} min" else if (h > 0) "${h} h ${m} min" else "${m} min"
+    }
+    private fun deviceName(): String =
+        getSharedPreferences("home", Context.MODE_PRIVATE).getString("device_name_local", null)
+            ?: runCatching { Settings.Global.getString(contentResolver, "device_name") }.getOrNull()?.takeIf { it.isNotBlank() }
+            ?: android.os.Build.MODEL
+
+    // Renames the TV: tries Android\u2019s own device name (and the Bluetooth name); if Android does not allow that, the name is kept in the launcher.
+    private fun renameDevice() {
+        val d = com.mb.airplay.TvDialog(this, "Name of this TV", "How this Android TV box is called (for example in Bluetooth and on your network).").withInput(deviceName(), "For example Living Room TV")
+        d.button("Save", primary = true) {
+            val v = d.text().trim().take(40)
+            if (v.isEmpty()) { LToast.show(this, "The name cannot be empty"); return@button }
+            val sys = runCatching { Settings.Global.putString(contentResolver, "device_name", v) }.getOrDefault(false)
+            runCatching { Settings.Secure.putString(contentResolver, "bluetooth_name", v) }
+            runCatching { bt?.name = v }
+            getSharedPreferences("home", Context.MODE_PRIVATE).edit().putString("device_name_local", v).apply()
+            LToast.show(this, if (sys) "Renamed to $v" else "Saved as $v in the launcher. Android keeps its own name until it allows the change.")
+            showAbout(0)
+        }.button("Cancel").show()
+    }
+
+    private fun showAbout(focusIndex: Int) {
+        startPage("about")
+        val pi = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull()
+        @Suppress("DEPRECATION")
+        val build = pi?.let { if (android.os.Build.VERSION.SDK_INT >= 28) it.longVersionCode else it.versionCode.toLong() } ?: 0L
+        val flavor = if (pi?.versionName?.contains("legacy", true) == true) "legacy" else "modern"
+        val ver = (pi?.versionName ?: "").substringBefore("-")
+        val mi = ActivityManager.MemoryInfo()
+        (getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(mi)
+        val clock24 = getSharedPreferences("home", Context.MODE_PRIVATE).getBoolean("clock24", false)
+        val started = java.text.SimpleDateFormat(if (clock24) "d MMM, HH:mm" else "d MMM, h:mm a", Locale.getDefault())
+            .format(java.util.Date(System.currentTimeMillis() - android.os.SystemClock.elapsedRealtime()))
+        val running = runningText()
+        aboutSig = running
+        fun info(title: String, value: String, desc: String) = row(title, null, { setLeft(title, desc, StatusIcon.GEAR) }, value = value) { }
+        val dm = resources.displayMetrics
+        val net = networks().joinToString("  \u00B7  ") { "${it.kind} ${it.ip ?: ""}".trim() }.ifEmpty { "Not connected" }
+        header("This TV")
+        row("Name", null, { setLeft("Name", "${deviceName()}\nPress OK to rename this TV", StatusIcon.GEAR) }, value = deviceName()) { renameDevice() }
+        info("Model", (android.os.Build.MANUFACTURER.replaceFirstChar { it.uppercase() } + " " + android.os.Build.MODEL).trim(), "The TV box model")
+        info("Product", android.os.Build.PRODUCT + "  \u00B7  " + android.os.Build.DEVICE, "Product and device code names")
+        info("Hardware", android.os.Build.HARDWARE + if (android.os.Build.BOARD.isNotBlank()) "  \u00B7  " + android.os.Build.BOARD else "", "Chip platform and board")
+        info("Processor", (if (android.os.Build.VERSION.SDK_INT >= 21) android.os.Build.SUPPORTED_ABIS.joinToString(", ") else android.os.Build.CPU_ABI) + "  \u00B7  ${Runtime.getRuntime().availableProcessors()} cores", "CPU type and number of cores")
+        info("Screen", "${dm.widthPixels} x ${dm.heightPixels}  \u00B7  ${dm.densityDpi} dpi", "The screen size the launcher sees")
+        header("Software")
+        info("Android version", "Android ${android.os.Build.VERSION.RELEASE}  (API ${android.os.Build.VERSION.SDK_INT})", "The operating system of this TV box")
+        if (android.os.Build.VERSION.SDK_INT >= 23) info("Security patch", android.os.Build.VERSION.SECURITY_PATCH, "Date of the last Android security update")
+        info("Build number", android.os.Build.DISPLAY, "The firmware build of the TV box")
+        info("Built on", java.text.SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(java.util.Date(android.os.Build.TIME)), "When this firmware was built")
+        info("Kernel", (System.getProperty("os.version") ?: "unknown"), "The Linux kernel version")
+        info("Launcher", "$ver  \u00B7  build $build  \u00B7  $flavor", "Apple TV Home version, build number and which edition is installed")
+        row("System update (Android)", null, { setLeft("System update", "Open Android\u2019s own software update screen", StatusIcon.GEAR) }) { openSystem("android.settings.SYSTEM_UPDATE_SETTINGS") }
+        row("Android\u2019s own About page", null, { setLeft("About (Android)", "Open the About screen of the Android box itself", StatusIcon.GEAR) }) { openSystem(Settings.ACTION_DEVICE_INFO_SETTINGS) }
+        header("Storage and memory")
+        val st = storageSummary()
+        row("Storage", null, { setLeft("Storage", st, StatusIcon.GEAR) }, value = st) { showStorage(0) }
+        val mem = "${size(mi.availMem)} free of ${size(mi.totalMem)}"
+        info("Memory (RAM)", mem, "Free memory right now and the total of the TV box")
+        header("Network")
+        info("Connection", net, "How the TV is connected right now")
+        header("Time")
+        info("Running for", running, "How long the TV has been on since it was last started")
+        info("Started", started, "When the TV was last started")
+        info("Time zone", java.util.TimeZone.getDefault().id, "The time zone of the TV")
+        info("Language", Locale.getDefault().displayName, "The language of the TV")
+        focusAt(focusIndex)
+    }
+
+    // Storage > Apps and app data: every installed app with its size, data and cache (largest first). OK opens its app info.
+    private class AppSize(val pkg: String, val label: String, val code: Long, val data: Long, val cache: Long, val exact: Boolean, val enabled: Boolean, val system: Boolean)
+
+    // The things the launcher can do to an app. Android keeps Disable, Force stop and Clear data inside its own App info screen
+    // (an app cannot press them for another app), so "Open app info" goes straight there; the rest is done here.
+    private fun manageApp(a: AppSize) {
+        val home = getSharedPreferences("home", Context.MODE_PRIVATE)
+        val hiddenSet = HashSet(home.getStringSet("hidden", emptySet()) ?: emptySet())
+        val isHidden = a.pkg in hiddenSet
+        val labels = ArrayList<String>(); val actions = ArrayList<() -> Unit>()
+        labels.add(if (a.enabled) "Open app info  (Disable, Force stop, Clear data)" else "Open app info  (Enable, Clear data)")
+        actions.add { runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + a.pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+        labels.add("Stop the app now")
+        actions.add {
+            runCatching { (getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).killBackgroundProcesses(a.pkg) }
+            LToast.show(this, "Stopped " + a.label)
+        }
+        labels.add(if (isHidden) "Show on the home screen" else "Hide from the home screen")
+        actions.add {
+            val h = HashSet(home.getStringSet("hidden", emptySet()) ?: emptySet())
+            if (isHidden) h.remove(a.pkg) else h.add(a.pkg)
+            home.edit().putStringSet("hidden", h).apply()
+            LToast.show(this, if (isHidden) a.label + " is shown on the home screen" else a.label + " is hidden from the home screen")
+        }
+        if (!a.system) {
+            labels.add("Uninstall")
+            actions.add { runCatching { startActivity(Intent(Intent.ACTION_DELETE, android.net.Uri.parse("package:" + a.pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+        }
+        val status = (if (a.enabled) "Enabled" else "Disabled") + (if (a.system) "  \u00B7  System app" else "")
+        com.mb.airplay.TvDialog(this, a.label, status + "\n" + a.pkg)
+            .items(labels) { i -> actions[i]() }
+            .button("Close").show()
+    }
+
+    private fun smallSize(b: Long) = if (b < 1_000_000L) "<1 MB" else size(b)
+
+    @Suppress("DEPRECATION")
+    private fun showAppSizes(focusIndex: Int) {
+        startPage("appsizes")
+        row("Measuring the apps\u2026", null, { setLeft("Apps and app data", "Measuring every app, one moment", -1, STORAGE_COLOR) }) { }
+        focusAt(0)
+        Thread {
+            val pm = packageManager
+            val ssm = if (android.os.Build.VERSION.SDK_INT >= 26) getSystemService(Context.STORAGE_STATS_SERVICE) as android.app.usage.StorageStatsManager else null
+            var denied = false
+            val items = ArrayList<AppSize>()
+            for (ai in runCatching { pm.getInstalledApplications(0) }.getOrDefault(emptyList())) {
+                val label = runCatching { pm.getApplicationLabel(ai).toString() }.getOrDefault(ai.packageName)
+                var code = 0L; var data = 0L; var cache = 0L; var exact = false
+                if (ssm != null) try {
+                    val st = ssm.queryStatsForPackage(android.os.storage.StorageManager.UUID_DEFAULT, ai.packageName, android.os.Process.myUserHandle())
+                    code = st.appBytes; data = st.dataBytes; cache = st.cacheBytes; exact = true
+                } catch (e: SecurityException) { denied = true } catch (e: Exception) { }
+                if (!exact) code = runCatching { java.io.File(ai.sourceDir).length() }.getOrDefault(0L)
+                val sys = (ai.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0 && (ai.flags and android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0
+                if (code + data > 0) items.add(AppSize(ai.packageName, label, code, data, cache, exact, ai.enabled, sys))
+            }
+            items.sortByDescending { it.code + it.data }
+            handler.post {
+                if (page != "appsizes") return@post
+                startPage("appsizes")
+                val total = items.sumOf { it.code + it.data }
+                val summary = "${items.size} apps  \u00B7  ${size(total)}"
+                row("All apps", null, { setLeft("Apps and app data", summary, -1, STORAGE_COLOR) }, value = summary) { }
+                if (denied) row("Allow usage access", "See each app's data and cache", { setLeft("Usage access", "Android shows an app's data and cache size only with this permission. Without it only the app size is shown.", -1, STORAGE_COLOR) }) {
+                    openSystem(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+                }
+                items.take(60).forEach { a ->
+                    val v = (if (a.enabled) "" else "Disabled  \u00B7  ") + (if (a.exact) "App ${smallSize(a.code)}  \u00B7  Data ${smallSize(a.data)}" else "App ${smallSize(a.code)}")
+                    val detail = (if (a.enabled) "Enabled" else "Disabled") + "  \u00B7  App ${smallSize(a.code)}" + (if (a.exact) "  \u00B7  Data ${smallSize(a.data)}  \u00B7  Cache ${smallSize(a.cache)}" else "") + "\nPress OK to manage: open app info, stop, hide or uninstall."
+                    row(a.label, null, { setLeft(a.label, detail, -1, STORAGE_COLOR) }, value = v) { manageApp(a) }
+                }
+                focusAt(focusIndex)
+            }
+        }.start()
+    }
+
     // Software update: check now, switch the automatic check on or off, and bring back a skipped version.
+    private object UpdateChannelHolder { fun get(c: Context) = UpdateChecker.channel(c) }
+
     private fun showUpdate(focusIndex: Int) {
         startPage("update")
         val ver = UpdateChecker.currentVersion(this)
         row("Check for updates now", "Installed version $ver", { setLeft("Software update", "Version $ver") }) {
-            Toast.makeText(this, "Checking...", Toast.LENGTH_SHORT).show()
+            LToast.show(this, "Checking...")
             UpdateChecker.clearSkip(this)
             UpdateChecker.check(this) { info, failed ->
                 if (isFinishing) return@check
                 when {
                     info != null -> UpdateChecker.showPrompt(this, info)
-                    failed -> Toast.makeText(this, "Could not check. Is the TV online?", Toast.LENGTH_LONG).show()
-                    else -> Toast.makeText(this, "You have the newest version ($ver)", Toast.LENGTH_LONG).show()
+                    failed -> LToast.show(this, "Could not check. Is the TV online?")
+                    else -> LToast.show(this, "You have the newest version ($ver)")
                 }
             }
         }
+        val ch = UpdateChannelHolder.get(this)
+        row("Update channel", UpdateChecker.channelName(ch), { setLeft("Update channel", UpdateChecker.channelName(ch) + "\nProduction: only releases that were published for everyone. Beta: also test releases, to try a new version first.") }) {
+            com.mb.airplay.TvDialog(this, "Update channel", "Production = normal releases. Beta = also test releases (pre-releases) before they go to everyone.")
+                .items(listOf("Production (recommended)", "Beta (test releases first)"), ch) { w -> UpdateChecker.setChannel(this, w); UpdateChecker.clearSkip(this); showUpdate(1) }
+                .button("Cancel").show()
+        }
         val auto = UpdateChecker.autoOn(this)
         row("Automatic check: " + if (auto) "On" else "Off", "Show a pop-up when a new version is out. You can always skip it.", { setLeft("Automatic check", if (auto) "On" else "Off") }) {
-            UpdateChecker.setAuto(this, !auto); showUpdate(1)
+            UpdateChecker.setAuto(this, !auto); showUpdate(2)
         }
         val skipped = UpdateChecker.skippedTag(this)
         if (skipped.isNotEmpty()) row("Skipped version: $skipped", "Press OK to be asked about it again", { setLeft("Skipped version", skipped) }) {
-            UpdateChecker.clearSkip(this); showUpdate(2)
+            UpdateChecker.clearSkip(this); showUpdate(3)
         }
         focusAt(focusIndex)
     }
@@ -492,6 +804,16 @@ class SettingsActivity : Activity() {
             applyAppearanceChrome()
             showAppearance(1)
         }
+        // How big the pop-up cards are (name / password boxes, lists): compact, normal or large.
+        val sizeNames = listOf("Compact", "Normal", "Large")
+        val curSize = getSharedPreferences("home", Context.MODE_PRIVATE).getInt("dialog_size", 1)
+        row("Pop-up size", sizeNames[curSize.coerceIn(0, 2)], { setLeft("Pop-up size", "How big the pop-up cards and the keyboard are: " + sizeNames[curSize.coerceIn(0, 2)], StatusIcon.GEAR) }) {
+            com.mb.airplay.TvDialog(this, "Pop-up size", "Name and password boxes, the keyboard and lists.")
+                .items(sizeNames, curSize.coerceIn(0, 2)) { w ->
+                    getSharedPreferences("home", Context.MODE_PRIVATE).edit().putInt("dialog_size", w).apply()
+                    showAppearance(2)
+                }.button("Cancel").show()
+        }
         focusAt(focusIndex)
     }
 
@@ -513,11 +835,10 @@ class SettingsActivity : Activity() {
         val cols = home.getInt("cols", 6)
         val sizeName = sizes.firstOrNull { it.second == cols }?.first ?: "Medium"
         row("Icon size: $sizeName", "How big the app icons are on the home screen", { setLeft("Icon size", sizeName) }) {
-            themedAlertDialog()
-                .setTitle("Icon size")
-                .setSingleChoiceItems(sizes.map { "${it.first}  (${it.second} per row)" }.toTypedArray(), sizes.indexOfFirst { it.second == cols }.coerceAtLeast(0)) { d, w ->
-                    home.edit().putInt("cols", sizes[w].second).apply(); d.dismiss(); showHomeScreen(0)
-                }.show()
+            com.mb.airplay.TvDialog(this, "Icon size")
+                .items(sizes.map { "${it.first}  (${it.second} per row)" }, sizes.indexOfFirst { it.second == cols }.coerceAtLeast(0)) { w ->
+                    home.edit().putInt("cols", sizes[w].second).apply(); showHomeScreen(0)
+                }.button("Cancel").show()
         }
         val favList = (home.getString("favs", "") ?: "").split("|").filter { it.isNotEmpty() }
         row("Favorite apps", if (favList.isEmpty()) "Pick the apps shown first on the home screen" else "${favList.size} chosen", { setLeft("Favorite apps", if (favList.isEmpty()) "None chosen" else "${favList.size} chosen") }) { pickFavorites(home) }
@@ -545,10 +866,19 @@ class SettingsActivity : Activity() {
     private fun showSound(focusIndex: Int) {
         startPage("sound")
         val home = getSharedPreferences("home", Context.MODE_PRIVATE)
-        val tickOn = Tick.enabled(this)
-        row("Sound effects: " + if (tickOn) "On" else "Off", "A soft tick when you move with the arrows or press OK", { setLeft("Sound effects", if (tickOn) "On" else "Off") }) {
-            home.edit().putBoolean("tick_sound", !tickOn).apply(); showSound(0)
-            if (!tickOn) Tick.play(this, 1)
+        val mode = Tick.mode(this)
+        // Press OK to go round: the launcher's own tick, the TV's system sound, off.
+        val desc = when (mode) {
+            1 -> "The launcher plays its own soft tick when you move or press OK"
+            2 -> "The sound comes from the Android box itself (Android's own click sounds)"
+            else -> "No tick sound"
+        }
+        row("Sound effects: " + Tick.modeName(mode), desc, { setLeft("Sound effects", Tick.modeName(mode) + "\n" + desc) }) {
+            val next = when (mode) { 1 -> 2; 2 -> 0; else -> 1 }
+            Tick.setMode(this, next); showSound(0)
+            if (next == 2 && runCatching { Settings.System.getInt(contentResolver, "sound_effects_enabled", 1) == 0 }.getOrDefault(false))
+                LToast.show(this, "Android's own sound effects are off in the TV settings")
+            Tick.play(this, 1)
         }
         row("Audio output and volume", "Open the own sound settings of the TV", { setLeft("Sound", "TV settings") }) { openSystem(Settings.ACTION_SOUND_SETTINGS) }
         focusAt(focusIndex)
@@ -587,6 +917,31 @@ class SettingsActivity : Activity() {
         "04-falcon-front.jpg" -> "Falcon · front"
         "05-falcon-profile.jpg" -> "Falcon · profile"
         else -> name.substringBeforeLast('.').replace(Regex("^\\d+-"), "").replace('-', ' ').replaceFirstChar { it.uppercase() }
+    }
+
+    // Big picture preview on the left while a wallpaper row is selected.
+    private var previewName: String? = null
+    private fun setLeftPicture(title: String, sub: String, name: String?) {
+        leftTitle.text = title; leftSub.text = sub
+        leftTitle.setTextColor(rowTitleColor); leftSub.setTextColor(rowSubtitleColor)
+        (iconBox.layoutParams as? LinearLayout.LayoutParams)?.let { it.width = dp(330); it.height = dp(186); iconBox.layoutParams = it }
+        iconBox.removeAllViews()
+        iconBox.background = GradientDrawable().apply { cornerRadius = dp(20).toFloat(); setColor(0xFF15181E.toInt()) }
+        val bmp = name?.let { runCatching {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            WallpaperView.open(this, it).use { s -> BitmapFactory.decodeStream(s, null, bounds) }
+            var sample = 1
+            while (bounds.outWidth / sample > 1000) sample *= 2
+            WallpaperView.open(this, it).use { s -> BitmapFactory.decodeStream(s, null, BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = Bitmap.Config.RGB_565 }) }
+        }.getOrNull() }
+        if (bmp != null) iconBox.addView(android.widget.ImageView(this).apply {
+            setImageBitmap(bmp); scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+            clipToOutline = true
+            outlineProvider = object : android.view.ViewOutlineProvider() {
+                override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, dp(20).toFloat()) }
+            }
+        }, FrameLayout.LayoutParams(-1, -1))
+        else iconBox.addView(TextView(this).apply { text = "Off"; textSize = 26f; gravity = Gravity.CENTER; setTextColor(0xFFB8BEC9.toInt()) }, FrameLayout.LayoutParams(-1, -1))
     }
 
     private fun intervalLabel(ms: Long) = intervals.firstOrNull { it.second == ms }?.first ?: "${ms / 1000} seconds"
@@ -652,7 +1007,7 @@ class SettingsActivity : Activity() {
         val automaticSummary = if (fixed == null && !off) "Selected · every ${intervalLabel(intervalMs)}"
         else "Cycle through ${names.size} photos · every ${intervalLabel(intervalMs)}"
         val automatic = row("Automatic slideshow", automaticSummary, {
-            setLeft("Automatic slideshow", automaticSummary, -1, color)
+            setLeftPicture("Automatic slideshow", automaticSummary, (fixed ?: names.firstOrNull()))
         }, compact = true) { chooseWallpaper(null) }
         val autoIcon = TextView(this).apply {
             text = "\u21BB"
@@ -675,7 +1030,7 @@ class SettingsActivity : Activity() {
             val title = wallpaperLabel(name)
             val selected = fixed == name
             val subtitle = if (selected) "Selected wallpaper" else "Use this photo"
-            val photoRow = row(title, subtitle, { setLeft(title, subtitle, -1, color) }, compact = true) {
+            val photoRow = row(title, subtitle, { setLeftPicture(title, subtitle, name) }, compact = true) {
                 chooseWallpaper(name)
             }
             addWallpaperThumbnail(photoRow, name)
@@ -683,7 +1038,7 @@ class SettingsActivity : Activity() {
         }
 
         val offRow = row("Off", "Use a plain dark background", {
-            setLeft("Wallpaper off", "Plain dark background", -1, color)
+            setLeftPicture("Wallpaper off", "Plain dark background", null)
         }, compact = true) { chooseWallpaper(WallpaperView.FIXED_OFF) }
         val offIcon = TextView(this).apply {
             text = "OFF"
@@ -703,13 +1058,13 @@ class SettingsActivity : Activity() {
 
         // Download new pictures that were added to the pictures folder on GitHub.
         row("Get new wallpapers", "Download new photos from GitHub", { setLeft("Get new wallpapers", "Checks the project pictures folder", -1, color) }, compact = true) {
-            Toast.makeText(this, "Checking for new wallpapers...", Toast.LENGTH_SHORT).show()
+            LToast.show(this, "Checking for new wallpapers...")
             WallpaperUpdater.fetch(this) { added, failed ->
                 if (isFinishing) return@fetch
                 when {
-                    added > 0 -> { Toast.makeText(this, "Added $added new wallpaper" + (if (added == 1) "" else "s"), Toast.LENGTH_LONG).show(); wallpaper.reload(); showWallpaper(0) }
-                    failed -> Toast.makeText(this, "Could not check. Is the TV online?", Toast.LENGTH_LONG).show()
-                    else -> Toast.makeText(this, "You already have all the wallpapers", Toast.LENGTH_LONG).show()
+                    added > 0 -> { LToast.show(this, "Added $added new wallpaper" + (if (added == 1) "" else "s")); wallpaper.reload(); showWallpaper(0) }
+                    failed -> LToast.show(this, "Could not check. Is the TV online?")
+                    else -> LToast.show(this, "You already have all the wallpapers")
                 }
             }
         }
@@ -719,13 +1074,12 @@ class SettingsActivity : Activity() {
         row("Change every: ${intervalLabel(intervalMs)}", every, {
             setLeft("Change every", intervalLabel(intervalMs), -1, color)
         }) {
-            themedAlertDialog()
-                .setTitle("Change wallpaper every")
-                .setSingleChoiceItems(intervals.map { it.first }.toTypedArray(), intervals.indexOfFirst { it.second == intervalMs }) { d, w ->
+            com.mb.airplay.TvDialog(this, "Change wallpaper every")
+                .items(intervals.map { it.first }, intervals.indexOfFirst { it.second == intervalMs }) { w ->
                     home.edit().putLong(WallpaperView.PREF_INTERVAL, intervals[w].second).apply()
                     wallpaper.reload()
-                    d.dismiss(); showWallpaper(names.size + 2)
-                }.show()
+                    showWallpaper(names.size + 2)
+                }.button("Cancel").show()
         }
         val zoom = home.getBoolean(WallpaperView.PREF_ZOOM, false)
         row("Motion: " + if (zoom) "On" else "Off", "Slow zoom on the wallpaper (Off is lighter on slow boxes)", { setLeft("Motion", if (zoom) "On" else "Off", -1, color) }) {
@@ -753,33 +1107,32 @@ class SettingsActivity : Activity() {
     private fun zoneLabel(id: String) = zones.firstOrNull { it.first == id }?.second ?: id
 
     private fun pickClockZone(home: android.content.SharedPreferences) {
-        val names = (listOf("System default") + zones.map { it.second }).toTypedArray()
-        themedAlertDialog()
-            .setTitle("Clock time zone")
-            .setItems(names) { _, w ->
+        val names = listOf("System default") + zones.map { it.second }
+        val cur = home.getString("clock_tz", null)
+        com.mb.airplay.TvDialog(this, "Clock time zone")
+            .items(names, if (cur == null) 0 else zones.indexOfFirst { it.first == cur } + 1) { w ->
                 if (w == 0) home.edit().remove("clock_tz").apply() else home.edit().putString("clock_tz", zones[w - 1].first).apply()
                 reshow()
-            }.show()
+            }.button("Cancel").show()
     }
 
     // Pick the input (HDMI 1-3, AV, VGA, antenna) that opens by itself a few seconds after the TV starts.
     private fun pickStartupInput(home: android.content.SharedPreferences) {
-        if (android.os.Build.VERSION.SDK_INT < 21) { Toast.makeText(this, "This TV has no inputs", Toast.LENGTH_SHORT).show(); return }
+        if (android.os.Build.VERSION.SDK_INT < 21) { LToast.show(this, "This TV has no inputs"); return }
         val tim = getSystemService(Context.TV_INPUT_SERVICE) as android.media.tv.TvInputManager
         val inputs = runCatching { tim.tvInputList }.getOrDefault(emptyList()).mapNotNull { info ->
             val l = runCatching { info.loadLabel(this)?.toString() }.getOrNull()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
             Triple(info.id, l, info.type)
         }.sortedWith(compareBy({ if (it.third == android.media.tv.TvInputInfo.TYPE_TUNER) 1 else 0 }, { it.second.lowercase() }))
-        val names = (listOf("Off (show the home screen)") + inputs.map { it.second }).toTypedArray()
-        themedAlertDialog()
-            .setTitle("Start-up input")
-            .setItems(names) { _, w ->
+        val names = listOf("Off (show the home screen)") + inputs.map { it.second }
+        com.mb.airplay.TvDialog(this, "Start-up input")
+            .items(names) { w ->
                 val e = home.edit()
                 if (w == 0) e.remove("startup_input").remove("startup_label")
                 else e.putString("startup_input", inputs[w - 1].first).putString("startup_label", inputs[w - 1].second)
                 e.apply()
                 reshow()
-            }.show()
+            }.button("Cancel").show()
     }
 
     // Favorite apps is a normal page: every app is a row with its own icon and a tick circle; OK ticks or unticks it.
@@ -787,7 +1140,7 @@ class SettingsActivity : Activity() {
         val apps = (home.getString("applist", "") ?: "").split("\n").mapNotNull {
             val p = it.split("\t", limit = 2); if (p.size == 2 && p[0].isNotEmpty()) p[0] to p[1] else null
         }
-        if (apps.isEmpty()) { Toast.makeText(this, "Open the home screen once, then try again", Toast.LENGTH_LONG).show(); return }
+        if (apps.isEmpty()) { LToast.show(this, "Open the home screen once, then try again"); return }
         startPage("favs")
         val sorted = apps.sortedBy { it.second.lowercase() }
         val old = (home.getString("favs", "") ?: "").split("|").filter { it.isNotEmpty() }.toMutableList()
@@ -851,12 +1204,7 @@ class SettingsActivity : Activity() {
 
     private fun showWifi(focusIndex: Int) {
         startPage("wifi")
-        if (wifiLocked) {
-            val now = currentSsid()
-            row("Open Wi-Fi settings", now, { setLeft("Wi-Fi", now, StatusIcon.WIFI) }) { openSystem(Settings.ACTION_WIFI_SETTINGS) }
-            focusAt(focusIndex)
-            return
-        }
+        if (wifiLocked) { showWifiModern(focusIndex); return }
         val on = wm.isWifiEnabled
         row("Wi-Fi: " + if (on) "On" else "Off", currentSsid(), { setLeft("Wi-Fi", currentSsid(), StatusIcon.WIFI) }) {
             wm.isWifiEnabled = !on
@@ -865,7 +1213,7 @@ class SettingsActivity : Activity() {
         if (on && locationOff()) row("Turn on Location", "Needed to list nearby Wi-Fi networks. Press OK", { setLeft("Location is off", "Turn it on to see networks", StatusIcon.WIFI) }) { openSystem(Settings.ACTION_LOCATION_SOURCE_SETTINGS) }
         if (on) {
             row("Scan for networks", "Looking for nearby networks", { setLeft("Wi-Fi", "Scan again", StatusIcon.WIFI) }) {
-                wm.startScan(); Toast.makeText(this, "Scanning", Toast.LENGTH_SHORT).show()
+                wm.startScan(); LToast.show(this, "Scanning")
             }
             val saved = wm.configuredNetworks?.map { it.SSID.removeSurrounding("\"") }?.toSet() ?: emptySet()
             val cur = wm.connectionInfo?.ssid?.removeSurrounding("\"")
@@ -889,24 +1237,81 @@ class SettingsActivity : Activity() {
         focusAt(focusIndex)
     }
 
+    // Android 10+ version of the page: it can still show the networks and the connection and join a new network with
+    // a password (as a "network suggestion"), but switching Wi-Fi on or off and the saved networks stay with the system.
+    private fun showWifiModern(focusIndex: Int) {
+        val on = wm.isWifiEnabled
+        val now = currentSsid()
+        row("Wi-Fi: " + if (on) "On" else "Off", now, { setLeft("Wi-Fi", now, StatusIcon.WIFI) }) { openSystem(Settings.ACTION_WIFI_SETTINGS) }
+        if (on) {
+            val canScan = android.os.Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            if (!canScan) {
+                row("Allow location access", "Needed to list nearby Wi-Fi networks", { setLeft("Location access", "Android lets an app list Wi-Fi networks only with this permission", StatusIcon.WIFI) }) {
+                    requestAppPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION), 1)
+                }
+            } else {
+                if (locationOff()) row("Turn on Location", "Needed to list nearby Wi-Fi networks. Press OK", { setLeft("Location (GPS) is off", "Android shows Wi-Fi networks only while it is on. Press OK to turn it on", StatusIcon.WIFI) }) { turnOnLocation { showWifi(0) } }
+                row("Scan for networks", "Looking for nearby networks", { setLeft("Wi-Fi", "Scan again", StatusIcon.WIFI) }) {
+                    runCatching { wm.startScan() }; LToast.show(this, "Scanning")
+                    handler.postDelayed({ if (page == "wifi") showWifi(0) }, 3500)
+                }
+                val cur = realSsid()
+                val results = runCatching { wm.scanResults.orEmpty() }.getOrDefault(emptyList()).filter { it.SSID.isNotBlank() }
+                    .groupBy { it.SSID }.map { e -> e.value.maxByOrNull { it.level }!! }.sortedByDescending { it.level }
+                results.forEach { r ->
+                    val status = when { r.SSID == cur -> "Connected"; secured(r) -> "Secured"; else -> "Open" }
+                    row(r.SSID, status, { setLeft(r.SSID, status, StatusIcon.WIFI) }) {
+                        if (r.SSID == cur) showNetwork(0) else connectModern(r)
+                    }
+                }
+                if (results.isEmpty()) {
+                    row("No networks found yet", "Press Scan and wait a few seconds") { }
+                    handler.postDelayed({ if (page == "wifi") runCatching { wm.startScan() } }, 1500)
+                }
+            }
+        }
+        row("Connection details", "IP address, gateway and DNS", { setLeft("Network", "Connection details", StatusIcon.LAN) }) { showNetwork(0) }
+        row("Other options", "Switch Wi-Fi on or off and saved networks (the TV's own screen)", { setLeft("Wi-Fi", "Other options", StatusIcon.WIFI) }) { openSystem(Settings.ACTION_WIFI_SETTINGS) }
+        focusAt(focusIndex)
+    }
+
+    // Switches Location on when this app is allowed to change secure settings (the same permission Speed boost uses);
+    // otherwise opens the TV's own Location screen.
+    private fun turnOnLocation(then: () -> Unit) {
+        val ok = runCatching { Settings.Secure.putInt(contentResolver, Settings.Secure.LOCATION_MODE, 3) }.getOrDefault(false)
+        if (ok) { LToast.show(this, "Location is on"); handler.postDelayed({ then(); runCatching { wm.startScan() } }, 800) }
+        else openSystem(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+    }
+
+    @TargetApi(29)
+    private fun connectModern(r: ScanResult) {
+        fun add(pass: String?) {
+            val b = android.net.wifi.WifiNetworkSuggestion.Builder().setSsid(r.SSID).setIsAppInteractionRequired(false)
+            if (pass != null) { if (r.capabilities.contains("SAE")) b.setWpa3Passphrase(pass) else b.setWpa2Passphrase(pass) }
+            val s = listOf(b.build())
+            runCatching { wm.removeNetworkSuggestions(s) }
+            val res = runCatching { wm.addNetworkSuggestions(s) }.getOrDefault(-1)
+            val msg = if (res == WifiManager.STATUS_NETWORK_SUGGESTIONS_SUCCESS)
+                "Added undefined. Allow the Android question if it appears. The TV joins it when no other Wi-Fi is in use. To switch now, use Other options."
+            else "Android did not accept it. Use Other options."
+            LToast.show(this, msg)
+            handler.postDelayed({ if (page == "wifi") showWifi(0) }, 2500)
+        }
+        if (r.capabilities.contains("WEP") || r.capabilities.contains("EAP")) { openSystem(Settings.ACTION_WIFI_SETTINGS); return }
+        if (!secured(r)) { add(null); return }
+        val d = com.mb.airplay.TvDialog(this, "Connect to ${r.SSID}", "Type the Wi-Fi password (at least 8 characters).").withInput("", "Password", password = true)
+        d.button("Connect", primary = true) { if (d.text().length >= 8) add(d.text()) else LToast.show(this, "The password has at least 8 characters") }.button("Cancel").show()
+    }
+
     private fun connectWifi(r: ScanResult, saved: Boolean) {
         if (saved) {
             val cfg = wm.configuredNetworks?.firstOrNull { it.SSID.removeSurrounding("\"") == r.SSID }
-            if (cfg != null) { wm.enableNetwork(cfg.networkId, true); wm.reconnect(); Toast.makeText(this, "Connecting to ${r.SSID}", Toast.LENGTH_SHORT).show() }
+            if (cfg != null) { wm.enableNetwork(cfg.networkId, true); wm.reconnect(); LToast.show(this, "Connecting to ${r.SSID}") }
             return
         }
         if (!secured(r)) { addAndConnect(r, null); return }
-        val input = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-            hint = "Password"
-            setSingleLine()
-        }
-        themedAlertDialog()
-            .setTitle("Connect to ${r.SSID}")
-            .setView(input)
-            .setPositiveButton("Connect") { _, _ -> addAndConnect(r, input.text.toString()) }
-            .setNegativeButton("Cancel", null)
-            .show()
+        val d = com.mb.airplay.TvDialog(this, "Connect to ${r.SSID}", "Type the Wi-Fi password.").withInput("", "Password", password = true)
+        d.button("Connect", primary = true) { addAndConnect(r, d.text()) }.button("Cancel").show()
     }
 
     private fun addAndConnect(r: ScanResult, password: String?) {
@@ -920,11 +1325,11 @@ class SettingsActivity : Activity() {
             else -> cfg.preSharedKey = "\"$password\""
         }
         val id = wm.addNetwork(cfg)
-        if (id < 0) { Toast.makeText(this, "Could not add network", Toast.LENGTH_LONG).show(); return }
+        if (id < 0) { LToast.show(this, "Could not add network"); return }
         wm.enableNetwork(id, true)
         wm.reconnect()
         wm.saveConfiguration()
-        Toast.makeText(this, "Connecting to ${r.SSID}", Toast.LENGTH_LONG).show()
+        LToast.show(this, "Connecting to ${r.SSID}")
     }
 
     private fun showBluetooth(focusIndex: Int) {
@@ -949,26 +1354,25 @@ class SettingsActivity : Activity() {
         if (on) {
             row(if (b.isDiscovering) "Searching…" else "Scan for devices", "Put your device in pairing mode", { setLeft("Bluetooth", "Scan for devices", StatusIcon.BLUETOOTH) }) {
                 found.clear(); b.cancelDiscovery(); b.startDiscovery()
-                Toast.makeText(this, "Searching for devices", Toast.LENGTH_SHORT).show()
+                LToast.show(this, "Searching for devices")
                 // Keep the focus on the row that was pressed (its position moves when the Location row is showing).
                 val keep = list.indexOfChild(currentFocus).coerceAtLeast(0)
                 handler.postDelayed({ showBluetooth(keep) }, 400)
             }
             b.bondedDevices.orEmpty().forEach { d ->
                 row(d.name ?: d.address, "Paired", { setLeft(d.name ?: d.address, "Paired", StatusIcon.BLUETOOTH) }) {
-                    themedAlertDialog()
-                        .setTitle(d.name ?: d.address)
-                        .setItems(arrayOf("Forget this device")) { _, _ ->
+                    com.mb.airplay.TvDialog(this, d.name ?: d.address)
+                        .items(listOf("Forget this device")) { _ ->
                             runCatching { d.javaClass.getMethod("removeBond").invoke(d) }
                             handler.postDelayed({ showBluetooth(1) }, 800)
-                        }.show()
+                        }.button("Cancel").show()
                 }
             }
             val paired = b.bondedDevices.orEmpty().map { it.address }.toSet()
             found.values.filter { it.address !in paired }.forEach { d ->
                 row(d.name ?: d.address, "Tap to pair", { setLeft(d.name ?: d.address, "Tap to pair", StatusIcon.BLUETOOTH) }) {
                     b.cancelDiscovery(); pair(d)
-                    Toast.makeText(this, "Pairing with ${d.name}", Toast.LENGTH_LONG).show()
+                    LToast.show(this, "Pairing with ${d.name}")
                 }
             }
         }
@@ -1058,7 +1462,7 @@ class SettingsActivity : Activity() {
         row("Room to install apps: ${size(maxOf(0L, d.free - low))}", "Android always keeps ${size(low)} free and stops installs below that", left) { }
         val files = userFiles
         row("Your files: " + (files?.let { size(it) } ?: "measuring…"), "Downloads, pictures, videos and other files", left) { }
-        row("Apps and app data: " + (files?.let { size(maxOf(0L, d.used - it)) } ?: "measuring…"), "Installed apps with their data and cache, plus Android's own files", left) { }
+        row("Apps and app data: " + (files?.let { size(maxOf(0L, d.used - it)) } ?: "measuring…"), "Installed apps with their data and cache, plus Android's own files. Press OK to see every app", left) { showAppSizes(0) }
         space(Environment.getRootDirectory().path)?.let { s ->
             row("Android system: ${size(s.total)}", "Read-only part of the chip, not counted above", left) { }
         }
@@ -1153,6 +1557,7 @@ class SettingsActivity : Activity() {
         override fun run() {
             val idx0 = currentFocus?.let { list.indexOfChild(it) }?.takeIf { it >= 0 } ?: 0
             if (page == "main" && dataSpace().free != lastFree) showMain(idx0)
+            if (page == "about" && runningText() != aboutSig) showAbout(currentFocus?.let { focusIndexOf(it) }?.takeIf { it >= 0 } ?: 0)
             if (page == "network") {
                 val sig = networks().joinToString("|") { "${it.kind}${it.ip}${it.gateway}" }
                 if (sig != lastNetSig) showNetwork(idx0)
@@ -1182,7 +1587,7 @@ class SettingsActivity : Activity() {
             Settings.Global.putFloat(contentResolver, Settings.Global.WINDOW_ANIMATION_SCALE, v)
             Settings.Global.putFloat(contentResolver, Settings.Global.TRANSITION_ANIMATION_SCALE, v)
             Settings.Global.putFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, v)
-        }.onFailure { Toast.makeText(this, "Permission missing for animations", Toast.LENGTH_LONG).show() }
+        }.onFailure { LToast.show(this, "Permission missing for animations") }
     }
 
     private fun showBoost(focusIndex: Int) {
@@ -1192,7 +1597,7 @@ class SettingsActivity : Activity() {
             val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
             packageManager.getInstalledApplications(0).forEach { if (it.packageName != packageName) runCatching { am.killBackgroundProcesses(it.packageName) } }
             handler.postDelayed({
-                Toast.makeText(this, "Freed about ${maxOf(0, freeMb() - before)} MB", Toast.LENGTH_LONG).show()
+                LToast.show(this, "Freed about ${maxOf(0, freeMb() - before)} MB")
                 showBoost(0)
             }, 900)
         }
@@ -1201,15 +1606,14 @@ class SettingsActivity : Activity() {
         val canSet = checkCallingOrSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
         row("Animations", if (canSet) name else "$name  ·  OK opens Developer options", { setLeft("Animations", name, -1, 0xFFE8590C.toInt()) }) {
             if (!canSet) {
-                Toast.makeText(this, "Set Window, Transition and Animator scale to 0.5x", Toast.LENGTH_LONG).show()
+                LToast.show(this, "Set Window, Transition and Animator scale to 0.5x")
                 openSystem(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
                 return@row
             }
-            themedAlertDialog()
-                .setTitle("System animations")
-                .setItems(arrayOf("Off (fastest)", "Fast (0.5x)", "Normal (1x)")) { _, w ->
+            com.mb.airplay.TvDialog(this, "System animations")
+                .items(listOf("Off (fastest)", "Fast (0.5x)", "Normal (1x)")) { w ->
                     setAnim(floatArrayOf(0f, 0.5f, 1f)[w]); showBoost(1)
-                }.show()
+                }.button("Cancel").show()
         }
         focusAt(focusIndex)
     }
@@ -1239,6 +1643,7 @@ private class SwitchPill(context: Context, on: Boolean) : View(context) {
 // and the item that is selected in the list gets a white outline.
 private class CcPreview(context: Context, private val hidden: Set<String>) : View(context) {
     var focus: String? = null
+    var extra: List<Pair<String, String>> = emptyList()   // the shortcuts the user added
     private val d = resources.displayMetrics.density
     private val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
     private val t = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
@@ -1291,7 +1696,7 @@ private class CcPreview(context: Context, private val hidden: Set<String>) : Vie
             devices.forEachIndexed { i, (k, n) -> tile(c, pad + i * (each + gap), y, pad + i * (each + gap) + each, y + dh, n, k) }
             y += dh + gap
         }
-        val buttons = listOf("input" to "Input", "datetime" to "Time", "accessibility" to "Access", "apps" to "Search", "airplay" to "AirPlay").filter { it.first !in hidden }
+        val buttons = listOf("input" to "Input", "datetime" to "Time", "accessibility" to "Access", "apps" to "Search", "airplay" to "AirPlay", "recents" to "Recent").plus(extra).filter { it.first !in hidden }
         if (buttons.isNotEmpty()) {
             val bh = 22 * d
             val each = (w - 2 * pad - gap * (buttons.size - 1)) / buttons.size

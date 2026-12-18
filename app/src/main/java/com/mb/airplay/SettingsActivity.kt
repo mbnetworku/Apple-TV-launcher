@@ -20,14 +20,19 @@ import android.widget.Toast
 private class SwitchView(c: Context) : View(c) {
     var on = false
         set(v) { field = v; invalidate() }
+    var focused = false
+        set(v) { field = v; invalidate() }
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val d = resources.displayMetrics.density
+    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension((54 * d).toInt(), (32 * d).toInt())
     override fun onDraw(cv: Canvas) {
         val w = width.toFloat(); val h = height.toFloat()
-        p.color = if (on) 0xFF34C759.toInt() else 0xFFC4CAD8.toInt()
+        p.color = if (on) 0xFF34C759.toInt() else if (focused) 0xFFB9BEC8.toInt() else 0xFF59616F.toInt()
         cv.drawRoundRect(RectF(0f, 0f, w, h), h / 2, h / 2, p)
         p.color = Color.WHITE
-        val r = h / 2 - 4f
-        cv.drawCircle(if (on) w - h / 2 else h / 2, h / 2, r, p)
+        p.setShadowLayer(3 * d, 0f, 1 * d, 0x55000000)
+        cv.drawCircle(if (on) w - h / 2 else h / 2, h / 2, h / 2 - 3 * d, p)
+        p.clearShadowLayer()
     }
 }
 
@@ -45,10 +50,10 @@ class SettingsActivity : Activity() {
 
     // Cache the launcher appearance for this render; the launcher owns the theme choice.
     private var dark = false
-    private val bgRow get() = if (dark) 0x33FFFFFF else 0x99FFFFFF.toInt()
-    private val rowTitle get() = if (dark) Color.WHITE else 0xFF1D2430.toInt()
-    private val rowSub get() = if (dark) 0xFFA0A4B0.toInt() else 0xFF6B7585.toInt()
-    private val arrow get() = if (dark) 0xFF8A90A0.toInt() else 0xFF8A93A6.toInt()
+    private val bgRow get() = if (dark) 0xE5262D38.toInt() else 0x99FFFFFF.toInt()
+    private val rowTitle get() = if (dark) 0xFFF1F3F7.toInt() else 0xFF1D2430.toInt()
+    private val rowSub get() = if (dark) 0xFFABB4C2.toInt() else 0xFF6B7585.toInt()
+    private val arrow get() = if (dark) 0xFF929CAA.toInt() else 0xFF8A93A6.toInt()
 
     private fun dp(v: Int) = Ui.dp(this, v)
 
@@ -58,23 +63,23 @@ class SettingsActivity : Activity() {
         val root = FrameLayout(this).apply { background = Ui.themeBackground(this@SettingsActivity) }
 
         root.addView(TextView(this).apply {
-            text = "Settings"; setTextColor(if (dark) 0xFFC8CCD8.toInt() else 0xFF7C889E.toInt()); textSize = 30f; gravity = Gravity.CENTER
-        }, FrameLayout.LayoutParams(-1, -2, Gravity.TOP).apply { topMargin = dp(28) })
+            text = "Settings"; setTextColor(if (dark) 0xFFBCC5D4.toInt() else 0xFF7C8699.toInt()); textSize = 22f; gravity = Gravity.CENTER
+        }, FrameLayout.LayoutParams(-1, -2, Gravity.TOP).apply { topMargin = dp(22) })
 
-        val body = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(70), dp(110), dp(70), dp(30)) }
+        val body = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(64), dp(48), dp(64), dp(32)) }
 
         // Left: big icon + name of the focused row
         val left = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL or Gravity.CENTER_VERTICAL }
-        iconBox = FrameLayout(this).apply { background = if (dark) Ui.glass(this@SettingsActivity, 44, 0x30) else Ui.roundRect(this@SettingsActivity, 44, 0xFF8B9BB5.toInt()) }
-        left.addView(iconBox, LinearLayout.LayoutParams(dp(190), dp(190)))
+        iconBox = FrameLayout(this).apply { background = GradientDrawable().apply { cornerRadius = dp(44).toFloat(); setColor(if (dark) 0xFF28313F.toInt() else 0xFF8B9BB5.toInt()) } }
+        left.addView(iconBox, LinearLayout.LayoutParams(dp(180), dp(180)).apply { topMargin = dp(70) })
         leftTitle = TextView(this).apply { setTextColor(rowTitle); textSize = 30f; gravity = Gravity.CENTER; setPadding(0, dp(24), 0, 0) }
-        leftSub = TextView(this).apply { setTextColor(rowSub); textSize = 19f; gravity = Gravity.CENTER; setPadding(dp(20), dp(8), dp(20), 0) }
+        leftSub = TextView(this).apply { setTextColor(rowSub); textSize = 18f; gravity = Gravity.CENTER; setPadding(dp(16), dp(8), dp(16), 0) }
         left.addView(leftTitle); left.addView(leftSub)
-        body.addView(left, LinearLayout.LayoutParams(0, -1, 0.38f))
+        body.addView(left, LinearLayout.LayoutParams(0, -1, 4f))
 
         // Right: the rows
-        list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; clipChildren = false; clipToPadding = false; setPadding(dp(8), dp(24), dp(8), dp(40)) }
-        body.addView(ScrollView(this).apply { addView(list); clipChildren = false; clipToPadding = false }, LinearLayout.LayoutParams(0, -1, 0.62f))
+        list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; clipChildren = false; clipToPadding = false; setPadding(dp(8), dp(40), dp(8), dp(80)) }
+        body.addView(ScrollView(this).apply { addView(list); clipChildren = false; clipToPadding = false; isVerticalScrollBarEnabled = false; isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(dp(48)) }, LinearLayout.LayoutParams(0, -1, 6f))
 
         root.addView(body, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
@@ -84,60 +89,88 @@ class SettingsActivity : Activity() {
     private fun setLeft(title: String, sub: String, glyph: Int) {
         leftTitle.text = title; leftSub.text = sub
         iconBox.removeAllViews()
-        iconBox.addView(Glyph(this, glyph), FrameLayout.LayoutParams(dp(128), dp(128), Gravity.CENTER))
+        iconBox.addView(Glyph(this, glyph), FrameLayout.LayoutParams(dp(100), dp(100), Gravity.CENTER))
     }
 
-    /** One row. `switch` = null for a normal row with an arrow, otherwise an on/off switch. */
-    private fun row(title: String, sub: String, glyph: Int, switch: Boolean? = null, onClick: () -> Unit): View {
+    // A small grey group title above a few rows (cannot be focused).
+    private fun header(text: String) {
+        list.addView(TextView(this).apply {
+            this.text = text.uppercase(); textSize = 12f; setTextColor(rowSub); letterSpacing = 0.1f
+            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+            setPadding(dp(20), dp(12), 0, dp(3))
+        }, LinearLayout.LayoutParams(-1, -2))
+    }
+
+    /** One compact line: the name on the left, the value (or an on/off switch) on the right. The longer text shows at the left while the row is selected. */
+    private fun row(title: String, value: String?, desc: String, glyph: Int, switch: Boolean? = null, onClick: () -> Unit): View {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(28), dp(16), dp(26), dp(16))
-            background = Ui.roundRect(this@SettingsActivity, 20, bgRow)
+            setPadding(dp(18), dp(7), dp(14), dp(7))
+            background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(bgRow) }
             isFocusable = true; isClickable = true; isFocusableInTouchMode = true
         }
-        val t = TextView(this).apply { text = title; setTextColor(rowTitle); textSize = 22f; maxLines = 1 }
-        val s = TextView(this).apply { text = sub; setTextColor(rowSub); textSize = 15f; maxLines = 2 }
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(t); addView(s) }
-        box.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
-        if (switch != null) box.addView(SwitchView(this).also { it.on = switch }, LinearLayout.LayoutParams(dp(62), dp(36)))
-        else box.addView(TextView(this).apply { text = "\u203A"; setTextColor(arrow); textSize = 30f })
-        box.setOnFocusChangeListener { v, has ->
-            (v.background as GradientDrawable).setColor(if (has) Color.WHITE else bgRow)
-            t.setTextColor(if (has) 0xFF111111.toInt() else rowTitle)
-            s.setTextColor(if (has) 0xFF555555.toInt() else rowSub)
-            v.animate().scaleX(if (has) 1.02f else 1f).scaleY(if (has) 1.02f else 1f).setDuration(130).start()
-            v.elevation = if (has) dp(8).toFloat() else 0f
-            if (has) setLeft(title, sub, glyph)
+        val t = TextView(this).apply { text = title; setTextColor(rowTitle); textSize = 17f; maxLines = 1; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
+        box.addView(t, LinearLayout.LayoutParams(0, -2, 1f))
+        var v: TextView? = null
+        var sw: SwitchView? = null
+        var chevron: TextView? = null
+        if (switch != null) {
+            sw = SwitchView(this).also { it.on = switch }
+            box.addView(sw, LinearLayout.LayoutParams(-2, -2))
+        } else {
+            if (!value.isNullOrBlank()) {
+                v = TextView(this).apply { text = value; setTextColor(rowSub); textSize = 14f; maxLines = 1; maxWidth = dp(330); ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.END }
+                box.addView(v, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(10) })
+            }
+            chevron = TextView(this).apply { text = "\u203A"; setTextColor(arrow); textSize = 22f }
+            box.addView(chevron)
         }
-        box.setOnClickListener { focusIndex = list.indexOfChild(it); onClick() }
-        list.addView(box, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
+        box.setOnFocusChangeListener { x, has ->
+            (x.background as GradientDrawable).setColor(if (has) 0xFFF2F2F5.toInt() else bgRow)
+            t.setTextColor(if (has) 0xFF111111.toInt() else rowTitle)
+            v?.setTextColor(if (has) 0xFF4A4F5A.toInt() else rowSub)
+            chevron?.setTextColor(if (has) 0xFF4A4F5A.toInt() else arrow)
+            sw?.focused = has
+            x.animate().scaleX(if (has) 1.03f else 1f).scaleY(if (has) 1.03f else 1f).translationZ(if (has) dp(10).toFloat() else 0f).setDuration(160).start()
+            if (has) setLeft(title, desc, glyph)
+        }
+        box.setOnClickListener { focusIndex = rowIndexOf(it); onClick() }
+        list.addView(box, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4) })
         return box
+    }
+    // Position among the rows (the group titles are not counted).
+    private fun rowIndexOf(v: View): Int {
+        var n = 0
+        for (i in 0 until list.childCount) { val c = list.getChildAt(i); if (c === v) return n; if (c.isFocusable) n++ }
+        return 0
     }
 
     private fun build() {
         list.removeAllViews()
 
-        row("Name", "\"${Prefs.name(this)}\" is how this TV appears on your iPhone or Mac", Glyph.TV) {
+        header("This TV")
+        row("Name", Prefs.name(this), "\"${Prefs.name(this)}\" is how this TV appears on your iPhone, iPad or Mac", Glyph.TV) {
             TvDialog(this, "Name of this TV", "Shown in the AirPlay list on your iPhone, iPad or Mac.", Glyph.TV)
                 .withInput(Prefs.name(this), "For example Living Room TV")
                 .also { d ->
                     d.button("Save", primary = true) {
                         val v = d.text().trim()
-                        if (v.isEmpty()) Toast.makeText(this, "The name cannot be empty", Toast.LENGTH_SHORT).show()
+                        if (v.isEmpty()) com.mb.tvlauncher.LToast.show(this, "The name cannot be empty")
                         else { Prefs.setName(this, v.take(40)); build() }
                     }
                     d.button("Cancel")
                 }.show()
         }
 
+        header("Security")
         val pw = Prefs.password(this)
-        row("Password", if (pw.isEmpty()) "Off. Anyone on your Wi-Fi can ask to mirror." else "On. Devices must enter the password.", Glyph.LOCK, pw.isNotEmpty()) {
+        row("Password", null, if (pw.isEmpty()) "Off. Anyone on your Wi-Fi can ask to mirror." else "On. Devices must enter the password.", Glyph.LOCK, pw.isNotEmpty()) {
             TvDialog(this, "AirPlay password", "Your iPhone will ask for this password when it connects. At least 4 characters.", Glyph.LOCK)
                 .withInput(pw, "Password")
                 .also { d ->
                     d.button("Save", primary = true) {
                         val v = d.text().trim()
-                        if (v.length < 4) Toast.makeText(this, "Use at least 4 characters", Toast.LENGTH_SHORT).show()
+                        if (v.length < 4) com.mb.tvlauncher.LToast.show(this, "Use at least 4 characters")
                         else { Prefs.setPassword(this, v); build() }
                     }
                     if (pw.isNotEmpty()) d.button("Turn off") { Prefs.setPassword(this, ""); build() }
@@ -146,12 +179,12 @@ class SettingsActivity : Activity() {
         }
 
         val ap = Prefs.approval(this)
-        row("Ask before connecting", if (ap) "On. The TV asks Allow or Deny when a new device connects." else "Off. Devices connect straight away.", Glyph.SHIELD, ap) {
+        row("Ask before connecting", null, if (ap) "On. The TV asks Allow or Deny when a new device connects." else "Off. Devices connect straight away.", Glyph.SHIELD, ap) {
             Prefs.setApproval(this, !ap); build()
         }
 
         val n = Prefs.approved(this).size
-        row("Always-allowed devices", if (n == 0) "None yet. Choose \"Always allow\" when a device asks." else "$n device${if (n == 1) "" else "s"}. Press OK to forget them.", Glyph.DEVICES) {
+        row("Always-allowed devices", if (n == 0) "None" else "$n device${if (n == 1) "" else "s"}", if (n == 0) "None yet. Choose \"Always allow\" when a device asks." else "$n device${if (n == 1) "" else "s"}. Press OK to forget them.", Glyph.DEVICES) {
             if (n > 0) TvDialog(this, "Forget always-allowed devices?", "They will have to ask again next time.", Glyph.DEVICES)
                 .also { d ->
                     d.button("Forget", primary = true) { Prefs.clearApproved(this); build() }
@@ -159,16 +192,20 @@ class SettingsActivity : Activity() {
                 }.show()
         }
 
+        header("Display")
         // The question for a connecting phone can appear over any app, once Android allows it.
         val pop = AirPlayHost.canPopUp()
-        row("Pop-up over other apps", if (pop) "On. A connecting phone asks to be allowed, whatever app is open." else "Off. Press OK, then allow Apple TV Home, so the question appears over any app.", Glyph.PHONE, pop) {
+        row("Pop-up over other apps", null, if (pop) "On. A connecting phone asks to be allowed, whatever app is open." else "Off. Press OK, then allow Apple TV Home, so the question appears over any app.", Glyph.PHONE, pop) {
             if (!pop) runCatching {
                 startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                     android.net.Uri.parse("package:" + packageName)))
-            }.onFailure { Toast.makeText(this, "Open Settings > Apps > Special access > Display over other apps", Toast.LENGTH_LONG).show() }
+            }.onFailure { com.mb.tvlauncher.LToast.show(this, "Open Settings > Apps > Special access > Display over other apps") }
         }
 
-        list.post { list.getChildAt(focusIndex.coerceIn(0, list.childCount - 1))?.requestFocus() }
+        list.post {
+            val rows = (0 until list.childCount).map { list.getChildAt(it) }.filter { it.isFocusable }
+            rows.getOrNull(focusIndex.coerceIn(0, maxOf(0, rows.size - 1)))?.requestFocus()
+        }
     }
 
     override fun onResume() {

@@ -32,6 +32,7 @@ class StatusIcon(context: Context, private val kind: Int) : View(context) {
         const val DND = 13
         const val GAMEPAD = 14
         const val AIRPLAY = 15
+        const val RECENTS = 16
     }
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -128,6 +129,15 @@ class StatusIcon(context: Context, private val kind: Int) : View(context) {
                 path.lineTo(w * 0.16f, h * 0.90f)
                 path.close()
                 c.drawPath(path, fill)
+            }
+            RECENTS -> {
+                // Two stacked cards: the recent apps.
+                path.reset()
+                path.moveTo(w * 0.30f, h * 0.30f); path.lineTo(w * 0.30f, h * 0.18f)
+                path.lineTo(w * 0.86f, h * 0.18f); path.lineTo(w * 0.86f, h * 0.62f); path.lineTo(w * 0.74f, h * 0.62f)
+                c.drawPath(path, paint)
+                rect.set(w * 0.14f, h * 0.36f, w * 0.70f, h * 0.84f)
+                c.drawRoundRect(rect, w * 0.07f, w * 0.07f, paint)
             }
             ACCESSIBILITY -> {
                 // Simple person glyph for the TV's built-in accessibility settings shortcut.

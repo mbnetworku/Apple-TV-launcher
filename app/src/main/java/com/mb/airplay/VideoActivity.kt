@@ -106,7 +106,7 @@ class VideoActivity : Activity() {
                 }
             }
             override fun onPlayerError(e: PlaybackException) {
-                Toast.makeText(this@VideoActivity, "This video cannot be played on the TV", Toast.LENGTH_LONG).show()
+                com.mb.tvlauncher.LToast.show(this@VideoActivity, "This video cannot be played on the TV")
                 finish()
             }
         })

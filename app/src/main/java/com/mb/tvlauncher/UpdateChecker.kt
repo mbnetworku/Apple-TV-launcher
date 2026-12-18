@@ -19,9 +19,19 @@ import java.net.URL
 // Nothing about the user or the TV is sent: it is one plain read of the public "latest release" page.
 object UpdateChecker {
     private const val LATEST_URL = "https://api.github.com/repos/mbnetworku/Apple-TV-launcher/releases/latest"
+    private const val ALL_URL = "https://api.github.com/repos/mbnetworku/Apple-TV-launcher/releases?per_page=10"
     private const val CHECK_EVERY_MS = 6L * 60 * 60 * 1000   // automatic checks run at most every 6 hours
 
-    class Info(val tag: String, val version: String, val apkUrl: String, val notes: String)
+    class Info(val tag: String, val version: String, val apkUrl: String, val notes: String, val pre: Boolean = false)
+
+    // Update channel: 0 = Production (only normal GitHub releases), 1 = Beta (also GitHub pre-releases, for testing first).
+    // A test (debuggable) build starts on Beta, a released build on Production; Settings > Software update changes it.
+    fun channel(c: Context): Int {
+        val debuggable = (c.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        return prefs(c).getInt("update_channel", if (debuggable) 1 else 0)
+    }
+    fun setChannel(c: Context, ch: Int) = prefs(c).edit().putInt("update_channel", ch).apply()
+    fun channelName(ch: Int) = if (ch == 1) "Beta" else "Production"
 
     // ---- Saved choices (same preferences file as the rest of the launcher) ----
     private fun prefs(c: Context) = c.getSharedPreferences("home", Context.MODE_PRIVATE)
@@ -52,24 +62,36 @@ object UpdateChecker {
             var info: Info? = null
             var failed = false
             try {
-                val conn = URL(LATEST_URL).openConnection() as HttpURLConnection
+                val beta = channel(app) == 1
+                val conn = URL(if (beta) ALL_URL else LATEST_URL).openConnection() as HttpURLConnection
                 conn.connectTimeout = 8000; conn.readTimeout = 8000
                 conn.setRequestProperty("Accept", "application/vnd.github+json")
                 conn.setRequestProperty("User-Agent", "AppleTVHome-updater")
                 if (conn.responseCode == 200) {
-                    val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
-                    val tag = json.optString("tag_name")
-                    val assets = json.optJSONArray("assets")
-                    var apk = ""
+                    val text = conn.inputStream.bufferedReader().use { it.readText() }
                     // The release has one APK per build: the legacy build (Android 5-9) takes the file with "legacy" in its name,
                     // the modern build (Android 10+) takes the other one.
                     val isLegacy = runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName.endsWith("-legacy") }.getOrDefault(false)
-                    if (assets != null) for (i in 0 until assets.length()) {
-                        val a = assets.getJSONObject(i)
-                        val n = a.optString("name")
-                        if (n.startsWith("AppleTVHome") && n.endsWith(".apk") && n.contains("legacy", ignoreCase = true) == isLegacy) { apk = a.optString("browser_download_url"); break }
+                    fun parse(json: JSONObject): Info? {
+                        if (json.optBoolean("draft")) return null
+                        val tag = json.optString("tag_name")
+                        val assets = json.optJSONArray("assets")
+                        var apk = ""
+                        if (assets != null) for (i in 0 until assets.length()) {
+                            val a = assets.getJSONObject(i)
+                            val n = a.optString("name")
+                            if (n.startsWith("AppleTVHome") && n.endsWith(".apk") && n.contains("legacy", ignoreCase = true) == isLegacy) { apk = a.optString("browser_download_url"); break }
+                        }
+                        return if (tag.isNotBlank() && apk.isNotBlank()) Info(tag, tag.trimStart('v', 'V'), apk, json.optString("body"), json.optBoolean("prerelease")) else null
                     }
-                    if (tag.isNotBlank() && apk.isNotBlank()) info = Info(tag, tag.trimStart('v', 'V'), apk, json.optString("body"))
+                    if (beta) {
+                        // Beta: the highest version among all recent releases, pre-releases included.
+                        val arr = org.json.JSONArray(text)
+                        for (i in 0 until arr.length()) {
+                            val c = parse(arr.getJSONObject(i)) ?: continue
+                            if (info == null || isNewer(c.version, info.version)) info = c
+                        }
+                    } else info = parse(JSONObject(text))
                 } else failed = true
                 conn.disconnect()
             } catch (e: Exception) { failed = true }
@@ -97,16 +119,14 @@ object UpdateChecker {
             val end = maxOf(cut.lastIndexOf(". "), cut.lastIndexOf(','))
             (if (end > 120) cut.substring(0, end + 1) else cut.substringBeforeLast(' ')) + (if (end > 120 && cut[end] == '.') "" else "\u2026")
         }
-        AlertDialog.Builder(activity, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
-            .setTitle("Update available: version ${info.version}")
-            .setMessage("You have version ${currentVersion(activity)}." + if (notes.isNotEmpty()) "\n\n$notes" else "")
-            .setPositiveButton("Update now") { _, _ -> download(activity, info) }
-            .setNeutralButton("Later", null)
-            .setNegativeButton("Skip this version") { _, _ ->
+        com.mb.airplay.TvDialog(activity, "Update available: version ${info.version}" + if (info.pre) " (beta)" else "",
+            "You have version ${currentVersion(activity)}." + if (notes.isNotEmpty()) "\n\n$notes" else "")
+            .button("Update now", primary = true) { download(activity, info) }
+            .button("Later")
+            .button("Skip this version") {
                 prefs(activity).edit().putString("update_skip", info.tag).apply()
-                Toast.makeText(activity, "Skipped. You can still update from Settings > Software update.", Toast.LENGTH_LONG).show()
-            }
-            .show()
+                LToast.show(activity, "Skipped. You can still update from Settings > Software update.")
+            }.show()
     }
 
     // Downloads the APK with the system download manager, then opens the system installer.
@@ -121,21 +141,21 @@ object UpdateChecker {
                     .setDestinationInExternalFilesDir(app, Environment.DIRECTORY_DOWNLOADS, "AppleTVHome-${info.version}.apk")
             )
         }.getOrElse {
-            Toast.makeText(c, "Could not start the download", Toast.LENGTH_LONG).show(); return
+            LToast.show(c, "Could not start the download"); return
         }
-        Toast.makeText(c, "Downloading the update...", Toast.LENGTH_LONG).show()
+        LToast.show(c, "Downloading the update...")
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context, intent: Intent) {
                 if (intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L) != id) return
                 runCatching { app.unregisterReceiver(this) }
                 val uri = dm.getUriForDownloadedFile(id)
-                if (uri == null) { Toast.makeText(app, "The download did not finish", Toast.LENGTH_LONG).show(); return }
+                if (uri == null) { LToast.show(app, "The download did not finish"); return }
                 runCatching {
                     app.startActivity(
                         Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     )
-                }.onFailure { Toast.makeText(app, "Could not open the installer", Toast.LENGTH_LONG).show() }
+                }.onFailure { LToast.show(app, "Could not open the installer") }
             }
         }
         val filter = IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE)

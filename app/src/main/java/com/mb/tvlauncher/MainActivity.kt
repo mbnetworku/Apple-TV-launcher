@@ -28,6 +28,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -55,6 +56,13 @@ class MainActivity : Activity() {
     private lateinit var bigDate: TextView
     private lateinit var bigBox: LinearLayout
     private lateinit var inputGroup: View
+    private val topKeyed = HashMap<String, View>()
+    private val recentClosedAt = HashMap<String, Long>()
+    // Top bar buttons the user switched off in Settings > Top bar.
+    private fun topHidden(key: String) = (prefs.getString("top_hidden", "") ?: "").split(',').contains(key)
+    private fun applyTopPrefs() {
+        topKeyed.forEach { (k, v) -> v.visibility = if (topHidden(k)) View.GONE else View.VISIBLE }
+    }
     private lateinit var btGroup: View
     private lateinit var lanGroup: View
     private lateinit var wifiGroup: View
@@ -100,6 +108,19 @@ class MainActivity : Activity() {
     // Six tiles is the roomy default; the saved choice still controls the grid, capped at three in portrait.
     private val perRow: Int get() = prefs.getInt("cols", 6).coerceIn(3, 10).let { if (portrait) minOf(it, 3) else it }
     private lateinit var pill: LinearLayout
+    // The top-bar buttons (Input, clock, Control Center, Settings). Each one is its own frosted-glass button like the dock.
+    private val topButtons = ArrayList<Pair<View, Float>>()
+    private fun topBg(v: View, radius: Float, focused: Boolean = v.hasFocus()) {
+        v.background = when {
+            // Selected: the same glass, just brighter (not a milky white fill).
+            focused -> glass(radius, 0x78)
+            // In the full app list the icons scroll up under the bar: solid dark buttons keep them from showing through.
+            gridMode -> GradientDrawable().apply { cornerRadius = radius; setColor(0xF2121418.toInt()); setStroke(1, 0x44FFFFFF) }
+            // Exactly the glass of the first row (the dock): same strength, same thin edge.
+            else -> glass(radius, 0x28)
+        }
+    }
+    private fun registerTop(v: View, radius: Float) { topButtons.add(v to radius); topBg(v, radius, false) }
     private var controlPanelDepth = 0
     private var panelBackdropSaved = false
     private var savedShelfLogoAlpha = 0.8f
@@ -176,14 +197,13 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             visibility = View.GONE
-            setPadding(dp(8), dp(4), dp(8), dp(4))
-            background = GradientDrawable().apply { cornerRadius = dp(16).toFloat(); setColor(Color.TRANSPARENT) }
+            setPadding(dp(14), dp(4), dp(16), dp(4))
             isFocusable = true
             isClickable = true
             hoverFocus(this)
             setOnFocusChangeListener { v, has ->
                 if (has) Tick.play(this@MainActivity, 0)
-                (v.background as GradientDrawable).setColor(if (has) 0x55FFFFFF else Color.TRANSPARENT)
+                topBg(v, dp(19).toFloat(), has)
                 v.animate().scaleX(if (has) 1.1f else 1f).scaleY(if (has) 1.1f else 1f).setDuration(140).start()
             }
             setOnClickListener {
@@ -191,6 +211,7 @@ class MainActivity : Activity() {
                 open(Intent(this@MainActivity, SettingsActivity::class.java).putExtra("page", target ?: "main"))
             }
         }
+        registerTop(g, dp(19).toFloat())
         g.addView(StatusIcon(this, kind), LinearLayout.LayoutParams(dp(20), dp(20)))
         val t = labelView ?: TextView(this)
         t.text = label
@@ -246,8 +267,8 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             clipChildren = false
             clipToPadding = false
-            setPadding(dp(12), dp(4), dp(6), dp(4))
-            background = glass(dp(22).toFloat(), 0x3A)
+            // Room around the buttons so the selected one can grow a little without being cut off at the edge of this box.
+            setPadding(dp(8), dp(8), dp(8), dp(8))
         }
         btGroup = statusGroup(StatusIcon.BLUETOOTH, "Bluetooth", null, "bt")
         lanGroup = statusGroup(StatusIcon.LAN, "LAN", null, "main")
@@ -255,14 +276,15 @@ class MainActivity : Activity() {
         wifiGroup = statusGroup(StatusIcon.WIFI, "Wi-Fi", wifiText, "wifi")
         clock = TextView(this).apply {
             setTextColor(Color.WHITE); textSize = 18f
-            setPadding(dp(6), dp(4), dp(6), dp(4))
-            background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(Color.TRANSPARENT) }
+            gravity = Gravity.CENTER
+            setPadding(dp(16), dp(4), dp(16), dp(4))
             isFocusable = true
             isClickable = true
             hoverFocus(this)
-            setOnClickListener { open(Intent(Settings.ACTION_DATE_SETTINGS)) }
+            // The clock opens the launcher's own Date and time page (it has a row that opens the TV's own screen).
+            setOnClickListener { open(Intent(this@MainActivity, SettingsActivity::class.java).putExtra("page", "datetime")) }
             setOnFocusChangeListener { v, has ->
-                (v.background as GradientDrawable).setColor(if (has) 0x55FFFFFF else Color.TRANSPARENT)
+                topBg(v, dp(19).toFloat(), has)
                 v.animate().scaleX(if (has) 1.1f else 1f).scaleY(if (has) 1.1f else 1f).setDuration(140).start()
             }
         }
@@ -290,7 +312,6 @@ class MainActivity : Activity() {
             addView(bigDate)
         }
         val controlCenterButton = FrameLayout(this).apply {
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x44FFFFFF) }
             isFocusable = true
             isClickable = true
             contentDescription = "Control Center"
@@ -298,12 +319,11 @@ class MainActivity : Activity() {
             addView(StatusIcon(this@MainActivity, StatusIcon.CONTROL_CENTER), FrameLayout.LayoutParams(dp(21), dp(21), Gravity.CENTER))
             setOnClickListener { Tick.play(this@MainActivity, 1); showControlCenter() }
             setOnFocusChangeListener { v, has ->
-                (v.background as GradientDrawable).setColor(if (has) 0xAAFFFFFF.toInt() else 0x44FFFFFF)
+                topBg(v, dp(19).toFloat(), has)
                 v.animate().scaleX(if (has) 1.14f else 1f).scaleY(if (has) 1.14f else 1f).setDuration(140).start()
             }
         }
         val settingsButton = FrameLayout(this).apply {
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x44FFFFFF) }
             isFocusable = true
             isClickable = true
             contentDescription = "Settings"
@@ -314,7 +334,19 @@ class MainActivity : Activity() {
                 open(Intent(this@MainActivity, SettingsActivity::class.java))
             }
             setOnFocusChangeListener { v, has ->
-                (v.background as GradientDrawable).setColor(if (has) 0xAAFFFFFF.toInt() else 0x44FFFFFF)
+                topBg(v, dp(19).toFloat(), has)
+                v.animate().scaleX(if (has) 1.14f else 1f).scaleY(if (has) 1.14f else 1f).setDuration(140).start()
+            }
+        }
+        val recentsButton = FrameLayout(this).apply {
+            isFocusable = true
+            isClickable = true
+            contentDescription = "Recent apps"
+            hoverFocus(this)
+            addView(StatusIcon(this@MainActivity, StatusIcon.RECENTS), FrameLayout.LayoutParams(dp(21), dp(21), Gravity.CENTER))
+            setOnClickListener { Tick.play(this@MainActivity, 1); showRecents() }
+            setOnFocusChangeListener { v, has ->
+                topBg(v, dp(19).toFloat(), has)
                 v.animate().scaleX(if (has) 1.14f else 1f).scaleY(if (has) 1.14f else 1f).setDuration(140).start()
             }
         }
@@ -322,11 +354,21 @@ class MainActivity : Activity() {
             visibility = View.VISIBLE
             setOnClickListener { openInputs() }
         }
-        val gap = dp(4)
-        pill.addView(inputGroup, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = gap })
-        pill.addView(clock, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(5) })
-        pill.addView(controlCenterButton, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(5) })
-        pill.addView(settingsButton, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(4) })
+        val gap = dp(10)
+        val btnH = dp(38)
+        registerTop(clock, dp(19).toFloat()); registerTop(controlCenterButton, dp(19).toFloat()); registerTop(settingsButton, dp(19).toFloat()); registerTop(recentsButton, dp(19).toFloat())
+        topKeyed["recents"] = recentsButton; topKeyed["clock"] = clock; topKeyed["cc"] = controlCenterButton
+        pill.addView(inputGroup, LinearLayout.LayoutParams(-2, btnH))
+        // Network icon: a cable symbol when the TV is on Ethernet, the Wi-Fi symbol when it is on Wi-Fi (icon only, round button).
+        for (g in listOf(lanGroup, wifiGroup)) {
+            (g as LinearLayout).apply { setPadding(0, 0, 0, 0); gravity = Gravity.CENTER; getChildAt(1).visibility = View.GONE }
+            (g.getChildAt(0).layoutParams as LinearLayout.LayoutParams).apply { width = dp(22); height = dp(22) }
+            pill.addView(g, LinearLayout.LayoutParams(btnH, btnH).apply { marginStart = gap })
+        }
+        pill.addView(recentsButton, LinearLayout.LayoutParams(btnH, btnH).apply { marginStart = gap })
+        pill.addView(clock, LinearLayout.LayoutParams(-2, btnH).apply { marginStart = gap })
+        pill.addView(controlCenterButton, LinearLayout.LayoutParams(btnH, btnH).apply { marginStart = gap })
+        pill.addView(settingsButton, LinearLayout.LayoutParams(btnH, btnH).apply { marginStart = gap })
 
         val screenH = resources.displayMetrics.heightPixels
         spacerH = (screenH * 0.66f).toInt()
@@ -345,7 +387,7 @@ class MainActivity : Activity() {
         root.addView(scroll, FrameLayout.LayoutParams(-1, -1))
         bigBox.visibility = View.GONE   // tvOS has no big left-hand clock, only the small one top right
         root.addView(bigBox, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { topMargin = dp(24); marginStart = dp(48) })
-        root.addView(pill, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { topMargin = dp(24); marginEnd = dp(32) })
+        root.addView(pill, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { topMargin = dp(16); marginEnd = dp(24) })
         setContentView(root)
     }
 
@@ -354,12 +396,12 @@ class MainActivity : Activity() {
         val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val wifiUp = cm.getNetworkInfo(ConnectivityManager.TYPE_WIFI)?.isConnected == true
         val lanUp = cm.getNetworkInfo(ConnectivityManager.TYPE_ETHERNET)?.isConnected == true
-        lanGroup.visibility = if (lanUp) View.VISIBLE else View.GONE
+        lanGroup.visibility = if (lanUp && !topHidden("network")) View.VISIBLE else View.GONE
         if (wifiUp) {
             val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
             val ssid = wm.connectionInfo?.ssid?.removeSurrounding("\"").orEmpty()
             wifiText.text = if (ssid.isBlank() || ssid == "<unknown ssid>") "Wi-Fi" else ssid
-            wifiGroup.visibility = View.VISIBLE
+            wifiGroup.visibility = if (topHidden("network")) View.GONE else View.VISIBLE
         } else {
             wifiGroup.visibility = View.GONE
         }
@@ -390,7 +432,9 @@ class MainActivity : Activity() {
         SystemBar.apply(this)
         pill.visibility = if (prefs.getBoolean("hide_bar", false)) View.GONE else View.VISIBLE
         // The Input button is only shown on a TV that actually has inputs (HDMI, AV, antenna...).
-        inputGroup.visibility = if (hasInputs()) View.VISIBLE else View.GONE
+        inputGroup.visibility = if (hasInputs() && !topHidden("input")) View.VISIBLE else View.GONE
+        applyTopPrefs()
+        updateStatus()
         if (movingPkg == null) populate()
         handler.post(tick)
         // The remote's Source button (via SourceKeyService) asks for the Input list.
@@ -477,9 +521,7 @@ class MainActivity : Activity() {
         // In the full app list the first row scrolls up under the status bar. Making the bar a solid
         // dark capsule there keeps the icons from showing through it; back on the home screen it
         // returns to the see-through glass.
-        if (changed) pill.background = if (on)
-            GradientDrawable().apply { cornerRadius = dp(26).toFloat(); setColor(0xF2121418.toInt()); setStroke(1, 0x44FFFFFF) }
-        else glass(dp(26).toFloat(), 0x3A)
+        if (changed) topButtons.forEach { topBg(it.first, it.second) }
         var target = if (on) maxOf(0, spacerH - gridTop) else 0
         // Keep the focused tile and its name fully on the screen, also on the last rows.
         if (on && focused != null) {
@@ -598,7 +640,7 @@ class MainActivity : Activity() {
 
     private fun endMove() {
         movingPkg = null
-        Toast.makeText(this, "Placed", Toast.LENGTH_SHORT).show()
+        LToast.show(this, "Placed")
     }
 
     // Draw a neutral, translucent glass Control Center so the TV artwork remains visible behind it.
@@ -866,7 +908,7 @@ class MainActivity : Activity() {
                             }
                             prefs.edit().putLong("control_center_sleep_end", triggerAt).apply()
                         }.onFailure {
-                            Toast.makeText(this, "Could not set the sleep timer", Toast.LENGTH_LONG).show()
+                            LToast.show(this, "Could not set the sleep timer")
                             android.util.Log.e("TVH", "sleep timer setup failed", it)
                         }
                     }
@@ -916,14 +958,11 @@ class MainActivity : Activity() {
         ) {
             // This box has no shutdown screen; the closest thing is sleep, done through the small Sleep button service.
             if (PowerService.isOn()) {
-                if (!PowerService.sleep()) Toast.makeText(this, "The TV did not go to sleep", Toast.LENGTH_LONG).show()
+                if (!PowerService.sleep()) LToast.show(this, "The TV did not go to sleep")
             } else {
-                android.app.AlertDialog.Builder(this)
-                    .setTitle("Turn on the Sleep button")
-                    .setMessage("To put the TV to sleep from here, switch on \"Apple TV Home Sleep\" in Accessibility. It only presses the sleep action and reads nothing on the screen.")
-                    .setPositiveButton("Open Accessibility") { _, _ -> open(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
-                    .setNegativeButton("Cancel", null)
-                    .show()
+                com.mb.airplay.TvDialog(this, "Turn on the Sleep button", "To put the TV to sleep from here, switch on \"Apple TV Home Sleep\" in Accessibility. It only presses the sleep action and reads nothing on the screen.")
+                    .button("Open Accessibility", primary = true) { open(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                    .button("Cancel").show()
             }
         }
 
@@ -1020,7 +1059,7 @@ class MainActivity : Activity() {
                 if (!accepted) {
                     wifiToggle?.isWifiEnabled = currentlyEnabled
                     stateLabel.text = if (currentlyEnabled) "Wi-Fi is on" else "Wi-Fi is off"
-                    Toast.makeText(this, "Opening Wi-Fi settings", Toast.LENGTH_SHORT).show()
+                    LToast.show(this, "Opening Wi-Fi settings")
                     popup.dismiss()
                     openWifiChooser()
                     return
@@ -1041,7 +1080,7 @@ class MainActivity : Activity() {
                             waitForRadioState(remainingChecks - 1)
                         } else {
                             popup.dismiss()
-                            Toast.makeText(this, "Wi-Fi did not change; opening settings", Toast.LENGTH_LONG).show()
+                            LToast.show(this, "Wi-Fi did not change; opening settings")
                             openWifiChooser()
                         }
                     }, 500L)
@@ -1108,7 +1147,7 @@ class MainActivity : Activity() {
                             val accepted = runCatching {
                                 if (adapter.isEnabled) adapter.disable() else adapter.enable()
                             }.getOrDefault(false)
-                            if (!accepted) Toast.makeText(this, "Open Bluetooth Settings to change this", Toast.LENGTH_LONG).show()
+                            if (!accepted) LToast.show(this, "Open Bluetooth Settings to change this")
                         }
                     }
                 }
@@ -1242,16 +1281,24 @@ class MainActivity : Activity() {
                 background = GradientDrawable().apply { cornerRadius = dp(26).toFloat(); setColor(0x33FFFFFF) }
             }
             pill.addView(StatusIcon(this, StatusIcon.SEARCH), LinearLayout.LayoutParams(dp(22), dp(22)))
-            val field = android.widget.EditText(this).apply {
-                hint = "Search"
-                setHintTextColor(0x99FFFFFF.toInt()); setTextColor(Color.WHITE); textSize = 20f
-                background = null
-                setSingleLine()
-                imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+            // The launcher's own keyboard instead of Android's: the typed text shows in this field.
+            val query = StringBuilder()
+            val field = TextView(this).apply {
+                text = "Search"
+                setTextColor(0x99FFFFFF.toInt()); textSize = 20f
+                gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(12), 0, 0, 0)
+            }
+            fun showQuery() {
+                field.text = if (query.isEmpty()) "Search" else query.toString() + "\u2502"
+                field.setTextColor(if (query.isEmpty()) 0x99FFFFFF.toInt() else Color.WHITE)
             }
             pill.addView(field, LinearLayout.LayoutParams(0, -1, 1f))
             root.addView(pill, LinearLayout.LayoutParams(minOf(dp(560), resources.displayMetrics.widthPixels - dp(80)), dp(52)))
+            var doRender: (String) -> Unit = {}
+            val searchKeys = com.mb.airplay.LKeyboard(this, true, false, { query.append(it); showQuery(); doRender(query.toString()) },
+                { if (query.isNotEmpty()) { query.deleteCharAt(query.length - 1); showQuery(); doRender(query.toString()) } }, { }, 34)
+            root.addView(searchKeys, LinearLayout.LayoutParams(minOf(dp(560), resources.displayMetrics.widthPixels - dp(80)), -2).apply { topMargin = dp(10) })
             val heading = TextView(this).apply {
                 setTextColor(0xCCFFFFFF.toInt()); textSize = 16f; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setPadding(dp(6), dp(26), 0, dp(10))
@@ -1308,19 +1355,7 @@ class MainActivity : Activity() {
                 }
             }
             render("")
-            field.addTextChangedListener(object : android.text.TextWatcher {
-                override fun afterTextChanged(s: android.text.Editable?) { render(s?.toString() ?: "") }
-                override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
-                override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
-            })
-            // Down from the field goes to the first result; Done on the keyboard does the same.
-            fun toResults(): Boolean {
-                val first = ((grid.getChildAt(0) as? ViewGroup)?.getChildAt(0))
-                if (first != null) { first.requestFocus(); return true }
-                return false
-            }
-            field.setOnKeyListener { _, code, ev -> ev.action == android.view.KeyEvent.ACTION_DOWN && code == android.view.KeyEvent.KEYCODE_DPAD_DOWN && toResults() }
-            field.setOnEditorActionListener { _, _, _ -> toResults(); true }
+            doRender = { render(it) }
             dialog.setContentView(root)
             dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
             // See-through: the home screen stays visible behind, blurred where Android supports it (12+).
@@ -1334,25 +1369,22 @@ class MainActivity : Activity() {
             }
             dialog.show()
             dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-            field.requestFocus()
+            searchKeys.firstKey()?.requestFocus()
         }
         fun showAppList() {
             val apps = visibleApps.filter { it.component != null }.sortedBy { it.label.lowercase() }
-            val labels = apps.map { it.label }.toTypedArray()
-            android.app.AlertDialog.Builder(this)
-                .setTitle("Apps")
-                .setItems(labels) { _, index ->
+            com.mb.airplay.TvDialog(this, "Apps")
+                .items(apps.map { it.label }) { index ->
                     apps[index].component?.let { component ->
                         open(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(component))
                     }
-                }
-                .show()
+                }.button("Close").show()
         }
         // The round buttons, in order; the ones hidden in Settings > Control Center are left out.
         val allActions = listOf(
             "input" to quickAction(StatusIcon(this, StatusIcon.INPUT), "TV Input") { openInputs() },
             "datetime" to quickAction(GlyphView(this, GlyphView.CLOCK), "Date and time") {
-                open(Intent(Settings.ACTION_DATE_SETTINGS))
+                open(Intent(this, SettingsActivity::class.java).putExtra("page", "datetime"))
             },
             "accessibility" to quickAction(StatusIcon(this, StatusIcon.ACCESSIBILITY), "Accessibility") {
                 open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
@@ -1361,8 +1393,18 @@ class MainActivity : Activity() {
             // AirPlay is built into the launcher: this opens its screen (name, how to connect, Settings).
             "airplay" to quickAction(StatusIcon(this, StatusIcon.AIRPLAY), "AirPlay") {
                 open(Intent(this, com.mb.airplay.MainActivity::class.java))
+            },
+            "recents" to quickAction(StatusIcon(this, StatusIcon.RECENTS), "Recent apps") { showRecents() }
+        ) + customShortcuts().map { sc ->
+            // Shortcuts the user added in Settings > Control Center: an Android setting or an app.
+            val icon: View = if (sc.type == "A") android.widget.ImageView(this).apply {
+                setImageDrawable(runCatching { packageManager.getApplicationIcon(sc.target) }.getOrNull())
+            } else StatusIcon(this, StatusIcon.GEAR)
+            ("c:" + sc.id) to quickAction(icon, sc.label) {
+                if (sc.type == "A") packageManager.getLaunchIntentForPackage(sc.target)?.let { open(it) }
+                else open(Intent(sc.target))
             }
-        )
+        }
         val actions = allActions.filter { !ccHidden(it.first) }.map { it.second }
         // Give Down a predictable path from the connection tiles through devices and the round shortcuts.
         listOf(wifiTile, dndTile, bluetoothTile, sleepTimerTile).forEach { it.id = View.generateViewId() }
@@ -1487,7 +1529,7 @@ class MainActivity : Activity() {
         val rows = ArrayList<View>()
         rows.add(row("Move", "Pick it up, then use the arrows", Color.WHITE) {
             movingPkg = pkg; moveStartedAt = android.os.SystemClock.uptimeMillis()
-            Toast.makeText(this, "Use the arrows to move, press OK to place", Toast.LENGTH_LONG).show()
+            LToast.show(this, "Use the arrows to move, press OK to place")
         })
         rows.add(row("Hide", "Take it off the home screen", Color.WHITE) {
             val h = hiddenSet(); h.add(pkg); saveHidden(h)
@@ -1512,22 +1554,176 @@ class MainActivity : Activity() {
         rows.firstOrNull()?.requestFocus()
     }
 
+    class Shortcut(val id: String, val label: String, val type: String, val target: String)
+
+    // The extra Control Center buttons: one per line "id TAB label TAB S or A TAB action or package".
+    private fun customShortcuts(): List<Shortcut> = (prefs.getString("cc_custom", "") ?: "").split("\n").mapNotNull { line ->
+        val p = line.split("\t"); if (p.size >= 4) Shortcut(p[0], p[1], p[2], p[3]) else null
+    }
+
+    private fun hasUsageAccess(): Boolean = runCatching {
+        val ao = getSystemService(Context.APP_OPS_SERVICE) as android.app.AppOpsManager
+        @Suppress("DEPRECATION")
+        ao.checkOpNoThrow("android:get_usage_stats", android.os.Process.myUid(), packageName) == android.app.AppOpsManager.MODE_ALLOWED
+    }.getOrDefault(false)
+
+    // Recent apps: the apps used lately, newest first. OK on one closes it; "Close all" closes every one in the list.
+    private fun showRecents() {
+        if (!hasUsageAccess()) {
+            com.mb.airplay.TvDialog(this, "Allow usage access", "To list your recent apps, switch on \"Apple TV Home\" in Usage access. It only reads which apps were opened lately.")
+                .button("Open Usage access", primary = true) { open(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
+                .button("Cancel").show()
+            return
+        }
+        val now = System.currentTimeMillis()
+        val usm = getSystemService(Context.USAGE_STATS_SERVICE) as android.app.usage.UsageStatsManager
+        val stats = runCatching { usm.queryUsageStats(android.app.usage.UsageStatsManager.INTERVAL_DAILY, now - 12L * 3600_000, now) }.getOrNull().orEmpty()
+        val launchable = visibleApps.filter { it.component != null }.associateBy { it.pkg }
+        val recent = stats.filter { it.lastTimeUsed > 0 && it.packageName != packageName && launchable.containsKey(it.packageName) && it.lastTimeUsed > (recentClosedAt[it.packageName] ?: 0L) }
+            .sortedByDescending { it.lastTimeUsed }.take(12)
+        if (recent.isEmpty()) {
+            com.mb.airplay.TvDialog(this, "Recent apps", "No recent apps to close.").button("Close").show()
+            return
+        }
+        fun close(pkg: String) {
+            runCatching { (getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).killBackgroundProcesses(pkg) }
+            recentClosedAt[pkg] = System.currentTimeMillis()
+        }
+        // A phone-style screen: the apps as cards side by side. Up swipes the focused card away (closes the app),
+        // OK opens it, and "Close all" sweeps every card away.
+        val dlg = android.app.Dialog(this, android.R.style.Theme_Translucent_NoTitleBar)
+        val root = FrameLayout(this).apply { setBackgroundColor(0xE60B0E13.toInt()) }
+        root.addView(TextView(this).apply {
+            text = "Recent apps"; setTextColor(0xFFF1F3F7.toInt()); textSize = 22f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(34) })
+        val strip = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            clipChildren = false; clipToPadding = false
+            setPadding(dp(40), dp(30), dp(40), dp(30))
+        }
+        val scroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false; isFillViewport = true; clipChildren = false; clipToPadding = false
+            addView(strip, FrameLayout.LayoutParams(-2, -1))
+        }
+        root.addView(scroll, FrameLayout.LayoutParams(-1, dp(300), Gravity.CENTER_VERTICAL).apply { bottomMargin = dp(30) })
+        val closeAll = TextView(this).apply {
+            text = "Clear all"; textSize = 17f; gravity = Gravity.CENTER
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setPadding(dp(34), dp(11), dp(34), dp(11))
+            isFocusable = true; isClickable = true
+            fun paint(has: Boolean) {
+                background = GradientDrawable().apply { cornerRadius = dp(24).toFloat(); setColor(if (has) 0xFFF2F2F5.toInt() else 0xE5262D38.toInt()) }
+                setTextColor(if (has) 0xFF111111.toInt() else 0xFFF1F3F7.toInt())
+                animate().scaleX(if (has) 1.06f else 1f).scaleY(if (has) 1.06f else 1f).setDuration(140).start()
+            }
+            paint(false)
+            setOnFocusChangeListener { _, has -> if (has) Tick.play(this@MainActivity, 0); paint(has) }
+        }
+        root.addView(closeAll, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(70) })
+        root.addView(TextView(this).apply {
+            text = "\u25C0 \u25B6 browse     OK open     hold OK close     \u25BC clear all"
+            setTextColor(0xFF8F98A8.toInt()); textSize = 13f
+        }, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(30) })
+
+        val pm = packageManager
+        val cards = ArrayList<View>()
+        fun finish() { if (dlg.isShowing) dlg.dismiss() }
+        fun sweep(card: View, delay: Long = 0, after: () -> Unit = {}) {
+            card.animate().translationY(-dp(360).toFloat()).alpha(0f).setStartDelay(delay).setDuration(230).withEndAction(after).start()
+        }
+        // Closes one card: its app is stopped, the card flies up and focus moves to its neighbour.
+        fun closeCard(v: View) {
+            Tick.play(this, 1)
+            close(v.tag as String)
+            val idx = cards.indexOf(v)
+            if (idx < 0) return
+            cards.remove(v)
+            sweep(v) {
+                strip.removeView(v)
+                if (cards.isEmpty()) finish() else cards[minOf(idx, cards.size - 1)].requestFocus()
+            }
+            cards.getOrNull(minOf(idx, cards.size - 1))?.requestFocus()
+        }
+        recent.forEachIndexed { i, st ->
+            val pkg = st.packageName
+            val entry = launchable[pkg]
+            val mins = ((now - st.lastTimeUsed) / 60000).toInt()
+            val ago = if (mins < 1) "just now" else if (mins < 60) "$mins min ago" else "${mins / 60} h ago"
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(dp(10), dp(20), dp(10), dp(14))
+                isFocusable = true; isClickable = true; isLongClickable = true
+                tag = pkg
+            }
+            val icon = android.widget.ImageView(this).apply {
+                setImageDrawable(runCatching { entry?.info?.loadIcon(pm) ?: pm.getApplicationIcon(pkg) }.getOrNull())
+                scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            }
+            val name = TextView(this).apply {
+                text = entry?.label ?: pkg; textSize = 15f; gravity = Gravity.CENTER; maxLines = 2
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setPadding(0, dp(12), 0, 0)
+            }
+            val sub = TextView(this).apply { text = ago; textSize = 12f; gravity = Gravity.CENTER; setPadding(0, dp(3), 0, 0) }
+            card.addView(icon, LinearLayout.LayoutParams(dp(72), dp(72)))
+            card.addView(name, LinearLayout.LayoutParams(-1, -2))
+            card.addView(sub, LinearLayout.LayoutParams(-1, -2))
+            fun paint(has: Boolean) {
+                card.background = if (has) GradientDrawable().apply { cornerRadius = dp(24).toFloat(); setColor(0xFFF2F2F5.toInt()) } else glass(dp(24).toFloat(), 0x28)
+                name.setTextColor(if (has) 0xFF111111.toInt() else 0xFFF1F3F7.toInt())
+                sub.setTextColor(if (has) 0xFF5A606B.toInt() else 0xFFB4BCCA.toInt())
+                card.animate().scaleX(if (has) 1.07f else 1f).scaleY(if (has) 1.07f else 1f).setDuration(150).start()
+                card.elevation = if (has) dp(10).toFloat() else 0f
+            }
+            paint(false)
+            card.setOnFocusChangeListener { _, has -> if (has) Tick.play(this, 0); paint(has) }
+            card.setOnClickListener {
+                Tick.play(this, 1); finish()
+                entry?.component?.let { open(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(it)) }
+            }
+            // Holding OK on a card closes that app (like swiping it away on a phone).
+            card.setOnLongClickListener { closeCard(it); true }
+            card.setOnKeyListener { v, code, ev ->
+                if (ev.action == android.view.KeyEvent.ACTION_DOWN && code == android.view.KeyEvent.KEYCODE_DPAD_UP) {
+                    closeCard(v); true
+                } else if (ev.action == android.view.KeyEvent.ACTION_DOWN && code == android.view.KeyEvent.KEYCODE_DPAD_DOWN) {
+                    closeAll.requestFocus(); true
+                } else false
+            }
+            cards.add(card)
+            strip.addView(card, LinearLayout.LayoutParams(dp(150), dp(210)).apply { marginStart = if (i == 0) 0 else dp(18) })
+        }
+        closeAll.setOnClickListener {
+            Tick.play(this, 1)
+            val all = cards.toList()
+            all.forEach { close(it.tag as String) }
+            all.forEachIndexed { i, c -> sweep(c, i * 60L) { if (i == all.size - 1) finish() } }
+            LToast.show(this, "Cleared " + all.size + " apps")
+        }
+        closeAll.setOnKeyListener { _, code, ev ->
+            if (ev.action == android.view.KeyEvent.ACTION_DOWN && code == android.view.KeyEvent.KEYCODE_DPAD_UP) { cards.firstOrNull()?.requestFocus(); true } else false
+        }
+        dlg.setContentView(root)
+        dlg.window?.setLayout(-1, -1)
+        dlg.show()
+        cards.firstOrNull()?.requestFocus()
+    }
+
     private fun showHidden() {
         val pkgs = hiddenSet().toList()
         val pm = packageManager
-        val labels = pkgs.map { p -> runCatching { pm.getApplicationLabel(pm.getApplicationInfo(p, 0)).toString() }.getOrDefault(p) }.toTypedArray()
+        val labels = pkgs.map { p -> runCatching { pm.getApplicationLabel(pm.getApplicationInfo(p, 0)).toString() }.getOrDefault(p) }
         val checked = BooleanArray(pkgs.size)
-        AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
-            .setTitle("Hidden apps: tick to show again")
-            .setMultiChoiceItems(labels, checked) { _, i, c -> checked[i] = c }
-            .setPositiveButton("Show selected") { _, _ ->
+        com.mb.airplay.TvDialog(this, "Hidden apps", "Tick the apps you want to see on the home screen again.")
+            .checks(labels, checked)
+            .button("Show selected", primary = true) {
                 val h = hiddenSet()
                 pkgs.indices.filter { checked[it] }.forEach { h.remove(pkgs[it]) }
                 saveHidden(h)
                 populate(keep = true)
             }
-            .setNegativeButton("Close", null)
-            .show()
+            .button("Close").show()
     }
 
     private fun tileCard(row: View?): View? = ((row as? FrameLayout)?.getChildAt(0))
@@ -1555,7 +1751,8 @@ class MainActivity : Activity() {
             for (ri in pm.queryIntentActivities(i, 0)) {
                 val pkg = ri.activityInfo.packageName
                 // Operator watchdog and the box's 'Advanced options' screen are not apps to show on the home screen.
-                if (pkg == packageName || pkg in hidden || pkg.startsWith("com.irdeto") || pkg == "com.droidlogic.tv.settings" || !seen.add(pkg)) continue
+                // Android's own Settings tile is not repeated: Settings > System > All system settings opens it.
+                if (pkg == packageName || pkg in hidden || pkg.startsWith("com.irdeto") || pkg == "com.droidlogic.tv.settings" || pkg == "com.android.tv.settings" || pkg == "com.android.settings" || !seen.add(pkg)) continue
                 out.add(AppEntry(ri.loadLabel(pm).toString(), ComponentName(pkg, ri.activityInfo.name), ri))
             }
         }
@@ -1563,7 +1760,9 @@ class MainActivity : Activity() {
         collect(Intent.CATEGORY_LAUNCHER)
         // Pre-installed system apps that have a screen but no launcher icon (TV channel setup, keyboard, voice search…).
         // Never factory/test menus, setup wizards, system dialogs or Google's internal screens.
-        val skip = listOf("factory", "setupwizard", "tvsetup", "provision", "vpndialogs", "iperf", "com.google.android.gms", "com.android.systemui", "cts", "com.irdeto", "com.droidlogic.tv.settings")
+        val skip = listOf("factory", "setupwizard", "tvsetup", "provision", "vpndialogs", "iperf", "com.google.android.gms", "com.android.systemui", "cts", "com.irdeto", "com.droidlogic.tv.settings",
+            // These two are rows in Settings > System (All system settings, Accessibility), so no second tile on the home screen.
+            "com.android.tv.settings", "com.android.settings", "com.google.android.marvin.talkback")
         fun score(n: String) = when {
             n.contains("Main") -> 0
             n.contains("Settings") && !n.contains("SpellChecker") && !n.contains("Dictionary") -> 1
@@ -1587,7 +1786,8 @@ class MainActivity : Activity() {
                 if (score(ri.activityInfo.name) > 1) return@forEach
                 val label = ri.loadLabel(pm).toString().trim()
                 // Skip nameless or raw-package-name entries (e.g. "com.droidlogic.promptuse") and labels already in the grid.
-                if (label.isEmpty() || label.startsWith("com.") || label.startsWith("org.") || !usedLabels.add(label.lowercase())) return@forEach
+                // "Accessibility" is a row in Settings > System, so it is not a second tile here.
+                if (label.equals("accessibility", true) || label.isEmpty() || label.startsWith("com.") || label.startsWith("org.") || !usedLabels.add(label.lowercase())) return@forEach
                 if (seen.add(pkg)) out.add(AppEntry(label, ComponentName(pkg, ri.activityInfo.name), ri))
             }
         val saved = savedOrder()
@@ -1628,7 +1828,16 @@ class MainActivity : Activity() {
                 if (rowIndex == 0) { background = glass(dp(32).toFloat(), 0x28); dockFrame = this }
             }
             chunk.forEachIndexed { i, app ->
-                dock.addView(tile(app, tileW, tileH, rowIndex), LinearLayout.LayoutParams(tileW, tileH).apply { if (i < chunk.size - 1) marginEnd = gap })
+                val tv = tile(app, tileW, tileH, rowIndex)
+                dock.addView(tv, LinearLayout.LayoutParams(tileW, tileH).apply { if (i < chunk.size - 1) marginEnd = gap })
+                // Holding Left or Right must stop at the end of the row. Without this the focus search jumps from the last
+                // tile up to the top bar (or into another row); Up and Down still move between rows and the top bar.
+                val focusable = (tv as? ViewGroup)?.getChildAt(0)
+                if (focusable != null) {
+                    if (focusable.id == View.NO_ID) focusable.id = View.generateViewId()
+                    if (i == 0) focusable.nextFocusLeftId = focusable.id
+                    if (i == chunk.size - 1) focusable.nextFocusRightId = focusable.id
+                }
             }
             rows.addView(dock, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = if (rowIndex == 0) dp(18) else dp(46) })
         }
@@ -1962,7 +2171,7 @@ class MainActivity : Activity() {
                     card.parent?.requestDisallowInterceptTouchEvent(true)
                     raise(wrapper, dp(12).toFloat())
                     (wrapper.parent as? View)?.let { raise(it, dp(12).toFloat()) }
-                    Toast.makeText(this, "Drag to move, release to place", Toast.LENGTH_SHORT).show()
+                    LToast.show(this, "Drag to move, release to place")
                 } else {
                     // Holding OK on a remote opens the options (Move, Hide, Uninstall); Move is the first one.
                     showMenu(app)
@@ -2020,7 +2229,7 @@ class MainActivity : Activity() {
         // The TV's own input menu switches sources exactly like the stock launcher did.
         val tvMenu = Intent("com.toptech.tv.action.INPUT_ACTIVITY")
         if (packageManager.resolveActivity(tvMenu, 0) != null) { open(tvMenu); return }
-        if (android.os.Build.VERSION.SDK_INT < 21) { Toast.makeText(this, "This TV has no inputs", Toast.LENGTH_SHORT).show(); return }
+        if (android.os.Build.VERSION.SDK_INT < 21) { LToast.show(this, "This TV has no inputs"); return }
         val tim = getSystemService(Context.TV_INPUT_SERVICE) as android.media.tv.TvInputManager
         val inputs = runCatching { tim.tvInputList }.getOrDefault(emptyList()).mapNotNull { info ->
             val l = runCatching { info.loadLabel(this)?.toString() }.getOrNull()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
@@ -2030,7 +2239,7 @@ class MainActivity : Activity() {
         val sorted = inputs.sortedWith(compareBy({ if (it.third == android.media.tv.TvInputInfo.TYPE_TUNER) 1 else 0 }, { it.second.lowercase() }))
         val labels = ArrayList(sorted.map { it.second })
         val vendor: Intent? = null
-        if (labels.isEmpty()) { Toast.makeText(this, "This TV has no inputs", Toast.LENGTH_SHORT).show(); return }
+        if (labels.isEmpty()) { LToast.show(this, "This TV has no inputs"); return }
         val popup = android.widget.ListPopupWindow(this)
         popup.anchorView = inputGroup
         popup.width = dp(160)

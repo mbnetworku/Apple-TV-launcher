@@ -273,9 +273,32 @@ Release builds are signed with the debug key so a new build installs over the ol
 
 ---
 
+## Publishing a release (beta first, then production)
+
+1. Raise `versionCode` and `versionName`, build `assembleModernRelease` and `assembleLegacyRelease`, and name the files `AppleTVHome.apk` and `AppleTVHome-Legacy.apk`.
+2. **Beta:** `gh release create vX.Y.Z AppleTVHome.apk AppleTVHome-Legacy.apk --prerelease --notes "..."`. Only TVs set to the *Beta* update channel see it.
+3. Try it on a TV. When it is good, **go to production:** `gh release edit vX.Y.Z --prerelease=false --latest`. Every TV on *Production* then offers the update (automatic check every 6 hours, or *Check for updates now*).
+
 ## Changelog
 
 <details open>
+<summary><b>1.4.5</b> — one look everywhere, Recent apps, Top bar, About, update channels</summary>
+
+- **Settings redesigned.** One compact line per row with the value on the right and small group titles; every page uses the same rows, and AirPlay settings match.
+- **Same glass look for every pop-up and message.** Lists, questions and the new messages (instead of Android's toast) use the launcher's own style. Text entry has the launcher's own glass **keyboard** (Shift = one capital, again = Caps Lock; a Show key for passwords) with "Use the Android keyboard instead" as a fallback. *Settings > Appearance > Pop-up size* makes these cards Compact, Normal or Large.
+- **Recent apps** (top bar button and Control Center button): phone-style cards; OK opens an app, hold OK or press Up closes it, Down goes to *Clear all*. Needs *Usage access* switched on once.
+- **Top bar** page in Settings: show or hide Input, Network (Wi-Fi or Ethernet icon), Recent apps, Clock and Control Center. The clock opens the launcher's own Date and time page.
+- **Control Center:** add your own round shortcuts (an Android setting or any app) and remove them again; Recent apps is a new button.
+- **Wi-Fi in the launcher again** on Android 10+: network list with status, connection details, join a new network with a password (as a network suggestion) and a Location switch. Switching Wi-Fi off and saved networks stay with Android's own screen.
+- **Sound effects:** *Launcher* tick, the TV's own *system* sound, or off.
+- **Wallpaper page** shows a big preview of the selected picture.
+- **About this TV:** rename the TV, model, hardware, CPU, screen, Android version, security patch, build number, kernel, launcher build, storage, RAM, network and how long the TV has been on, with shortcuts to Android's own About and system update screens. **Storage > Apps and app data** lists every app with its size, data and cache; OK opens its app info.
+- **Storage > Apps and app data** opens a list of every app. OK on an app: open its Android app info (Disable, Force stop, Clear data live there), stop it, hide or show it on the home screen, or uninstall it (not for system apps).
+- **Update channels** (Settings > Software update): *Production* gets only normal releases, *Beta* also gets GitHub pre-releases so a new version can be tried first. A test build starts on Beta, a released build on Production.
+- Home screen: Android's own Settings and Accessibility tiles are no longer repeated (they are rows in Settings > System). Holding Left or Right stops at the ends of a row instead of jumping to the top bar; the top bar buttons are separate glass buttons.
+</details>
+
+<details>
 <summary><b>1.4.3</b> — smoother row-to-row movement</summary>
 
 - Moving between rows now runs at about 60 fps on the reference box (9–11 ms per frame; going up into the first row used to take 18–25 ms).

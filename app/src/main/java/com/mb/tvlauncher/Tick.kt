@@ -19,11 +19,28 @@ object Tick {
     /** Stay silent for a moment (used when the home screen comes back and focuses the first icon by itself). */
     fun quiet(ms: Long) { quietUntil = System.currentTimeMillis() + ms }
 
-    fun enabled(ctx: Context) = ctx.getSharedPreferences("home", Context.MODE_PRIVATE).getBoolean("tick_sound", true)
+    /** 0 = off, 1 = the launcher's own soft tick, 2 = the sounds of the Android box itself (its system click sounds). */
+    fun mode(ctx: Context): Int {
+        val p = ctx.getSharedPreferences("home", Context.MODE_PRIVATE)
+        return p.getInt("tick_mode", if (p.getBoolean("tick_sound", true)) 1 else 0)
+    }
+    fun setMode(ctx: Context, m: Int) { ctx.getSharedPreferences("home", Context.MODE_PRIVATE).edit().putInt("tick_mode", m).apply() }
+    fun modeName(m: Int) = when (m) { 1 -> "Launcher"; 2 -> "TV system"; else -> "Off" }
+
+    fun enabled(ctx: Context) = mode(ctx) != 0
 
     /** kind 0 = moving, 1 = pressing OK. */
     fun play(ctx: Context, kind: Int) {
-        if (!enabled(ctx) || System.currentTimeMillis() < quietUntil) return
+        val m = mode(ctx)
+        if (m == 0 || System.currentTimeMillis() < quietUntil) return
+        if (m == 2) {
+            // The box's own click sounds (they follow the Android setting "Sound effects").
+            runCatching {
+                val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                am.playSoundEffect(if (kind == 1) AudioManager.FX_KEY_CLICK else AudioManager.FX_FOCUS_NAVIGATION_DOWN)
+            }
+            return
+        }
         val p = pool ?: init(ctx.applicationContext) ?: return
         val id = if (kind == 1) select else move
         if (id != 0 && loaded >= 2) p.play(id, 0.55f, 0.55f, 1, 0, 1f)
