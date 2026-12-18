@@ -52,7 +52,7 @@ Needs: JDK 17, Android SDK platform 34 + build-tools 34.0.0, platform-tools (`ad
 ## README and releases
 - The README offers only the latest download (`releases/latest/download/AppleTVHome.apk`); do not add per-version download links.
 - On every release add an entry at the top of the README "Release history": version, date, what is new, and each bug as issue and fix. Move the "latest" mark to it and keep the last entry open (`<details open>`).
-- Downloader code for the latest Modern APK: `4762958` (aftv.news/4762958, points to `releases/latest/download/AppleTVHome.apk`); it is in the README header, Quick start and Install A.
+- Downloader codes: `4762958` = latest Modern APK (aftv.news/4762958 -> `releases/latest/download/AppleTVHome.apk`), `1004013` = latest Legacy APK (aftv.news/1004013 -> `.../AppleTVHome-Legacy.apk`); both are in the README header, Quick start and Install A.
 
 ## Version history
 - 1.0.1: base launcher, minSdk 21.

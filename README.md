@@ -15,7 +15,7 @@ A clean home screen, a Control Center, quick search, AirPlay from your iPhone, a
 [Android 5 to 9](https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AppleTVHome-Legacy.apk)  ·
 [All releases](https://github.com/mbnetworku/Apple-TV-launcher/releases)
 
-**On the TV itself:** open the **Downloader** app and type the code **`4762958`** (or go to [aftv.news/4762958](https://aftv.news/4762958)).
+**On the TV itself:** open the **Downloader** app and type a code: **`4762958`** for Android 10 or newer ([aftv.news/4762958](https://aftv.news/4762958)), or **`1004013`** for Android 5 to 9 ([aftv.news/1004013](https://aftv.news/1004013)).
 
 ![Home screen](docs/screenshots/home.jpg)
 
@@ -36,7 +36,7 @@ You do **not** need a computer or any technical knowledge to use it. If you can 
 | | |
 |---|---|
 | **1. Download** | Pick the file for your box (not sure? see [Which file do I need?](#which-file-do-i-need)). |
-| **2. Install** | Easiest: open the **Downloader** app on the TV and type the code **`4762958`**, then press **Install**. Or open the file from a USB stick or a file manager. |
+| **2. Install** | Easiest: open the **Downloader** app on the TV and type **`4762958`** (Android 10+) or **`1004013`** (Android 5 to 9), then press **Install**. Or open the file from a USB stick or a file manager. |
 | **3. Press Home** | Choose **Apple TV Home → Always**. That's it, it is now your home screen. |
 
 Then spend five minutes on the [first-time checklist](#first-time-checklist) so Power Off and AirPlay pop-ups work perfectly.
@@ -89,10 +89,12 @@ Pick the easiest one for you. The TV must allow installs from outside the Play S
 
 ### A. On the TV only (easiest)
 1. Install **Downloader** (by AFTVnews) from the Play Store.
-2. Open it and type the code **`4762958`** (it is a short link to the newest Modern file). You can also type the full address `https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AppleTVHome.apk`.
+2. Open it and type the code for your box:
+   - **`4762958`**: Modern file, **Android 10 or newer**
+   - **`1004013`**: Legacy file, **Android 5 to 9**
 3. Press **Install**.
 
-> The code is for the **Modern** file (Android 10+). For Android 5 to 9 type `https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AppleTVHome-Legacy.apk`.
+> Each code is a short link to the newest file. You can also type the full address instead: `https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AppleTVHome.apk` (or `AppleTVHome-Legacy.apk`).
 
 ### B. With a USB stick
 Copy the file to a USB stick, open it with any file manager on the TV and press **Install**.
