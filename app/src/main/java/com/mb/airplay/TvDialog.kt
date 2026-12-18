@@ -25,6 +25,9 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
     private val dlg = Dialog(if (overlay) android.view.ContextThemeWrapper(act, android.R.style.Theme_DeviceDefault) else act)
     private val panel = LinearLayout(act)
     private val buttons = LinearLayout(act)
+    private var msgView: TextView? = null
+    private var barTrack: FrameLayout? = null
+    private var barFill: View? = null
     private var inputBuf: StringBuilder? = null
     private var kb: LKeyboard? = null
     private val first = ArrayList<View>()
@@ -39,11 +42,11 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
         dlg.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         panel.orientation = LinearLayout.VERTICAL
         // Keep editing dialogs compact enough to feel like pop-ups on a 16:9 TV.
-        panel.setPadding(dp(26), dp(22), dp(26), dp(20))
+        panel.setPadding(dp(22), dp(16), dp(22), dp(14))
         // The same glass as the Control Center panel: see-through, with a thin light edge (the screen behind is blurred on Android 12+).
         panel.background = GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
-            if (darkTheme) intArrayOf(0xEE2E3036.toInt(), 0xEE25272C.toInt())
+            if (darkTheme) intArrayOf(0xF2222833.toInt(), 0xF21A1F28.toInt())
             else intArrayOf(0xE6F8FAFD.toInt(), 0xE6E4EAF3.toInt())
         ).apply {
             cornerRadius = dp(26).toFloat()
@@ -51,22 +54,22 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
         }
         val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         if (icon >= 0) {
-            val chip = FrameLayout(act).apply { background = Ui.glass(act, 18, 0x30) }
-            chip.addView(Glyph(act, icon), FrameLayout.LayoutParams(dp(42), dp(42), Gravity.CENTER))
-            head.addView(chip, LinearLayout.LayoutParams(dp(56), dp(56)).apply { rightMargin = dp(16) })
+            val chip = FrameLayout(act).apply { background = Ui.glass(act, 14, 0x30) }
+            chip.addView(Glyph(act, icon), FrameLayout.LayoutParams(dp(32), dp(32), Gravity.CENTER))
+            head.addView(chip, LinearLayout.LayoutParams(dp(44), dp(44)).apply { rightMargin = dp(12) })
         }
         head.addView(TextView(act).apply {
             text = title
             setTextColor(if (darkTheme) Color.WHITE else 0xFF1D2736.toInt())
-            textSize = 23f * scale
+            textSize = 19f * scale
             maxLines = 2
         })
         panel.addView(head)
-        if (message != null) panel.addView(TextView(act).apply {
+        if (message != null) panel.addView(TextView(act).also { msgView = it }.apply {
             text = message
             setTextColor(if (darkTheme) 0xFFB8BCC8.toInt() else 0xFF5C687A.toInt())
-            textSize = 16f * scale
-            setPadding(0, dp(10), 0, 0)
+            textSize = 13.5f * scale
+            setPadding(0, dp(6), 0, 0)
         })
         buttons.orientation = LinearLayout.HORIZONTAL
         buttons.gravity = Gravity.END
@@ -98,7 +101,7 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
         panel.addView(field, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
         val keyboard = LKeyboard(act, darkTheme, password, { buf.append(it); refresh() },
             { if (buf.isNotEmpty()) { buf.deleteCharAt(buf.length - 1); refresh() } },
-            { shown = it; refresh() }, 40, scale)
+            { shown = it; refresh() }, 34, scale)
         kb = keyboard
         panel.addView(keyboard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
         // If the launcher keyboard does not work for someone, a normal Android text box with the system keyboard is one press away.
@@ -154,13 +157,13 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
     /** Adds a button. The action runs, then the dialog closes. */
     fun button(label: String, primary: Boolean = false, action: () -> Unit = {}): TvDialog {
         val b = TextView(act).apply {
-            text = label; textSize = 17f; gravity = Gravity.CENTER
-            setPadding(dp(22), dp(11), dp(22), dp(11))
+            text = label; textSize = 14.5f * scale; gravity = Gravity.CENTER
+            setPadding(dp(18), dp(8), dp(18), dp(8))
             isFocusable = true; isClickable = true; isFocusableInTouchMode = true
             fun paint(has: Boolean) {
                 background = GradientDrawable().apply {
                     cornerRadius = dp(14).toFloat()
-                    setColor(if (has) 0xFFF2F2F5.toInt() else if (primary) 0xFF0A84FF.toInt() else if (darkTheme) 0x33FFFFFF else 0x228191A5)
+                    setColor(if (has) 0xFFF2F2F5.toInt() else if (primary) 0xFF0A84FF.toInt() else if (darkTheme) 0xE5262D38.toInt() else 0x228191A5)
                 }
                 setTextColor(if (has) 0xFF111111.toInt() else if (primary || darkTheme) 0xFFF1F3F7.toInt() else 0xFF354257.toInt())
                 animate().scaleX(if (has) 1.06f else 1f).scaleY(if (has) 1.06f else 1f).setDuration(120).start()
@@ -174,6 +177,40 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
         return this
     }
 
+    /** The real icon of an app in front of the title (for the app menu). */
+    fun withAppIcon(d: android.graphics.drawable.Drawable?): TvDialog {
+        val head = panel.getChildAt(0) as? LinearLayout ?: return this
+        val iv = android.widget.ImageView(act).apply {
+            setImageDrawable(d); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            clipToOutline = true
+            outlineProvider = object : android.view.ViewOutlineProvider() {
+                override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, dp(11).toFloat()) }
+            }
+        }
+        head.addView(iv, 0, LinearLayout.LayoutParams(dp(44), dp(44)).apply { rightMargin = dp(12) })
+        return this
+    }
+
+    /** A thin progress bar under the text (for downloads). Update it with setProgress. */
+    fun withProgress(): TvDialog {
+        val track = FrameLayout(act).apply { background = GradientDrawable().apply { cornerRadius = dp(5).toFloat(); setColor(if (darkTheme) 0x33FFFFFF else 0x338191A5) } }
+        val fill = View(act).apply { background = GradientDrawable().apply { cornerRadius = dp(5).toFloat(); setColor(0xFF0A84FF.toInt()) } }
+        track.addView(fill, FrameLayout.LayoutParams(0, -1))
+        panel.addView(track, LinearLayout.LayoutParams(-1, dp(10)).apply { topMargin = dp(16) })
+        barTrack = track; barFill = fill
+        return this
+    }
+
+    /** Moves the bar (0..100) and optionally changes the text. Call it from the main thread. */
+    fun setProgress(pct: Int, text: String? = null) {
+        val t = barTrack; val f = barFill
+        if (t != null && f != null) {
+            val w = t.width * pct.coerceIn(0, 100) / 100
+            f.layoutParams = (f.layoutParams as FrameLayout.LayoutParams).apply { width = w }
+        }
+        if (text != null) msgView?.text = text
+    }
+
     // ---- Lists: a scrollable column of full-width rows in the same style as the buttons ----
     private var listBox: LinearLayout? = null
 
@@ -182,9 +219,9 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
         val lb = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
         // Never taller than about 300 dp: longer lists scroll.
         val sv = object : android.widget.ScrollView(act) {
-            override fun onMeasure(w: Int, h: Int) = super.onMeasure(w, View.MeasureSpec.makeMeasureSpec(dp(300), View.MeasureSpec.AT_MOST))
+            override fun onMeasure(w: Int, h: Int) = super.onMeasure(w, View.MeasureSpec.makeMeasureSpec(dp(230), View.MeasureSpec.AT_MOST))
         }.apply { addView(lb); isVerticalScrollBarEnabled = false; clipToPadding = false }
-        panel.addView(sv, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+        panel.addView(sv, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         listBox = lb
         return lb
     }
@@ -192,20 +229,20 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
     private fun listRow(label: String, ticked: Boolean?, focusFirst: Boolean, onClick: (TextView) -> Unit): TextView {
         val t = TextView(act).apply {
             text = (if (ticked == true) "\u2713  " else if (ticked == false) "     " else "") + label
-            textSize = 17f; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            textSize = 14.5f * scale; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
             typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-            setPadding(dp(18), dp(10), dp(18), dp(10))
+            setPadding(dp(14), dp(7), dp(14), dp(7))
             isFocusable = true; isClickable = true; isFocusableInTouchMode = true
             fun paint(has: Boolean) {
                 // Same colours as the rows on the Settings pages.
-                background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(if (has) 0xFFF2F2F5.toInt() else if (darkTheme) 0x33FFFFFF else 0x188191A5) }
+                background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(if (has) 0xFFF2F2F5.toInt() else if (darkTheme) 0xE5262D38.toInt() else 0x188191A5) }
                 setTextColor(if (has) 0xFF111111.toInt() else if (darkTheme) 0xFFF1F3F7.toInt() else 0xFF1D2736.toInt())
             }
             paint(false)
             setOnFocusChangeListener { _, has -> paint(has) }
             setOnClickListener { onClick(this) }
         }
-        listArea().addView(t, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4) })
+        listArea().addView(t, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(3) })
         if (focusFirst) first.add(0, t)
         return t
     }
@@ -230,12 +267,12 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
     fun dismiss() { if (dlg.isShowing) dlg.dismiss() }
 
     fun show(): TvDialog {
-        panel.addView(buttons, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(18) })
+        panel.addView(buttons, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
         dlg.setContentView(panel)
         dlg.window?.apply {
             if (overlay) setType(if (android.os.Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE)
             // Cap width and leave a clear margin so this reads as a dialog, not another full screen.
-            setLayout(minOf((if (kb != null) dp(620) else dp(520)) * scale, (act.resources.displayMetrics.widthPixels - dp(60)).toFloat()).toInt(), WindowManager.LayoutParams.WRAP_CONTENT)
+            setLayout(minOf((if (kb != null) dp(540) else dp(430)) * scale, (act.resources.displayMetrics.widthPixels - dp(60)).toFloat()).toInt(), WindowManager.LayoutParams.WRAP_CONTENT)
             setGravity(Gravity.CENTER)
             setDimAmount(0.65f)
             // The system keyboard stays hidden unless "Use the Android keyboard instead" is chosen.

@@ -202,6 +202,7 @@ class SettingsActivity : Activity() {
         // System broadcasts only; Android 13+ wants the export flag spelled out.
         if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, f, Context.RECEIVER_EXPORTED) else registerReceiver(receiver, f)
         // Numbers on the main list (free storage) and the Storage page must never be out of date.
+        PowerService.lastResult?.let { LToast.show(this, it); PowerService.lastResult = null }
         if (page == "appsizes" && resumedBefore) showAppSizes(currentFocus?.let { focusIndexOf(it) }?.takeIf { it >= 0 } ?: 0)
         if (page == "main" && resumedBefore) showMain(currentFocus?.let { focusIndexOf(it) }?.takeIf { it >= 0 } ?: lastMainIndex)
         resumedBefore = true
@@ -675,21 +676,30 @@ class SettingsActivity : Activity() {
     }
 
     // Storage > Apps and app data: every installed app with its size, data and cache (largest first). OK opens its app info.
-    private class AppSize(val pkg: String, val label: String, val code: Long, val data: Long, val cache: Long, val exact: Boolean, val enabled: Boolean, val system: Boolean)
+    private class AppSize(val pkg: String, val label: String, val code: Long, val data: Long, val cache: Long, val exact: Boolean, val enabled: Boolean, val system: Boolean, var icon: android.graphics.drawable.Drawable? = null)
 
-    // The things the launcher can do to an app. Android keeps Disable, Force stop and Clear data inside its own App info screen
-    // (an app cannot press them for another app), so "Open app info" goes straight there; the rest is done here.
+    // The app menu. Android keeps Force stop, Clear data and Disable on its own App info screen and an app cannot press them for
+    // another app, so those are done by the helper (accessibility) service, which presses the button on that screen for you.
     private fun manageApp(a: AppSize) {
         val home = getSharedPreferences("home", Context.MODE_PRIVATE)
-        val hiddenSet = HashSet(home.getStringSet("hidden", emptySet()) ?: emptySet())
-        val isHidden = a.pkg in hiddenSet
+        val isHidden = a.pkg in (home.getStringSet("hidden", emptySet()) ?: emptySet())
+        val info = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + a.pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val labels = ArrayList<String>(); val actions = ArrayList<() -> Unit>()
-        labels.add(if (a.enabled) "Open app info  (Disable, Force stop, Clear data)" else "Open app info  (Enable, Clear data)")
-        actions.add { runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + a.pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
-        labels.add("Stop the app now")
-        actions.add {
-            runCatching { (getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).killBackgroundProcesses(a.pkg) }
-            LToast.show(this, "Stopped " + a.label)
+        fun helper(job: String, confirmTitle: String? = null, confirmText: String? = null, confirmButton: String = "Continue") {
+            val go = {
+                if (!PowerService.isOn()) com.mb.airplay.TvDialog(this, "Turn on the helper", "To press this button for you, switch on \"Apple TV Home Sleep\" in Accessibility. It only does this right after you choose the action here.")
+                    .button("Open Accessibility", primary = true) { openSystem(Settings.ACTION_ACCESSIBILITY_SETTINGS) }.button("Cancel").show()
+                else { PowerService.start(job); runCatching { startActivity(info) } }
+            }
+            if (confirmTitle == null) go() else com.mb.airplay.TvDialog(this, confirmTitle, confirmText).button(confirmButton, primary = true) { go() }.button("Cancel").show()
+        }
+        labels.add("Open app info"); actions.add { runCatching { startActivity(info) } }
+        labels.add("Force stop"); actions.add { helper("force_stop") }
+        labels.add("Clear cache"); actions.add { helper("clear_cache") }
+        labels.add("Clear data"); actions.add { helper("clear_data", "Clear the data of ${a.label}?", "Its settings, logins and saved items inside the app are deleted.", "Clear data") }
+        if (a.system) {
+            labels.add(if (a.enabled) "Disable app" else "Enable app")
+            actions.add { if (a.enabled) helper("disable", "Disable ${a.label}?", "The app stops running and disappears from the home screen until you enable it again.", "Disable") else helper("enable") }
         }
         labels.add(if (isHidden) "Show on the home screen" else "Hide from the home screen")
         actions.add {
@@ -702,8 +712,11 @@ class SettingsActivity : Activity() {
             labels.add("Uninstall")
             actions.add { runCatching { startActivity(Intent(Intent.ACTION_DELETE, android.net.Uri.parse("package:" + a.pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
         }
-        val status = (if (a.enabled) "Enabled" else "Disabled") + (if (a.system) "  \u00B7  System app" else "")
-        com.mb.airplay.TvDialog(this, a.label, status + "\n" + a.pkg)
+        val status = (if (a.enabled) "Enabled" else "Disabled") + (if (a.system) "  \u00B7  System app" else "  \u00B7  Downloaded app")
+        val note = if (!a.system) "\nNo Disable for downloaded apps: use Hide or Uninstall." else ""
+        val icon = a.icon ?: runCatching { packageManager.getApplicationIcon(a.pkg) }.getOrNull()
+        com.mb.airplay.TvDialog(this, a.label, status + note)
+            .withAppIcon(icon)
             .items(labels) { i -> actions[i]() }
             .button("Close").show()
     }
@@ -732,6 +745,7 @@ class SettingsActivity : Activity() {
                 if (code + data > 0) items.add(AppSize(ai.packageName, label, code, data, cache, exact, ai.enabled, sys))
             }
             items.sortByDescending { it.code + it.data }
+            items.take(60).forEach { it.icon = runCatching { pm.getApplicationIcon(it.pkg) }.getOrNull() }
             handler.post {
                 if (page != "appsizes") return@post
                 startPage("appsizes")
@@ -744,7 +758,10 @@ class SettingsActivity : Activity() {
                 items.take(60).forEach { a ->
                     val v = (if (a.enabled) "" else "Disabled  \u00B7  ") + (if (a.exact) "App ${smallSize(a.code)}  \u00B7  Data ${smallSize(a.data)}" else "App ${smallSize(a.code)}")
                     val detail = (if (a.enabled) "Enabled" else "Disabled") + "  \u00B7  App ${smallSize(a.code)}" + (if (a.exact) "  \u00B7  Data ${smallSize(a.data)}  \u00B7  Cache ${smallSize(a.cache)}" else "") + "\nPress OK to manage: open app info, stop, hide or uninstall."
-                    row(a.label, null, { setLeft(a.label, detail, -1, STORAGE_COLOR) }, value = v) { manageApp(a) }
+                    val appRow = row(a.label, null, { setLeft(a.label, detail, -1, STORAGE_COLOR) }, value = v) { manageApp(a) }
+                    // The app's own icon in front of its name.
+                    (appRow as LinearLayout).addView(android.widget.ImageView(this).apply { setImageDrawable(a.icon); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER },
+                        0, LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginEnd = dp(14) })
                 }
                 focusAt(focusIndex)
             }

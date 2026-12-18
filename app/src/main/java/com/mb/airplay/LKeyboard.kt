@@ -20,7 +20,7 @@ class LKeyboard(
     private val onChar: (String) -> Unit,
     private val onBackspace: () -> Unit,
     private val onShowToggle: (Boolean) -> Unit,
-    private val keyH: Int = 40,
+    private val keyH: Int = 34,
     private val scale: Float = 1f                   // Settings > Appearance > Pop-up size
 ) : LinearLayout(ctx) {
 
@@ -44,7 +44,7 @@ class LKeyboard(
             // Shift lights up blue while it is armed (one capital or Caps Lock).
             val armed = (label == "⇧" && capsMode == 1) || label == "CAPS"
             val k = TextView(ctx).apply {
-                text = label; textSize = (if (label.length > 3) 15f else 18f) * scale; gravity = Gravity.CENTER; maxLines = 1
+                text = label; textSize = (if (label.length > 3) 13f else 16f) * scale; gravity = Gravity.CENTER; maxLines = 1
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 isFocusable = true; isClickable = true
                 fun paint(has: Boolean) {

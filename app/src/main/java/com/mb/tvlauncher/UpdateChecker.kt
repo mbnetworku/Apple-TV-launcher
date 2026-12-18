@@ -121,7 +121,7 @@ object UpdateChecker {
         }
         com.mb.airplay.TvDialog(activity, "Update available: version ${info.version}" + if (info.pre) " (beta)" else "",
             "You have version ${currentVersion(activity)}." + if (notes.isNotEmpty()) "\n\n$notes" else "")
-            .button("Update now", primary = true) { download(activity, info) }
+            .button("Update now", primary = true) { startInstall(activity, info) }
             .button("Later")
             .button("Skip this version") {
                 prefs(activity).edit().putString("update_skip", info.tag).apply()
@@ -130,6 +130,69 @@ object UpdateChecker {
     }
 
     // Downloads the APK with the system download manager, then opens the system installer.
+    // Called by InstallResultReceiver with the system installer's answer (PackageInstaller.STATUS_*).
+    @Volatile var onInstallStatus: ((Int, String) -> Unit)? = null
+
+    // The update, all inside the launcher: a glass progress card while it downloads, then the system installer (PackageInstaller)
+    // does the install. Android asks for one confirmation the first time; after that Android 12+ may update without asking.
+    fun startInstall(activity: android.app.Activity, info: Info) {
+        val app = activity.applicationContext
+        val ui = Handler(Looper.getMainLooper())
+        var cancelled = false
+        val dlg = com.mb.airplay.TvDialog(activity, "Updating to version ${info.version}", "Starting the download\u2026").withProgress()
+        dlg.button("Cancel") { cancelled = true }
+        dlg.show()
+        onInstallStatus = { status, message ->
+            when (status) {
+                android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION -> dlg.dismiss()   // Android's own confirmation is on screen now
+                android.content.pm.PackageInstaller.STATUS_SUCCESS -> {}
+                else -> { dlg.dismiss(); LToast.show(activity, "The update could not be installed" + if (message.isNotBlank()) " ($message)" else "") }
+            }
+        }
+        Thread {
+            try {
+                val file = java.io.File(app.cacheDir, "update.apk")
+                val conn = URL(info.apkUrl).openConnection() as HttpURLConnection
+                conn.connectTimeout = 15000; conn.readTimeout = 30000
+                conn.setRequestProperty("User-Agent", "AppleTVHome-updater")
+                val total = conn.contentLength.toLong().takeIf { it > 0 } ?: 0L
+                var done = 0L; var lastPost = 0L
+                conn.inputStream.use { input -> file.outputStream().use { out ->
+                    val buf = ByteArray(64 * 1024)
+                    while (true) {
+                        if (cancelled) { file.delete(); return@Thread }
+                        val n = input.read(buf); if (n < 0) break
+                        out.write(buf, 0, n); done += n
+                        val now = System.currentTimeMillis()
+                        if (now - lastPost > 150) {
+                            lastPost = now
+                            val pct = if (total > 0) (done * 100 / total).toInt() else 0
+                            val txt = "Downloading\u2026 " + (if (total > 0) "$pct%  (${done / 1_000_000} of ${total / 1_000_000} MB)" else "${done / 1_000_000} MB")
+                            ui.post { dlg.setProgress(pct, txt) }
+                        }
+                    }
+                } }
+                conn.disconnect()
+                ui.post { dlg.setProgress(100, "Installing\u2026 Android may ask you to confirm once.") }
+                val installer = app.packageManager.packageInstaller
+                val params = android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+                params.setAppPackageName(app.packageName)
+                if (android.os.Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(android.content.pm.PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+                val sid = installer.createSession(params)
+                installer.openSession(sid).use { s ->
+                    file.inputStream().use { i -> s.openWrite("update", 0, file.length()).use { o -> i.copyTo(o); s.fsync(o) } }
+                    val pending = android.app.PendingIntent.getBroadcast(app, sid,
+                        Intent(app, InstallResultReceiver::class.java).setAction("com.mb.appletvlauncher.INSTALL_RESULT"),
+                        android.app.PendingIntent.FLAG_UPDATE_CURRENT or (if (android.os.Build.VERSION.SDK_INT >= 31) android.app.PendingIntent.FLAG_MUTABLE else 0))
+                    s.commit(pending.intentSender)
+                }
+            } catch (e: Exception) {
+                // Anything went wrong: fall back to the plain download + system installer.
+                ui.post { dlg.dismiss(); download(activity, info) }
+            }
+        }.start()
+    }
+
     private fun download(c: Context, info: Info) {
         val app = c.applicationContext
         val dm = app.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager

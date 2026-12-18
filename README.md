@@ -282,6 +282,14 @@ Release builds are signed with the debug key so a new build installs over the ol
 ## Changelog
 
 <details open>
+<summary><b>1.4.7</b> — app menu with icons, smaller pop-ups, in-launcher updates</summary>
+
+- **Storage > Apps:** every app shows its real icon. OK opens a menu with *Force stop*, *Clear cache*, *Clear data*, *Disable / Enable* (system apps), hide or show on the home screen, and *Uninstall*. Android keeps these buttons on its own App info screen, so the launcher's helper (the *Apple TV Home Sleep* accessibility service) opens that screen and presses the button for you, only right after you choose it. Android has no *Disable* for downloaded apps, so the menu says so and offers Hide or Uninstall.
+- **Updates install from inside the launcher:** a glass progress card while the update downloads, then Android's installer (it may ask for one confirmation; on Android 12+ later updates can go through without asking).
+- Pop-up cards are smaller and use the same dark navy rows as the Settings pages.
+</details>
+
+<details>
 <summary><b>1.4.5</b> — one look everywhere, Recent apps, Top bar, About, update channels</summary>
 
 - **Settings redesigned.** One compact line per row with the value on the right and small group titles; every page uses the same rows, and AirPlay settings match.
