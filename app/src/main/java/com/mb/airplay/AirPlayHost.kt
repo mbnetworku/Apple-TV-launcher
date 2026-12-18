@@ -41,8 +41,12 @@ object AirPlayHost : AirPlayCore.Listener {
     }
 
     /** Switches AirPlay on or off from Settings: off stops the receiver (the TV disappears from phones), on starts it again. */
+    /** The separate AirPlay TV app sets this to start / stop its background service when AirPlay is switched on or off. */
+    @Volatile var onEnabledChanged: ((Boolean) -> Unit)? = null
+
     fun setEnabled(context: Context, on: Boolean) {
         Prefs.setEnabled(context, on)
+        onEnabledChanged?.invoke(on)
         val c = core
         if (!on) {
             Thread { c?.stop(); sessionActive = false; videoW = 0; videoH = 0; status = ""; main.post { screen?.onSession(false) } }.start()
