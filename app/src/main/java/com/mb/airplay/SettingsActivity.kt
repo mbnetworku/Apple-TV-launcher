@@ -148,6 +148,13 @@ class SettingsActivity : Activity() {
     private fun build() {
         list.removeAllViews()
 
+        header("AirPlay")
+        val on = Prefs.enabled(this)
+        row("AirPlay", null, if (on) "On. iPhones, iPads and Macs can show their screen on this TV." else "Off. The TV is hidden from iPhones, iPads and Macs.", Glyph.PHONE, on) {
+            AirPlayHost.setEnabled(this, !on); build()
+        }
+        if (!on) { focusIndex = 0; list.post { list.getChildAt(1)?.requestFocus() }; return }
+
         header("This TV")
         row("Name", Prefs.name(this), "\"${Prefs.name(this)}\" is how this TV appears on your iPhone, iPad or Mac", Glyph.TV) {
             TvDialog(this, "Name of this TV", "Shown in the AirPlay list on your iPhone, iPad or Mac.", Glyph.TV)

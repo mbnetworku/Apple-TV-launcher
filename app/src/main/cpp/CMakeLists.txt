@@ -41,6 +41,7 @@ target_include_directories(fdkaac PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/stub
     ${FDK}/libDRCdec/src ${FDK}/libArithCoding/include)
 
 # ---- RPiPlay's AirPlay server core, with Bonjour replaced by Android's NsdManager ----
+# alive.c (phone liveness clock) is picked up by this glob
 file(GLOB AIRPLAY_SRC ${RPI}/lib/*.c)
 list(FILTER AIRPLAY_SRC EXCLUDE REGEX "/dnssd\\.c$")
 list(APPEND AIRPLAY_SRC ${CMAKE_CURRENT_SOURCE_DIR}/dnssd_android.c)

@@ -14,6 +14,8 @@
 
 #include "raop_rtp_mirror.h"
 
+extern void airplay_alive_touch(void);
+
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -283,6 +285,8 @@ raop_rtp_mirror_thread(void *arg)
                 logger_log(raop_rtp_mirror->logger, LOGGER_ERR, "raop_rtp_mirror error in recv: %d", errno);
                 break;
             }
+
+            airplay_alive_touch();   // the phone is still sending (video, codec data or heartbeat)
 
             if (payload_type == 0) {
                 // Normal video data (VCL NAL)

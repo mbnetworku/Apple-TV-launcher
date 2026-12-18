@@ -443,7 +443,7 @@ class SettingsActivity : Activity() {
         header("Connections")
         row("Network", onFocus = { setLeft("Network", netSummary, StatusIcon.WIFI) }, value = netSummary) { lastMainIndex = 0; showWifi(0) }
         row("Bluetooth", onFocus = { setLeft("Bluetooth", "Remotes, headphones and game controllers", StatusIcon.BLUETOOTH) }, value = btState) { lastMainIndex = 1; showBluetooth(0) }
-        row("AirPlay", onFocus = { setLeft("AirPlay", "TV name, password and connection approval for iPhone and Mac", StatusIcon.AIRPLAY) }) { openAirPlaySettings() }
+        row("AirPlay", onFocus = { setLeft("AirPlay", "Switch it on or off, TV name, password and connection approval for iPhone and Mac", StatusIcon.AIRPLAY) }, value = if (com.mb.airplay.Prefs.enabled(this)) "On" else "Off") { openAirPlaySettings() }
 
         header("Personalise")
         row("Home screen", onFocus = { setLeft("Home screen", "Icon size, favorite apps, start-up input and wallpaper") }) { lastMainIndex = 3; showHomeScreen(0) }

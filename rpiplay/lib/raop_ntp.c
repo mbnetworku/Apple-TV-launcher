@@ -22,6 +22,8 @@
 #include <stdbool.h>
 
 #include "raop_ntp.h"
+
+extern void airplay_alive_touch(void);
 #include "threads.h"
 #include "compat.h"
 #include "netutils.h"
@@ -276,6 +278,7 @@ raop_ntp_thread(void *arg)
                 logger_log(raop_ntp->logger, LOGGER_ERR, "raop_ntp receive timeout");
             } else {
                 logger_log(raop_ntp->logger, LOGGER_DEBUG, "raop_ntp receive time type_t packetlen = %d", response_len);
+                airplay_alive_touch();   // the phone answered the time-sync request: it is still there
 
                 int64_t t3 = (int64_t) raop_ntp_get_local_time(raop_ntp);
                 // Local time of the client when the NTP request packet leaves the client

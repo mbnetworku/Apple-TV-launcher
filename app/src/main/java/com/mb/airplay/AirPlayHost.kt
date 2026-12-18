@@ -28,6 +28,7 @@ object AirPlayHost : AirPlayCore.Listener {
     /** Starts the receiver once (safe to call again). Called when the launcher starts. */
     @Volatile private var starting = false
     @Synchronized fun ensureStarted(context: Context) {
+        if (!Prefs.enabled(context)) return           // switched off in Settings > AirPlay
         if (core != null || starting) return
         starting = true
         app = context.applicationContext
@@ -37,6 +38,16 @@ object AirPlayHost : AirPlayCore.Listener {
             core = c
             c.start()
         }.start()
+    }
+
+    /** Switches AirPlay on or off from Settings: off stops the receiver (the TV disappears from phones), on starts it again. */
+    fun setEnabled(context: Context, on: Boolean) {
+        Prefs.setEnabled(context, on)
+        val c = core
+        if (!on) {
+            Thread { c?.stop(); sessionActive = false; videoW = 0; videoH = 0; status = ""; main.post { screen?.onSession(false) } }.start()
+        } else if (c == null) ensureStarted(context)
+        else Thread { c.start() }.start()
     }
 
     /** For the AirPlay screen: waits (a moment at most) until the receiver object exists. */

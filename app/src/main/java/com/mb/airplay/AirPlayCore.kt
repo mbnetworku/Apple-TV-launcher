@@ -33,8 +33,10 @@ class AirPlayCore(private val ctx: Context, private val ui: Listener) {
     private external fun nativeStart(name: String, hw: ByteArray, password: String): Int
     private external fun nativeStop()
     private external fun nativeVideoEvent(state: String)
+    private external fun nativeAliveAgoMs(): Long
     companion object {
         private const val TAG = "AirPlay"
+        private const val QUIET_LIMIT_MS = 10_000L      // silent this long = the phone is gone
         init { System.loadLibrary("airplayjni") }
     }
 
@@ -147,8 +149,34 @@ class AirPlayCore(private val ctx: Context, private val ui: Listener) {
     }
 
     // ---- called from native: a device connected / left ----
-    @Suppress("unused") fun onConnect() { Log.i("APStats", "device connected"); ui.onSession(true) }
-    @Suppress("unused") fun onDisconnect() { Log.i("APStats", "device disconnected"); stopVideo(); stopAudio(); ui.onSession(false) }
+    @Suppress("unused") fun onConnect() { Log.i("APStats", "device connected"); startWatchdog(); ui.onSession(true) }
+    @Suppress("unused") fun onDisconnect() { Log.i("APStats", "device disconnected"); watching = false; stopVideo(); stopAudio(); ui.onSession(false) }
+
+    // ---- the phone went quiet (for example its screen was locked): drop the session so nothing stays frozen ----
+    // While a phone mirrors, it keeps sending something at least every few seconds (picture data, heartbeats, time-sync
+    // answers). If nothing arrives for a while the phone has stopped (locked, asleep or out of range): close the AirPlay screen and
+    // restart the receiver, so the phone can connect again from scratch when it wakes up. Video casting is left alone.
+    @Volatile private var watching = false
+    private fun startWatchdog() {
+        if (watching) return
+        watching = true
+        Thread {
+            while (watching && started) {
+                try { Thread.sleep(2000) } catch (e: InterruptedException) { return@Thread }
+                if (!watching || !started) return@Thread
+                if (VideoSession.activity != null) continue          // a cast video is playing: it has its own control
+                val ago = runCatching { nativeAliveAgoMs() }.getOrDefault(-1L)
+                if (ago > QUIET_LIMIT_MS) {
+                    Log.i("APStats", "the phone has been silent for ${ago / 1000}s: closing the session")
+                    watching = false
+                    stopVideo(); stopAudio()
+                    ui.onSession(false)
+                    restart { }
+                    return@Thread
+                }
+            }
+        }.also { it.isDaemon = true; it.start() }
+    }
     @Suppress("unused") fun onFlush() { }
 
     // ---- video ----

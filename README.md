@@ -150,7 +150,9 @@ A USB mouse works too: click, or press and drag an app to move it.
 2. On the iPhone open **Control Center → Screen Mirroring** and pick **AirPlay TV**.
 3. The TV asks **"Allow this device?"**. Press OK.
 
-Change the TV's name, add a password or switch the approval question off in **Settings → AirPlay**.
+Change the TV's name, add a password or switch the approval question off in **Settings → AirPlay**. The very first switch there turns **AirPlay on or off**: when it is off the TV is hidden from iPhones and Macs.
+
+If you **lock your phone** while mirroring, the TV notices after about 10 seconds, closes the mirror screen and is ready again. Just tap *Screen Mirroring* once you unlock the phone.
 
 ✅ Works: screen mirroring with sound, and videos from apps that send plain files or HLS.
 ❌ Does not work: Netflix, Apple TV+ and other copy-protected video. They refuse AirPlay on any unofficial receiver.

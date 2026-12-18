@@ -16,6 +16,8 @@ extern "C" {
 extern void (*dnssd_android_register_cb)(int kind, const char *name, unsigned short port, const unsigned char *txt, int txt_len);
 extern void (*dnssd_android_unregister_cb)(int kind);
 extern int dnssd_android_password;
+extern void airplay_alive_touch(void);
+extern long long airplay_alive_ago_ms(void);
 }
 
 #define TAG "AirPlay"
@@ -95,6 +97,7 @@ static void cb_video(void *cls, raop_ntp_t *ntp, h264_decode_struct *data) {
 }
 
 static void cb_conn_init(void *) {
+    airplay_alive_touch();
     open_decoder();
     JNIEnv *env = env_for_thread();
     if (env) env->CallVoidMethod(g_core, m_connect);
@@ -243,6 +246,12 @@ Java_com_mb_airplay_AirPlayCore_nativeStop(JNIEnv *env, jobject self) {
     if (g_dec) { aacDecoder_Close(g_dec); g_dec = nullptr; }
     pthread_mutex_unlock(&g_dec_lock);
     if (g_core) { env->DeleteGlobalRef(g_core); g_core = nullptr; }
+}
+
+// How long ago the phone last sent anything (mirror data, heartbeat or time-sync answer); -1 = nothing yet.
+extern "C" JNIEXPORT jlong JNICALL
+Java_com_mb_airplay_AirPlayCore_nativeAliveAgoMs(JNIEnv *, jobject) {
+    return (jlong) airplay_alive_ago_ms();
 }
 
 // The TV's video player tells the phone what it is doing (loading, playing, paused, stopped).

@@ -18,6 +18,10 @@ object Prefs {
     fun dark(c: Context): Boolean = sp(c).getBoolean("dark", false)
     fun setDark(c: Context, v: Boolean) { sp(c).edit().putBoolean("dark", v).apply() }
 
+    // AirPlay on or off. Off: the receiver is stopped and the TV is not shown on phones and Macs.
+    fun enabled(c: Context): Boolean = sp(c).getBoolean("enabled", true)
+    fun setEnabled(c: Context, v: Boolean) { sp(c).edit().putBoolean("enabled", v).apply() }
+
     // Ask on the TV before a device may mirror.
     fun approval(c: Context): Boolean = sp(c).getBoolean("approval", true)
     fun setApproval(c: Context, v: Boolean) { sp(c).edit().putBoolean("approval", v).apply() }
