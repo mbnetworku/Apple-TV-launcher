@@ -56,7 +56,9 @@ class AirPlayCore(private val ctx: Context, private val ui: Listener) {
     // A fixed fake hardware address for this TV, so iPhones recognise it every time.
     private fun hwAddress(): ByteArray {
         val id = android.provider.Settings.Secure.getString(ctx.contentResolver, "android_id") ?: "airplay-tv"
-        val h = MessageDigest.getInstance("SHA-1").digest(("airplay-" + id).toByteArray())
+        // The launcher keeps its original address; the separate AirPlay app adds its own package name, so both can be installed without clashing.
+        val salt = if (ctx.packageName == "com.mb.appletvlauncher") "" else ctx.packageName
+        val h = MessageDigest.getInstance("SHA-1").digest(("airplay-" + id + salt).toByteArray())
         val b = h.copyOf(6)
         b[0] = ((b[0].toInt() and 0xFE) or 0x02).toByte()   // locally administered, not multicast
         return b

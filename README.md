@@ -82,7 +82,7 @@ You do **not** need a computer or any technical knowledge to use it. If you can 
 | 🎛️ **Control Center** | One panel with Power Off, network, sound, Bluetooth, Sleep Timer, TV input, search, AirPlay and *Recent apps*. You choose what is in it, and you can add your own shortcuts. |
 | 🔍 **Search** | Type a few letters with the on-screen keyboard and your apps are filtered instantly. |
 | 🕘 **Recent apps** | Phone-style cards. **OK** opens an app, **hold OK** closes it, **Down** is *Clear all*. |
-| 📺 **AirPlay built in** | Mirror your iPhone, iPad or Mac, or cast videos, with nothing extra installed on the TV. |
+| 📺 **AirPlay built in** | Mirror your iPhone, iPad or Mac, or cast videos, with nothing extra installed on the TV. Also available as a [separate AirPlay-only app](#only-want-airplay-get-airplay-tv). |
 | ⚙️ **Simple Settings** | One tidy line per setting. Pages for Network, Bluetooth, Home screen, Appearance, Control Center, Top bar, Sound, Date and time, Storage, System, About and Software update. |
 | 🧹 **Apps and storage** | See every app with its size, and **force stop, clear cache or data, hide, uninstall** (and disable system apps) right from the launcher. |
 | 🔄 **Updates** | The launcher tells you when a new version is out and installs it for you. Choose **Production** (safe) or **Beta** (try new things first). |
@@ -151,6 +151,15 @@ A USB mouse works too: click, or press and drag an app to move it.
 3. The TV asks **"Allow this device?"**. Press OK.
 
 Change the TV's name, add a password or switch the approval question off in **Settings → AirPlay**. The very first switch there turns **AirPlay on or off**: when it is off the TV is hidden from iPhones and Macs.
+
+### 📡 Only want AirPlay? Get "AirPlay TV"
+
+If you already like your TV's home screen and just want to show your iPhone, iPad or Mac on it, there is a **separate small app** with the same AirPlay features and nothing else: **[AirPlayTV.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AirPlayTV.apk)** (about 7 MB, Android 5 or newer).
+
+- It has the same AirPlay: mirroring, cast videos, name, password, approval, on/off, *Fit / Fill the TV*, Play/Pause from the TV remote, and drop-out when the phone locks.
+- It runs quietly in the background (you will see a small "AirPlay is on" notice), starts with the TV, and **does not change your home screen**.
+- Install it like any other app (see [Get it in 3 steps](#get-it-in-3-steps)), open **AirPlay TV** once, and allow *Display over other apps* so the "Allow this device?" question can show.
+- **Use only one of them on a TV:** the launcher already contains AirPlay, so you do not need both.
 
 **Full-screen videos.** Mirroring shows your phone's screen. For a video that fills the TV (for example Facebook or Instagram in landscape), turn the phone sideways or press **OK** on the TV remote while mirroring to switch between **Fit** (whole phone screen, black bars) and **Fill the TV** (crops the edges). You can also set it in *Settings → AirPlay → Mirror picture*. A video can only play as a "real" TV video when the app itself offers AirPlay (Safari and many video apps do; Facebook usually does not).
 
