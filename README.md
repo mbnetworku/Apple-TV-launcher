@@ -9,24 +9,58 @@ A clean home screen, a Control Center, quick search, AirPlay from your iPhone, a
 ![Android 5 and newer](https://img.shields.io/badge/Android-5%20%E2%86%92%2014-3DDC84)
 ![Licence](https://img.shields.io/badge/licence-MIT%20%2B%20GPL--3.0%20(AirPlay)-lightgrey)
 
-### ⬇️ Download
+![Home screen](docs/screenshots/home.jpg)
 
-[**Android 10 or newer**](https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AppleTVHome.apk)  ·
-[Android 5 to 9](https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AppleTVHome-Legacy.apk)  ·
-[All releases](https://github.com/mbnetworku/Apple-TV-launcher/releases)
+**[Get it](#get-it-in-3-steps)** · [Features](#what-you-get) · [Set-up](#first-time-checklist) · [Remote](#using-it-with-the-remote) · [AirPlay](#airplay-show-your-iphone-on-the-tv) · [Settings](#a-tour-of-settings) · [Updates](#updates-production-and-beta) · [Help](#troubleshooting) · [Developers](#for-developers)
 
-### 📺 On the TV: open the **Downloader** app and type your code
+</div>
+
+---
+
+## Get it in 3 steps
+
+No computer needed. Everything happens on the TV with the free **Downloader** app.
+
+<div align="center">
+
+| 1️⃣ Install **Downloader** | 2️⃣ Open it and type your code | 3️⃣ Press **Install** |
+|:---:|:---:|:---:|
+| Get it from the **Play Store** (by AFTVnews) | Pick the code for your box below | Then press Home and choose **Apple TV Home → Always** |
+
+</div>
+
+### 📺 Your code
 
 <table align="center">
 <tr>
-<td align="center" width="320"><b>Android 10 or newer</b><br><h1><code>4762958</code></h1><sub>or go to <a href="https://aftv.news/4762958">aftv.news/4762958</a></sub></td>
-<td align="center" width="320"><b>Android 5 to 9</b><br><h1><code>1004013</code></h1><sub>or go to <a href="https://aftv.news/1004013">aftv.news/1004013</a></sub></td>
+<td align="center" width="300"><b>Android 10 or newer</b><br><sub>the Modern app, for most boxes</sub><br><h1><code>4762958</code></h1><a href="https://aftv.news/4762958">aftv.news/4762958</a></td>
+<td align="center" width="300"><b>Android 5 to 9</b><br><sub>the Legacy app, for older boxes</sub><br><h1><code>1004013</code></h1><a href="https://aftv.news/1004013">aftv.news/1004013</a></td>
 </tr>
 </table>
 
-![Home screen](docs/screenshots/home.jpg)
+*Not sure which Android you have?* Try the first code: if the installer says "older SDK", use the second. (Or open the TV's *Settings → About*.)
 
-</div>
+> Prefer links? Direct downloads: [**Modern** (Android 10+)](https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AppleTVHome.apk) · [**Legacy** (Android 5–9)](https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AppleTVHome-Legacy.apk) · [All releases](https://github.com/mbnetworku/Apple-TV-launcher/releases)
+
+Then spend five minutes on the [first-time checklist](#first-time-checklist) so Power Off and AirPlay pop-ups work perfectly.
+
+<details>
+<summary><b>Other ways to install</b> (USB stick, computer, whole-box set-up, going back)</summary>
+
+**USB stick.** Copy the file to a USB stick, open it with any file manager on the TV and press **Install**. The TV asks once to allow installs from outside the Play Store.
+
+**From a computer (adb).**
+```powershell
+adb connect <TV_IP>:5555
+adb install -r AppleTVHome.apk
+```
+Some operator boxes automatically delete apps installed this way. If it disappears seconds later, install it with Downloader or a file manager instead.
+
+**Guided set-up of a whole box.** [SETUP-ANDROID-12-TV-BOX.md](SETUP-ANDROID-12-TV-BOX.md) walks through an Android 12 box (without root). [SETUP-NEW-BOX.md](SETUP-NEW-BOX.md) is the one-command version for a rooted older box.
+
+**Want your old home screen back?** Uninstall Apple TV Home. If you switched the old launcher off, switch it on again in the TV's *Apps* settings.
+
+</details>
 
 ---
 
@@ -35,18 +69,6 @@ A clean home screen, a Control Center, quick search, AirPlay from your iPhone, a
 Most TV boxes come with a busy home screen full of ads. **Apple TV Home replaces it** with a calm one: your apps in a frosted dock, a pretty slow-moving wallpaper, and everything you need one button away. It also turns the box into an **AirPlay screen**, so you can show your iPhone, iPad or Mac on the TV without installing anything else.
 
 You do **not** need a computer or any technical knowledge to use it. If you can install an app, you can install this.
-
----
-
-## Quick start (3 steps)
-
-| | |
-|---|---|
-| **1. Download** | Pick the file for your box (not sure? see [Which file do I need?](#which-file-do-i-need)). |
-| **2. Install** | Easiest: open the **Downloader** app on the TV and type **`4762958`** (Android 10+) or **`1004013`** (Android 5 to 9), then press **Install**. Or open the file from a USB stick or a file manager. |
-| **3. Press Home** | Choose **Apple TV Home → Always**. That's it, it is now your home screen. |
-
-Then spend five minutes on the [first-time checklist](#first-time-checklist) so Power Off and AirPlay pop-ups work perfectly.
 
 ---
 
@@ -75,7 +97,7 @@ Then spend five minutes on the [first-time checklist](#first-time-checklist) so 
 
 ---
 
-## Which file do I need?
+## Which app is which?
 
 | File | For | Choose it when |
 |---|---|---|
@@ -87,38 +109,6 @@ Then spend five minutes on the [first-time checklist](#first-time-checklist) so 
 Both files have the same features. The in-app updater always picks the right one for you.
 
 > **Good to know (Android 10+):** since Android 10, an app is no longer allowed to switch Wi-Fi on or off or reconnect saved networks by itself. Apple TV Home still lists networks, shows the connection and lets you join a new network with a password. Switching Wi-Fi off and saved networks open the TV's own screen.
-
----
-
-## Install
-
-Pick the easiest one for you. The TV must allow installs from outside the Play Store (it asks once).
-
-### A. On the TV only (easiest)
-1. Install **Downloader** (by AFTVnews) from the Play Store.
-2. Open it and type the code for your box:
-   - ### `4762958`
-     Modern file, **Android 10 or newer**
-   - ### `1004013`
-     Legacy file, **Android 5 to 9**
-3. Press **Install**.
-
-> Each code is a short link to the newest file. You can also type the full address instead: `https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AppleTVHome.apk` (or `AppleTVHome-Legacy.apk`).
-
-### B. With a USB stick
-Copy the file to a USB stick, open it with any file manager on the TV and press **Install**.
-
-### C. From a computer (for people who know adb)
-```powershell
-adb connect <TV_IP>:5555
-adb install -r AppleTVHome.apk
-```
-> **Careful:** some operator boxes automatically delete apps installed this way. If it disappears seconds later, install it from a file manager instead (A or B).
-
-### D. Guided set-up of a whole box
-[SETUP-ANDROID-12-TV-BOX.md](SETUP-ANDROID-12-TV-BOX.md) walks through an Android 12 box (without root). [SETUP-NEW-BOX.md](SETUP-NEW-BOX.md) is the one-command version for a rooted older box.
-
-**Want your old home screen back?** Uninstall Apple TV Home. If you switched the old launcher off, switch it on again in the TV's *Apps* settings.
 
 ---
 
@@ -245,7 +235,7 @@ If nothing happens: press faster; look for **Build number** or **Android TV OS b
 
 ![Developer Mode app](docs/screenshots/developer-mode.jpg)
 
-[Download Developer Mode](https://github.com/mbnetworku/Apple-TV-launcher/releases/download/devmode-v2.0/DeveloperMode-TV.apk) · source in [`DeveloperMode-TV/`](DeveloperMode-TV). It has no internet permission and keeps nothing. Uninstall it when you are done.
+**On the TV:** open Downloader and type **`5197647`** (opens the Developer Mode page on GitHub, where its release is linked), or [download the app directly](https://github.com/mbnetworku/Apple-TV-launcher/releases/download/devmode-v2.0/DeveloperMode-TV.apk). Source: [`DeveloperMode-TV/`](DeveloperMode-TV). It has no internet permission and keeps nothing. Uninstall it when you are done.
 
 ---
 
