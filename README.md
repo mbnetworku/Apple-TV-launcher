@@ -25,7 +25,7 @@ No computer needed. Everything happens on the TV with the free **Downloader** ap
 
 | 1️⃣ Install **Downloader** | 2️⃣ Open it and type your code | 3️⃣ Press **Install** |
 |:---:|:---:|:---:|
-| Get it from the **Play Store** (by AFTVnews) | Pick the code for your box below | Then press Home and choose **Apple TV Home → Always** |
+| Get it from the [**Play Store** (tap to open)](https://play.google.com/store/apps/details?id=com.esaba.downloader), it is free (by AFTVnews) | Pick the code for your box below | Then press Home and choose **Apple TV Home → Always** |
 
 </div>
 
@@ -37,6 +37,8 @@ No computer needed. Everything happens on the TV with the free **Downloader** ap
 <td align="center" width="300"><b>Android 5 to 9</b><br><sub>the Legacy app, for older boxes</sub><br><h1><code>1004013</code></h1><a href="https://aftv.news/1004013">aftv.news/1004013</a></td>
 </tr>
 </table>
+
+**Don't have Downloader yet?** Install it free: [**Google Play**](https://play.google.com/store/apps/details?id=com.esaba.downloader) · [official AFTVnews page](https://www.aftvnews.com/downloader/). No Play Store on your box? Use the **USB stick** way in *Other ways to install* below.
 
 *Not sure which Android you have?* Try the first code: if the installer says "older SDK", use the second. (Or open the TV's *Settings → About*.)
 
