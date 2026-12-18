@@ -383,6 +383,17 @@ Pull requests are welcome. Please read [`CLAUDE.md`](CLAUDE.md) first (gotchas s
 ## Changelog
 
 <details open>
+<summary><b>1.4.9</b> — AirPlay: on/off, lock-screen fix, Fill the TV, Play/Pause, separate app, updates</summary>
+
+- **AirPlay on/off** switch (Settings → AirPlay).
+- **Phone locked, TV stuck:** the TV now notices when the phone goes quiet (about 10 seconds), closes the mirror screen and is ready to reconnect.
+- **Fill the TV:** press OK while mirroring (or Settings → AirPlay → Mirror picture) to fill the screen for full-screen videos.
+- **Play/Pause from the TV remote** is sent to the phone's player through AirPlay's remote channel (works with apps that answer it, for example Music).
+- **New separate app: AirPlay TV** (`AirPlayTV.apk`), AirPlay only, runs in the background and starts with the TV.
+- **AirPlay software update:** Settings → AirPlay → Software update (the launcher opens its own update page; AirPlay TV has its own updater with Production/Beta).
+</details>
+
+<details>
 <summary><b>1.4.7</b> — app menu with icons, smaller pop-ups, in-launcher updates</summary>
 
 - **Storage > Apps:** every app shows its real icon. OK opens a menu with *Force stop*, *Clear cache*, *Clear data*, *Disable / Enable* (system apps), hide or show on the home screen, and *Uninstall*. Android keeps these buttons on its own App info screen, so the launcher's helper (the *Apple TV Home Sleep* accessibility service) opens that screen and presses the button for you, only right after you choose it. Android has no *Disable* for downloaded apps, so the menu says so and offers Hide or Uninstall.
