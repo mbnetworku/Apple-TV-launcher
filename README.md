@@ -38,6 +38,12 @@ No computer needed. Everything happens on the TV with the free **Downloader** ap
 </tr>
 </table>
 
+<table align="center">
+<tr>
+<td align="center" width="620"><b>📡 Only want AirPlay? (no launcher, Android 5 or newer)</b><br><sub>the separate <b>AirPlay TV</b> app</sub><br><h1><code>9658857</code></h1><a href="https://aftv.news/9658857">aftv.news/9658857</a></td>
+</tr>
+</table>
+
 **Don't have Downloader yet?** Install it free: [**Google Play**](https://play.google.com/store/apps/details?id=com.esaba.downloader) · [official AFTVnews page](https://www.aftvnews.com/downloader/). No Play Store on your box? Use the **USB stick** way in *Other ways to install* below.
 
 *Not sure which Android you have?* Try the first code: if the installer says "older SDK", use the second. (Or open the TV's *Settings → About*.)
@@ -154,7 +160,7 @@ Change the TV's name, add a password or switch the approval question off in **Se
 
 ### 📡 Only want AirPlay? Get "AirPlay TV"
 
-If you already like your TV's home screen and just want to show your iPhone, iPad or Mac on it, there is a **separate small app** with the same AirPlay features and nothing else: **[AirPlayTV.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AirPlayTV.apk)** (about 7 MB, Android 5 or newer).
+If you already like your TV's home screen and just want to show your iPhone, iPad or Mac on it, there is a **separate small app** with the same AirPlay features and nothing else: **[AirPlayTV.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AirPlayTV.apk)** (about 7 MB, Android 5 or newer). On the TV, open **Downloader** and type the code **`9658857`** (or go to [aftv.news/9658857](https://aftv.news/9658857)).
 
 - It has the same AirPlay: mirroring, cast videos, name, password, approval, on/off, *Fit / Fill the TV*, Play/Pause from the TV remote, and drop-out when the phone locks.
 - It runs quietly in the background (you will see a small "AirPlay is on" notice), starts with the TV, and **does not change your home screen**.
