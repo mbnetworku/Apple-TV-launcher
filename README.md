@@ -11,7 +11,7 @@ A clean home screen, a Control Center, quick search, AirPlay from your iPhone, a
 
 ![Home screen](docs/screenshots/home.jpg)
 
-**[Get it](#get-it-in-3-steps)** · [Features](#what-you-get) · [Set-up](#first-time-checklist) · [Remote](#using-it-with-the-remote) · [AirPlay](#airplay-show-your-iphone-on-the-tv) · [Settings](#a-tour-of-settings) · [Updates](#updates-production-and-beta) · [Help](#troubleshooting) · [Developers](#for-developers)
+**[Get it](#get-it-in-3-steps)** · [Features](#what-you-get) · [Set-up](#first-time-checklist) · [Remote](#using-it-with-the-remote) · [AirPlay](#airplay-show-your-iphone-on-the-tv) · [Settings](#a-tour-of-settings) · [Updates](#updates-production-and-beta) · [Privacy](#privacy-and-permissions) · [Help](#troubleshooting) · [Developers](#for-developers)
 
 </div>
 
@@ -117,7 +117,7 @@ Both files have the same features. The in-app updater always picks the right one
 Open Apple TV Home once, then tick these off:
 
 - [ ] **Make it your Home app.** Press Home and choose **Apple TV Home → Always**.
-- [ ] **Turn on the helper.** *Settings → Accessibility → Apple TV Home Sleep → On.* It lets **Power Off** and **Sleep Timer** work, closes Android's "App isn't available" box, and presses Android's buttons when *you* choose *Force stop / Clear data / Disable* in the app menu. (See [Privacy](#privacy-what-the-helper-can-and-cannot-do).)
+- [ ] **Turn on the helper.** *Settings → Accessibility → Apple TV Home Sleep → On.* It lets **Power Off** and **Sleep Timer** work, closes Android's "App isn't available" box, and presses Android's buttons when *you* choose *Force stop / Clear data / Disable* in the app menu. (See [Privacy](#privacy-and-permissions).)
 - [ ] **Allow AirPlay pop-ups over apps.** *Settings → Apps → Apple TV Home → Display over other apps → Allow*, so "Allow this device?" shows even while you watch YouTube.
 - [ ] **Allow Recent apps.** The first time, it asks you to switch on *Usage access* for Apple TV Home.
 - [ ] **Allow location** (only if you want the Wi-Fi list). Android hides Wi-Fi names from apps without it.
@@ -201,13 +201,55 @@ Change it in **Settings → Software update → Update channel**.
 
 ---
 
-## Privacy: what the helper can and cannot do
+## Privacy and permissions
 
-- Apple TV Home has **no ads, no account, no analytics**. The only internet use is the update check, the wallpaper list, and AirPlay on your own network.
-- The **helper** ("Apple TV Home Sleep", an Android accessibility service) is optional. Normally it only notices which window opened. Only for a few seconds after you choose **Force stop, Clear cache, Clear data, Disable or Enable** in the app menu, it reads Android's *App info* page to press that one button. It does not read anything else and keeps nothing.
-- Recent apps needs **Usage access** to know which apps you opened lately. That list never leaves the TV.
+Apple TV Home has **no ads, no account and no analytics**. It only asks for what a feature needs, and nothing you do is collected. The internet is used for three things only: the update check, new wallpapers, and AirPlay on your own network.
 
-Full list of permissions: [For developers → Permissions](#permissions).
+### ✅ Works without asking you
+| | Permission | Why |
+|---|---|---|
+| 📱 | See your installed apps | To show them on the home screen and in search |
+| 🌐 | Use the internet | Update check, wallpapers, AirPlay |
+| 📡 | Be found by iPhones and Macs | So the TV appears in the AirPlay list |
+| ⏰ | Set alarms | So the Sleep Timer switches the TV off on time |
+| 🚀 | Start with the TV, stay awake | Start-up input, and the screen stays on while mirroring |
+| 💾 | Read storage | To show free space and file sizes |
+| ⏹️ | Stop background apps | To free memory |
+
+### 🙋 Android asks you the first time you use the feature
+| | Permission | Why |
+|---|---|---|
+| 📍 | Wi-Fi and **location** | To show the Wi-Fi name and nearby networks. Android requires location for this; the app does not track you |
+| 🔵 | Bluetooth | To show, pair and forget devices |
+| 📥 | Install and remove apps | To install updates and uninstall apps you choose. Android always asks you to confirm |
+
+### 🔐 You switch these on yourself
+| | Where | Why |
+|---|---|---|
+| 🪟 | *Settings → Apps → Apple TV Home → Display over other apps* | The "Allow this device?" AirPlay question while you watch something else |
+| 🕘 | *Usage access* (asked when you open Recent apps) | Recent apps and the size of each app. The list never leaves the TV |
+| 🛠️ | *Settings → Accessibility → Apple TV Home Sleep* | **The helper.** Power Off and Sleep, closing Android's "App isn't available" box, and, only for a few seconds after *you* choose Force stop, Clear cache, Clear data, Disable or Enable, reading Android's App-info page to press that one button. It reads nothing else and keeps nothing |
+
+<details>
+<summary><b>Technical names</b> (for developers)</summary>
+
+| Group | Android permissions |
+|---|---|
+| Apps | `QUERY_ALL_PACKAGES` |
+| Internet and AirPlay | `INTERNET`, `ACCESS_NETWORK_STATE`, `CHANGE_WIFI_MULTICAST_STATE` |
+| Wi-Fi and location | `ACCESS_WIFI_STATE`, `CHANGE_WIFI_STATE`, `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` |
+| Bluetooth | `BLUETOOTH`, `BLUETOOTH_CONNECT`, `BLUETOOTH_SCAN` |
+| Over other apps | `SYSTEM_ALERT_WINDOW` |
+| Alarms | `SCHEDULE_EXACT_ALARM`, `USE_EXACT_ALARM` |
+| Install / remove | `REQUEST_INSTALL_PACKAGES`, `REQUEST_DELETE_PACKAGES` |
+| Recent apps and sizes | `PACKAGE_USAGE_STATS` |
+| Memory and storage | `KILL_BACKGROUND_PROCESSES`, `READ_EXTERNAL_STORAGE` |
+| Start-up | `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK` |
+| Helper | accessibility service `PowerService` (`canRetrieveWindowContent`, used only for a few seconds after `PowerService.start(job)`) |
+
+The full list is in [`AndroidManifest.xml`](app/src/main/AndroidManifest.xml).
+
+</details>
 
 ---
 
@@ -304,28 +346,6 @@ Release builds are signed with the debug key so a new build installs over the ol
 4. **Production:** `gh release edit vX.Y.Z --prerelease=false --latest`. Devices on *Production* now offer it.
 
 How the channels work: *Production* reads `releases/latest` (GitHub ignores pre-releases there). *Beta* reads the 10 newest releases and takes the highest version. A test (debuggable) build starts on Beta, a release build on Production.
-
-## Permissions
-
-Plain version: the app only asks for what a feature needs, and nothing is collected.
-
-| What it can do | Why |
-|---|---|
-| See your installed apps | To show them on the home screen and in search |
-| Use the internet | Update check, new wallpapers, AirPlay on your home network |
-| Be found by iPhones and Macs | So the TV shows up in the AirPlay list |
-| Wi-Fi and location | To show the Wi-Fi name and nearby networks. Android asks for location for this; the app does not track you |
-| Bluetooth | To show, pair and forget devices |
-| Show over other apps | The "Allow this device?" AirPlay question while you watch something else |
-| Set alarms | So the Sleep Timer switches the TV off on time |
-| Install and remove apps | To install updates and to uninstall apps you choose |
-| Usage access (you switch it on) | For Recent apps and the size of each app |
-| Stop background apps | To free memory |
-| Read storage | To show free space and file sizes |
-| Start with the TV and stay awake | Start-up input, and the screen stays on while mirroring |
-| The helper (accessibility service) | Power Off and Sleep, closing Android's "App isn't available" box, and pressing *Force stop, Clear data or Disable* for you when you choose them in the app menu |
-
-The exact technical names are in [`AndroidManifest.xml`](app/src/main/AndroidManifest.xml).
 
 ## Performance and 4K
 
