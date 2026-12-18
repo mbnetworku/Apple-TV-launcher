@@ -213,6 +213,38 @@ class SettingsActivity : Activity() {
             }.onFailure { com.mb.tvlauncher.LToast.show(this, "Open Settings > Apps > Special access > Display over other apps") }
         }
 
+        header("Software update")
+        val ver = AirPlayUpdater.current(this)
+        if (AirPlayUpdater.isLauncher(this)) {
+            // Inside the launcher the launcher updates itself (and AirPlay with it): open its update screen.
+            row("Software update", "Version $ver", "AirPlay is part of the Apple TV Home launcher, so it is updated together with it. Press OK to open the update screen.", Glyph.TV) {
+                runCatching { startActivity(android.content.Intent().setClassName(packageName, "com.mb.tvlauncher.SettingsActivity").putExtra("page", "update")) }
+            }
+        } else {
+            row("Check for updates", "Version $ver", "Looks for a newer AirPlay TV on GitHub and installs it for you.", Glyph.TV) {
+                com.mb.tvlauncher.LToast.show(this, "Checking…")
+                Prefs.setUpdateSkip(this, "")
+                AirPlayUpdater.check(this) { info, failed ->
+                    if (isFinishing) return@check
+                    when {
+                        info != null -> AirPlayUpdater.showPrompt(this, info)
+                        failed -> com.mb.tvlauncher.LToast.show(this, "Could not check. Is the TV online?")
+                        else -> com.mb.tvlauncher.LToast.show(this, "You have the newest version ($ver)")
+                    }
+                }
+            }
+            val auto = Prefs.updateAuto(this)
+            row("Automatic check", null, if (auto) "On. A pop-up appears when a new version is out." else "Off. Use Check for updates when you want.", Glyph.SHIELD, auto) {
+                Prefs.setUpdateAuto(this, !auto); build()
+            }
+            val ch = AirPlayUpdater.channel(this)
+            row("Update channel", AirPlayUpdater.channelName(ch), "Production: only normal releases. Beta: also test releases, to try a new version first.", Glyph.DEVICES) {
+                TvDialog(this, "Update channel", "Production = normal releases. Beta = also test releases before they go to everyone.")
+                    .items(listOf("Production (recommended)", "Beta (test releases first)"), ch) { w -> Prefs.setUpdateChannel(this, w); Prefs.setUpdateSkip(this, ""); build() }
+                    .button("Cancel").show()
+            }
+        }
+
         list.post {
             val rows = (0 until list.childCount).map { list.getChildAt(it) }.filter { it.isFocusable }
             rows.getOrNull(focusIndex.coerceIn(0, maxOf(0, rows.size - 1)))?.requestFocus()

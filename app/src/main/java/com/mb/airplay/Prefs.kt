@@ -26,6 +26,16 @@ object Prefs {
     fun fill(c: Context): Boolean = sp(c).getBoolean("fill", false)
     fun setFill(c: Context, v: Boolean) { sp(c).edit().putBoolean("fill", v).apply() }
 
+    // Updates of the separate AirPlay TV app (the launcher has its own update settings).
+    fun updateAuto(c: Context): Boolean = sp(c).getBoolean("update_auto", true)
+    fun setUpdateAuto(c: Context, v: Boolean) { sp(c).edit().putBoolean("update_auto", v).apply() }
+    fun updateChannel(c: Context, default: Int): Int = sp(c).getInt("update_channel", default)
+    fun setUpdateChannel(c: Context, v: Int) { sp(c).edit().putInt("update_channel", v).apply() }
+    fun updateLast(c: Context): Long = sp(c).getLong("update_last", 0L)
+    fun setUpdateLast(c: Context, v: Long) { sp(c).edit().putLong("update_last", v).apply() }
+    fun updateSkip(c: Context): String = sp(c).getString("update_skip", "") ?: ""
+    fun setUpdateSkip(c: Context, v: String) { sp(c).edit().putString("update_skip", v).apply() }
+
     // Ask on the TV before a device may mirror.
     fun approval(c: Context): Boolean = sp(c).getBoolean("approval", true)
     fun setApproval(c: Context, v: Boolean) { sp(c).edit().putBoolean("approval", v).apply() }

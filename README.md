@@ -159,6 +159,7 @@ If you already like your TV's home screen and just want to show your iPhone, iPa
 - It has the same AirPlay: mirroring, cast videos, name, password, approval, on/off, *Fit / Fill the TV*, Play/Pause from the TV remote, and drop-out when the phone locks.
 - It runs quietly in the background (you will see a small "AirPlay is on" notice), starts with the TV, and **does not change your home screen**.
 - Install it like any other app (see [Get it in 3 steps](#get-it-in-3-steps)), open **AirPlay TV** once, and allow *Display over other apps* so the "Allow this device?" question can show.
+- **Updates:** *Settings → Software update* inside the app checks GitHub (Production or Beta channel), shows a progress card and installs the new version. It also checks by itself now and then (you can switch that off).
 - **Use only one of them on a TV:** the launcher already contains AirPlay, so you do not need both.
 
 **Full-screen videos.** Mirroring shows your phone's screen. For a video that fills the TV (for example Facebook or Instagram in landscape), turn the phone sideways or press **OK** on the TV remote while mirroring to switch between **Fit** (whole phone screen, black bars) and **Fill the TV** (crops the edges). You can also set it in *Settings → AirPlay → Mirror picture*. A video can only play as a "real" TV video when the app itself offers AirPlay (Safari and many video apps do; Facebook usually does not).
@@ -357,7 +358,7 @@ Release builds are signed with the debug key so a new build installs over the ol
 
 ## Publishing a release (beta first, then production)
 
-1. Raise `versionCode` and `versionName` in `app/build.gradle.kts`, build both flavors, and name the files **`AppleTVHome.apk`** (modern) and **`AppleTVHome-Legacy.apk`** (legacy). The updater picks by the word "legacy".
+1. Raise `versionCode` and `versionName` in `app/build.gradle.kts` **and the same two numbers in `airplay-app/build.gradle.kts`**. Build both flavors plus `gradle :airplay-app:assembleRelease`, and name the files **`AppleTVHome.apk`** (modern), **`AppleTVHome-Legacy.apk`** (legacy) and **`AirPlayTV.apk`** (AirPlay-only app). The launcher's updater picks by the word "legacy"; AirPlay TV's updater looks for `AirPlayTV*.apk` on the same release.
 2. **Beta:** `gh release create vX.Y.Z AppleTVHome.apk AppleTVHome-Legacy.apk --prerelease --notes "..."`. Only devices on the *Beta* channel see it.
 3. Try it on a TV (Settings → Software update → Beta → Check now).
 4. **Production:** `gh release edit vX.Y.Z --prerelease=false --latest`. Devices on *Production* now offer it.

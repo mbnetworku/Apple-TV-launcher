@@ -159,6 +159,7 @@ class SettingsActivity : Activity() {
             "wifi" -> { direct = true; showWifi(0) }
             "bt" -> { direct = true; showBluetooth(0) }
             "network" -> { direct = true; showNetwork(0) }
+            "update" -> { direct = true; showUpdate(0) }
             "datetime" -> { direct = true; showDateTime(0) }
             // AirPlay is built in: open its own screen (kept so old shortcuts still work).
             "airplay" -> { startActivity(Intent(this, com.mb.airplay.MainActivity::class.java)); finish() }

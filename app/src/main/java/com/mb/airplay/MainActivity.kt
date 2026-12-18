@@ -234,6 +234,7 @@ class MainActivity : Activity(), AirPlayCore.Listener {
 
     override fun onResume() {
         super.onResume()
+        AirPlayUpdater.autoCheck(this)       // the separate AirPlay TV app checks for updates here; the launcher does it itself
         // Repaint the dashboard when returning after the launcher appearance was changed.
         val currentDarkTheme = LauncherAppearance.sync(this)
         if (currentDarkTheme != appliedDarkTheme) {
