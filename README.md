@@ -307,22 +307,25 @@ How the channels work: *Production* reads `releases/latest` (GitHub ignores pre-
 
 ## Permissions
 
-| Permission | Why |
+Plain version: the app only asks for what a feature needs, and nothing is collected.
+
+| What it can do | Why |
 |---|---|
-| `QUERY_ALL_PACKAGES` | Show every installed app, the app list in Storage |
-| `INTERNET`, `ACCESS_NETWORK_STATE` | Update check, wallpaper list, AirPlay on the local network |
-| `CHANGE_WIFI_MULTICAST_STATE` | Be found as an AirPlay device |
-| `ACCESS_WIFI_STATE`, `CHANGE_WIFI_STATE`, location | Read the Wi-Fi name and scan results (Android requires location); the Legacy build also joins networks |
-| `BLUETOOTH`, `BLUETOOTH_CONNECT`, `BLUETOOTH_SCAN` | The Bluetooth page |
-| `SYSTEM_ALERT_WINDOW` | The AirPlay approval pop-up over other apps |
-| `SCHEDULE_EXACT_ALARM` / `USE_EXACT_ALARM` | The Sleep Timer fires on time |
-| `REQUEST_INSTALL_PACKAGES` | Installing a downloaded update |
-| `REQUEST_DELETE_PACKAGES` | The *Uninstall* action |
-| `PACKAGE_USAGE_STATS` (user grants *Usage access*) | Recent apps, per-app data and cache sizes |
-| `KILL_BACKGROUND_PROCESSES` | Memory boost and stopping background apps |
-| `READ_EXTERNAL_STORAGE` | The Storage page |
-| `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK` | Start-up input, keeping the TV awake while mirroring |
-| Accessibility service (`PowerService`) | Sleep, closing "App isn't available", and pressing App-info buttons on request (`canRetrieveWindowContent`, used only for a few seconds after `PowerService.start(job)`) |
+| See your installed apps | To show them on the home screen and in search |
+| Use the internet | Update check, new wallpapers, AirPlay on your home network |
+| Be found by iPhones and Macs | So the TV shows up in the AirPlay list |
+| Wi-Fi and location | To show the Wi-Fi name and nearby networks. Android asks for location for this; the app does not track you |
+| Bluetooth | To show, pair and forget devices |
+| Show over other apps | The "Allow this device?" AirPlay question while you watch something else |
+| Set alarms | So the Sleep Timer switches the TV off on time |
+| Install and remove apps | To install updates and to uninstall apps you choose |
+| Usage access (you switch it on) | For Recent apps and the size of each app |
+| Stop background apps | To free memory |
+| Read storage | To show free space and file sizes |
+| Start with the TV and stay awake | Start-up input, and the screen stays on while mirroring |
+| The helper (accessibility service) | Power Off and Sleep, closing Android's "App isn't available" box, and pressing *Force stop, Clear data or Disable* for you when you choose them in the app menu |
+
+The exact technical names are in [`AndroidManifest.xml`](app/src/main/AndroidManifest.xml).
 
 ## Performance and 4K
 
