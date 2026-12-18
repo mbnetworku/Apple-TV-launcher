@@ -237,6 +237,26 @@ If nothing happens: press faster; look for **Build number** or **Android TV OS b
 
 **On the TV:** open Downloader and type **`5197647`** (opens the Developer Mode page on GitHub, where its release is linked), or [download the app directly](https://github.com/mbnetworku/Apple-TV-launcher/releases/download/devmode-v2.0/DeveloperMode-TV.apk). Source: [`DeveloperMode-TV/`](DeveloperMode-TV). It has no internet permission and keeps nothing. Uninstall it when you are done.
 
+### Still stuck? Let an AI agent do it (Claude Code or ChatGPT Codex)
+
+If pressing **Build** and the Developer Mode app both fail, a coding agent running on your computer can switch Developer options on for you over the network, **as long as the box already accepts adb over the network** (many operator boxes do, on port 5555). You do not need to know the commands: give the agent this prompt.
+
+> **Prompt to paste into Claude Code or Codex**
+>
+> *My Android TV box is at `<TV_IP>` (same network as this computer). Use adb to connect to `<TV_IP>:5555`, then turn on Developer options and USB/network debugging with these commands, checking the result of each one:*
+> ```
+> adb connect <TV_IP>:5555
+> adb shell settings put global development_settings_enabled 1
+> adb shell settings put global adb_enabled 1
+> adb shell settings get global development_settings_enabled
+> ```
+> *Then tell me what happened and ask me before you change anything else on the TV. Read `CLAUDE.md` and `SETUP-ANDROID-12-TV-BOX.md` in this repository first. Never install the launcher with `adb install` on this box; copy the APK to the TV and install it with a file manager.*
+
+Good to know:
+- The agent needs a terminal on your PC and **adb** ([platform-tools](https://developer.android.com/tools/releases/platform-tools)). Accept the *Allow USB/network debugging?* question on the TV when it appears.
+- If `adb connect` is refused, the box has adb switched off, and then Developer options must be turned on by hand (Build row or the Developer Mode app). An agent cannot do it for you from outside.
+- Keep the agent on a short leash: it should ask before it changes, disables or uninstalls anything on your TV. Some boxes have a watchdog that deletes apps installed with adb, which is why the prompt says to use a file manager.
+
 ---
 
 # For developers
