@@ -200,6 +200,10 @@ class SettingsActivity : Activity() {
         }
 
         header("Display")
+        val fill = Prefs.fill(this)
+        row("Mirror picture", if (fill) "Fill the TV" else "Fit the screen", "Fit shows the whole phone screen with black bars. Fill crops the edges so a full-screen video covers the whole TV. While mirroring you can also press OK to switch.", Glyph.TV) {
+            Prefs.setFill(this, !fill); build()
+        }
         // The question for a connecting phone can appear over any app, once Android allows it.
         val pop = AirPlayHost.canPopUp()
         row("Pop-up over other apps", null, if (pop) "On. A connecting phone asks to be allowed, whatever app is open." else "Off. Press OK, then allow Apple TV Home, so the question appears over any app.", Glyph.PHONE, pop) {

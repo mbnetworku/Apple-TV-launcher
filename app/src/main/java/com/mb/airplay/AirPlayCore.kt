@@ -150,7 +150,75 @@ class AirPlayCore(private val ctx: Context, private val ui: Listener) {
 
     // ---- called from native: a device connected / left ----
     @Suppress("unused") fun onConnect() { Log.i("APStats", "device connected"); startWatchdog(); ui.onSession(true) }
-    @Suppress("unused") fun onDisconnect() { Log.i("APStats", "device disconnected"); watching = false; stopVideo(); stopAudio(); ui.onSession(false) }
+    @Suppress("unused") fun onDisconnect() { Log.i("APStats", "device disconnected"); watching = false; stopDiscovery(); dacpHost = null; dacpId = ""; stopVideo(); stopAudio(); ui.onSession(false) }
+
+    // ---- Play / Pause of the phone's player from the TV (AirPlay remote control, "DACP") ----
+    // The phone sends an id when it streams to us. The phone also announces a small control server on the network
+    // (service iTunes_Ctrl_<id>). A GET like /ctrl-int/1/playpause on it pauses or resumes what is playing on the phone.
+    // This works for apps that answer that channel (for example Music); other apps may ignore it.
+    @Volatile private var dacpId = ""
+    @Volatile private var activeRemote = ""
+    @Volatile private var dacpHost: String? = null
+    @Volatile private var dacpPort = 0
+    private var dacpDiscovery: NsdManager.DiscoveryListener? = null
+
+    @Suppress("unused")
+    fun onRemoteControl(id: String, active: String) {
+        if (id == dacpId && active == activeRemote && dacpHost != null) return
+        dacpId = id; activeRemote = active; dacpHost = null
+        Log.i("APStats", "phone remote control: id=$id")
+        findPhoneControl()
+    }
+
+    private fun stopDiscovery() { dacpDiscovery?.let { runCatching { nsd.stopServiceDiscovery(it) } }; dacpDiscovery = null }
+
+    private fun findPhoneControl() {
+        if (dacpId.isEmpty()) return
+        stopDiscovery()
+        val want = "iTunes_Ctrl_" + dacpId
+        val l = object : NsdManager.DiscoveryListener {
+            override fun onDiscoveryStarted(t: String) {}
+            override fun onDiscoveryStopped(t: String) {}
+            override fun onStartDiscoveryFailed(t: String, c: Int) { Log.w("APStats", "phone control search failed $c") }
+            override fun onStopDiscoveryFailed(t: String, c: Int) {}
+            override fun onServiceLost(i: NsdServiceInfo) {}
+            override fun onServiceFound(i: NsdServiceInfo) {
+                if (!i.serviceName.equals(want, ignoreCase = true)) return
+                @Suppress("DEPRECATION")
+                nsd.resolveService(i, object : NsdManager.ResolveListener {
+                    override fun onResolveFailed(s: NsdServiceInfo, c: Int) { Log.w("APStats", "phone control resolve failed $c") }
+                    override fun onServiceResolved(s: NsdServiceInfo) {
+                        dacpHost = s.host?.hostAddress; dacpPort = s.port
+                        Log.i("APStats", "phone control found at $dacpHost:$dacpPort")
+                        stopDiscovery()
+                    }
+                })
+            }
+        }
+        dacpDiscovery = l
+        runCatching { nsd.discoverServices("_dacp._tcp", NsdManager.PROTOCOL_DNS_SD, l) }
+        // Stop looking after a while so discovery never keeps running.
+        Thread { try { Thread.sleep(20000) } catch (e: InterruptedException) { return@Thread }; if (dacpDiscovery === l) stopDiscovery() }.also { it.isDaemon = true; it.start() }
+    }
+
+    /** Sends "playpause", "nextitem" or "previtem" to the phone. done(true) when the phone accepted it. */
+    fun remoteCommand(cmd: String, done: (Boolean) -> Unit) {
+        Thread {
+            var waited = 0
+            if (dacpHost == null) { findPhoneControl(); while (dacpHost == null && waited < 4000) { Thread.sleep(100); waited += 100 } }
+            val host = dacpHost
+            if (host == null || activeRemote.isEmpty()) { Log.w("APStats", "no phone control for $cmd"); done(false); return@Thread }
+            val ok = try {
+                val c = java.net.URL("http://$host:$dacpPort/ctrl-int/1/$cmd").openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 3000; c.readTimeout = 3000
+                c.setRequestProperty("Active-Remote", activeRemote)
+                val code = c.responseCode; c.disconnect()
+                Log.i("APStats", "phone control $cmd -> $code")
+                code in 200..299
+            } catch (e: Exception) { Log.w("APStats", "phone control $cmd failed: $e"); false }
+            done(ok)
+        }.start()
+    }
 
     // ---- the phone went quiet (for example its screen was locked): drop the session so nothing stays frozen ----
     // While a phone mirrors, it keeps sending something at least every few seconds (picture data, heartbeats, time-sync

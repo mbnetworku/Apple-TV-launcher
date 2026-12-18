@@ -253,6 +253,14 @@ class MainActivity : Activity(), AirPlayCore.Listener {
 
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         if (e.action == KeyEvent.ACTION_DOWN && e.keyCode == KeyEvent.KEYCODE_MENU && !mirroring) { openSettings(); return true }
+        // While mirroring, OK switches between "fit" (black bars) and "fill the TV" (crop the edges): handy for a full-screen video.
+        if (mirroring && e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0 && (e.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || e.keyCode == KeyEvent.KEYCODE_ENTER)) {
+            Prefs.setFill(this, !Prefs.fill(this)); applyFit()
+            bannerText.text = if (Prefs.fill(this)) "Fill the TV  (press OK to fit again)" else "Fit the screen  (press OK to fill the TV)"
+            banner.visibility = View.VISIBLE; Ui.fade(banner, true)
+            ui.postDelayed({ if (mirroring) Ui.fade(banner, false) }, 2500)
+            return true
+        }
         return super.dispatchKeyEvent(e)
     }
 
@@ -285,13 +293,16 @@ class MainActivity : Activity(), AirPlayCore.Listener {
     }
 
     // Keep the picture's shape: fit it inside the screen with black bars.
-    override fun onVideoSize(w: Int, h: Int) {
-        ui.post {
-            val sw = root.width; val sh = root.height
-            if (w <= 0 || h <= 0 || sw <= 0 || sh <= 0) return@post
-            val scale = minOf(sw.toFloat() / w, sh.toFloat() / h)
-            surfaceView.layoutParams = FrameLayout.LayoutParams((w * scale).toInt(), (h * scale).toInt(), Gravity.CENTER)
-        }
+    private var picW = 0; private var picH = 0
+    override fun onVideoSize(w: Int, h: Int) { picW = w; picH = h; ui.post { applyFit() } }
+
+    // Fit: the whole picture inside the screen. Fill: the picture covers the whole screen (edges are cropped).
+    private fun applyFit() {
+        val sw = root.width; val sh = root.height
+        if (picW <= 0 || picH <= 0 || sw <= 0 || sh <= 0) return
+        val sx = sw.toFloat() / picW; val sy = sh.toFloat() / picH
+        val scale = if (Prefs.fill(this)) maxOf(sx, sy) else minOf(sx, sy)
+        surfaceView.layoutParams = FrameLayout.LayoutParams((picW * scale).toInt(), (picH * scale).toInt(), Gravity.CENTER)
     }
 
     /**

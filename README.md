@@ -152,6 +152,10 @@ A USB mouse works too: click, or press and drag an app to move it.
 
 Change the TV's name, add a password or switch the approval question off in **Settings → AirPlay**. The very first switch there turns **AirPlay on or off**: when it is off the TV is hidden from iPhones and Macs.
 
+**Full-screen videos.** Mirroring shows your phone's screen. For a video that fills the TV (for example Facebook or Instagram in landscape), turn the phone sideways or press **OK** on the TV remote while mirroring to switch between **Fit** (whole phone screen, black bars) and **Fill the TV** (crops the edges). You can also set it in *Settings → AirPlay → Mirror picture*. A video can only play as a "real" TV video when the app itself offers AirPlay (Safari and many video apps do; Facebook usually does not).
+
+**Pause from the TV.** While your phone streams to the TV, the remote's **Play/Pause** (and Next/Previous) keys are sent to the phone's player through AirPlay's remote channel. It works with apps that answer that channel (for example Music); some apps, YouTube included, ignore it. For those, pause on the phone.
+
 If you **lock your phone** while mirroring, the TV notices after about 10 seconds, closes the mirror screen and is ready again. Just tap *Screen Mirroring* once you unlock the phone.
 
 ✅ Works: screen mirroring with sound, and videos from apps that send plain files or HLS.

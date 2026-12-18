@@ -26,7 +26,7 @@ extern long long airplay_alive_ago_ms(void);
 
 static JavaVM *g_vm = nullptr;
 static jobject g_core = nullptr;          // global ref to the Kotlin AirPlayCore
-static jmethodID m_register, m_unregister, m_video, m_pcm, m_connect, m_disconnect, m_volume, m_flush, m_approve, m_vplay, m_vrate, m_vseek, m_vstop, m_vinfo;
+static jmethodID m_register, m_unregister, m_video, m_pcm, m_connect, m_disconnect, m_volume, m_flush, m_approve, m_vplay, m_vrate, m_vseek, m_vstop, m_vinfo, m_remote;
 static pthread_key_t g_key;
 static raop_t *g_raop = nullptr;
 static dnssd_t *g_dnssd = nullptr;
@@ -94,6 +94,16 @@ static void cb_video(void *cls, raop_ntp_t *ntp, h264_decode_struct *data) {
     env->CallVoidMethod(g_core, m_video, bb, (jint) data->data_len, (jboolean) (data->frame_type == 0), (jlong) data->pts);
     env->DeleteLocalRef(bb);
     if (env->ExceptionCheck()) { env->ExceptionClear(); }
+}
+
+// The phone tells us how to control its player (DACP id + Active-Remote): Kotlin uses it for Play / Pause from the TV remote.
+static void cb_remote_id(void *, const char *dacp_id, const char *active_remote) {
+    JNIEnv *env = env_for_thread();
+    if (!env || !m_remote) return;
+    jstring a = env->NewStringUTF(dacp_id ? dacp_id : ""), b = env->NewStringUTF(active_remote ? active_remote : "");
+    env->CallVoidMethod(g_core, m_remote, a, b);
+    env->DeleteLocalRef(a); env->DeleteLocalRef(b);
+    if (env->ExceptionCheck()) env->ExceptionClear();
 }
 
 static void cb_conn_init(void *) {
@@ -184,6 +194,7 @@ Java_com_mb_airplay_AirPlayCore_nativeStart(JNIEnv *env, jobject self, jstring j
     m_vseek = env->GetMethodID(c, "onVideoSeek", "(D)V");
     m_vstop = env->GetMethodID(c, "onVideoStop", "()V");
     m_vinfo = env->GetMethodID(c, "onVideoInfo", "([D)V");
+    m_remote = env->GetMethodID(c, "onRemoteControl", "(Ljava/lang/String;Ljava/lang/String;)V");
 
     dnssd_android_register_cb = cb_dnssd_register;
     dnssd_android_unregister_cb = cb_dnssd_unregister;
@@ -194,6 +205,7 @@ Java_com_mb_airplay_AirPlayCore_nativeStart(JNIEnv *env, jobject self, jstring j
     cbs.conn_destroy = cb_conn_destroy;
     cbs.audio_process = cb_audio;
     cbs.video_process = cb_video;
+    cbs.audio_remote_control_id = cb_remote_id;
     cbs.audio_flush = cb_flush;
     cbs.video_flush = cb_flush;
     cbs.audio_set_volume = cb_volume;

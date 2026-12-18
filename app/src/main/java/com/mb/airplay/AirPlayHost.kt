@@ -82,7 +82,36 @@ object AirPlayHost : AirPlayCore.Listener {
     // ---- events from the receiver, passed on to the open screen (if any) ----
     override fun onStatus(text: String) { status = text; screen?.onStatus(text) }
 
+    // While a phone streams to the TV, the TV remote's Play / Pause / Next / Previous keys go to the phone's player.
+    private var media: android.media.session.MediaSession? = null
+    private fun startMedia() {
+        main.post {
+            if (media != null || android.os.Build.VERSION.SDK_INT < 21) return@post
+            runCatching {
+                val m = android.media.session.MediaSession(app, "AirPlay")
+                fun send(cmd: String) = core?.remoteCommand(cmd) { ok ->
+                    if (!ok) main.post { android.widget.Toast.makeText(app, "Your phone did not accept Play / Pause for this app", android.widget.Toast.LENGTH_SHORT).show() }
+                }
+                m.setCallback(object : android.media.session.MediaSession.Callback() {
+                    override fun onPlay() { send("playpause") }
+                    override fun onPause() { send("playpause") }
+                    override fun onSkipToNext() { send("nextitem") }
+                    override fun onSkipToPrevious() { send("previtem") }
+                })
+                val acts = android.media.session.PlaybackState.ACTION_PLAY or android.media.session.PlaybackState.ACTION_PAUSE or
+                    android.media.session.PlaybackState.ACTION_PLAY_PAUSE or android.media.session.PlaybackState.ACTION_SKIP_TO_NEXT or
+                    android.media.session.PlaybackState.ACTION_SKIP_TO_PREVIOUS
+                m.setPlaybackState(android.media.session.PlaybackState.Builder().setActions(acts)
+                    .setState(android.media.session.PlaybackState.STATE_PLAYING, 0, 1f).build())
+                m.isActive = true
+                media = m
+            }
+        }
+    }
+    private fun stopMedia() { main.post { media?.let { runCatching { it.isActive = false; it.release() } }; media = null } }
+
     override fun onSession(active: Boolean) {
+        if (active) startMedia() else stopMedia()
         sessionActive = active
         if (!active) { videoW = 0; videoH = 0 }
         val s = screen

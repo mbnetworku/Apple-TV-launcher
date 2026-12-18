@@ -22,6 +22,10 @@ object Prefs {
     fun enabled(c: Context): Boolean = sp(c).getBoolean("enabled", true)
     fun setEnabled(c: Context, v: Boolean) { sp(c).edit().putBoolean("enabled", v).apply() }
 
+    // Mirror picture: false = fit inside the screen (black bars), true = fill the whole TV (crop the edges).
+    fun fill(c: Context): Boolean = sp(c).getBoolean("fill", false)
+    fun setFill(c: Context, v: Boolean) { sp(c).edit().putBoolean("fill", v).apply() }
+
     // Ask on the TV before a device may mirror.
     fun approval(c: Context): Boolean = sp(c).getBoolean("approval", true)
     fun setApproval(c: Context, v: Boolean) { sp(c).edit().putBoolean("approval", v).apply() }

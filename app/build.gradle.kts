@@ -15,8 +15,8 @@ android {
         // The 32-bit ARM TV box is the main target; arm64 is added so it also runs on newer boxes.
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
         externalNativeBuild { cmake { cppFlags += "-std=c++14"; arguments += "-DANDROID_STL=c++_shared" } }
-        versionCode = 178
-        versionName = "1.4.8"
+        versionCode = 179
+        versionName = "1.4.9"
     }
     // Some Android 8 TV firmware returns empty Wi-Fi scans when an app targets SDK 23 or newer.
     flavorDimensions += "compatibility"
