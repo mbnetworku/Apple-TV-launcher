@@ -15,7 +15,14 @@ A clean home screen, a Control Center, quick search, AirPlay from your iPhone, a
 [Android 5 to 9](https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AppleTVHome-Legacy.apk)  ·
 [All releases](https://github.com/mbnetworku/Apple-TV-launcher/releases)
 
-**On the TV itself:** open the **Downloader** app and type a code: **`4762958`** for Android 10 or newer ([aftv.news/4762958](https://aftv.news/4762958)), or **`1004013`** for Android 5 to 9 ([aftv.news/1004013](https://aftv.news/1004013)).
+### 📺 On the TV: open the **Downloader** app and type your code
+
+<table align="center">
+<tr>
+<td align="center" width="320"><b>Android 10 or newer</b><br><h1><code>4762958</code></h1><sub>or go to <a href="https://aftv.news/4762958">aftv.news/4762958</a></sub></td>
+<td align="center" width="320"><b>Android 5 to 9</b><br><h1><code>1004013</code></h1><sub>or go to <a href="https://aftv.news/1004013">aftv.news/1004013</a></sub></td>
+</tr>
+</table>
 
 ![Home screen](docs/screenshots/home.jpg)
 
@@ -90,8 +97,10 @@ Pick the easiest one for you. The TV must allow installs from outside the Play S
 ### A. On the TV only (easiest)
 1. Install **Downloader** (by AFTVnews) from the Play Store.
 2. Open it and type the code for your box:
-   - **`4762958`**: Modern file, **Android 10 or newer**
-   - **`1004013`**: Legacy file, **Android 5 to 9**
+   - ### `4762958`
+     Modern file, **Android 10 or newer**
+   - ### `1004013`
+     Legacy file, **Android 5 to 9**
 3. Press **Install**.
 
 > Each code is a short link to the newest file. You can also type the full address instead: `https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AppleTVHome.apk` (or `AppleTVHome-Legacy.apk`).
