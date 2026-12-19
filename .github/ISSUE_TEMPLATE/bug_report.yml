@@ -1,0 +1,63 @@
+name: Report a bug
+description: Something does not work, looks wrong or crashes
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping. A few details make a bug much easier to fix.
+        **Please do not post passwords, Wi-Fi names, IP addresses or e-mail addresses.**
+  - type: dropdown
+    id: app
+    attributes:
+      label: Which app?
+      options:
+        - Apple TV Home (Modern, Android 10+)
+        - Apple TV Home (Legacy, Android 5-9)
+        - AirPlay TV (separate app)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Settings > About this TV, or Settings > Software update
+      placeholder: "1.5.4"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: TV box and Android version
+      description: Brand, model and Android version (Settings > About this TV)
+      placeholder: "Example: Xiaomi TV Box S, Android 11"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it happen?
+      placeholder: |
+        1. Open Settings
+        2. Press ...
+        3. ...
+  - type: dropdown
+    id: channel
+    attributes:
+      label: Update channel
+      options:
+        - Production
+        - Beta
+        - Not sure
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else? (photo or screenshot of the TV helps)

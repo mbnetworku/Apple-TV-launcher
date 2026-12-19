@@ -13,7 +13,7 @@ A frosted dock, slow moving wallpapers, a Control Center, search, **profiles for
 ![Android 5 and newer](https://img.shields.io/badge/Android-5%20%E2%86%92%2014-3DDC84)
 ![Licence](https://img.shields.io/badge/licence-MIT%20%2B%20GPL--3.0%20(AirPlay)-lightgrey)
 
-**[Get it](#get-it-in-3-steps)** · **[What you get](#what-you-get)** · **[Set up](#first-time-checklist)** · **[Remote](#using-it-with-the-remote)** · **[Profiles](#profiles-one-tv-many-people)** · **[AirPlay](#airplay-show-your-iphone-on-the-tv)** · **[Settings](#a-tour-of-settings)** · **[Updates](#updates)** · **[Privacy](#privacy-and-permissions)** · **[Help](#troubleshooting)** · **[Developers](#for-developers)**
+**[Get it](#get-it-in-3-steps)** · **[What you get](#what-you-get)** · **[Set up](#first-time-checklist)** · **[Remote](#using-it-with-the-remote)** · **[Profiles](#profiles-one-tv-many-people)** · **[AirPlay](#airplay-show-your-iphone-on-the-tv)** · **[Settings](#a-tour-of-settings)** · **[Updates](#updates)** · **[Privacy](#privacy-and-permissions)** · **[Help and bug reports](#troubleshooting)** · **[Developers](#for-developers)**
 
 </div>
 
@@ -344,7 +344,15 @@ The full lists are in [`app/src/main/AndroidManifest.xml`](app/src/main/AndroidM
 | **"Older SDK" when installing** | Android 9 or older needs `AppleTVHome-Legacy.apk`. |
 | **I cannot unlock Developer options** | See [below](#turn-on-developer-options-when-pressing-build-does-nothing). |
 
-More: [AUDIT.md](AUDIT.md) (what was tested and fixed), [SECURITY.md](SECURITY.md) (report a problem).
+### 🐞 Found a bug or have an idea?
+
+Tell us on GitHub, it is free and needs a GitHub account:
+
+**[Report a bug](https://github.com/mbnetworku/Apple-TV-launcher/issues/new?template=bug_report.yml)** · **[Suggest an idea](https://github.com/mbnetworku/Apple-TV-launcher/issues/new?template=feature_request.yml)** · [See open issues](https://github.com/mbnetworku/Apple-TV-launcher/issues)
+
+The form asks which app, its version, your TV box and what happened. Please leave out passwords, Wi-Fi names, IP addresses and e-mail addresses. A security problem goes through the private route in [SECURITY.md](SECURITY.md) instead.
+
+More: [AUDIT.md](AUDIT.md) (what was tested and fixed).
 
 ### Turn on Developer options (when pressing Build does nothing)
 

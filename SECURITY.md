@@ -1,9 +1,9 @@
 # Security policy
 
 ## What this project does and does not do
-- The launcher has no `INTERNET` permission, so it cannot send data off the box.
+- The launcher uses the internet only to check GitHub for updates, to download wallpapers you ask for, and (AirPlay YouTube lookup) to search YouTube for a title. It has no accounts, analytics or servers of its own. The README section *Privacy and permissions* lists every request and every permission.
 - It reads the list of installed apps, Wi-Fi and Bluetooth state, and the volume level, only to show them on screen.
-- The optional "Speed boost" animation setting needs a permission you grant yourself over ADB (`WRITE_SECURE_SETTINGS`). Do not grant it if you do not want that setting.
+- The optional `WRITE_SECURE_SETTINGS` permission, which you grant yourself over ADB, lets the launcher switch its own helper back on after an update and change the animation setting. Do not grant it if you do not want that setting.
 - The Volume Bar app only changes the media volume and shows a notification. It has no network access.
 - The APKs in `releases/` and on the Releases page are signed with the project's test key, not a Play Store key (1.1 and older were debug-signed). Each release page lists the APK's SHA-256 so you can check the file. Build from source if you want to be sure what runs on your box.
 
