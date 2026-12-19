@@ -97,9 +97,9 @@ object AirPlayUpdater {
             .withAppIcon(try { activity.packageManager.getApplicationIcon(activity.packageName) } catch (e: Exception) { null })
             .withNotes(pts)
             .glass()
-            .button("Update now", primary = true) { startInstall(activity, info) }
+            .button("Update now", primary = true, side = true) { startInstall(activity, info) }
             .button("Later", side = true)
-            .button("Skip this version", side = true) { Prefs.setUpdateSkip(activity, info.tag) }
+            .button("Skip", side = true) { Prefs.setUpdateSkip(activity, info.tag) }
             .show()
     }
 
