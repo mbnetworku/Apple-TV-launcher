@@ -403,6 +403,7 @@ Pull requests are welcome. Please read [`CLAUDE.md`](CLAUDE.md) first (gotchas s
 <details open>
 <summary><b>1.5.4</b> — profiles, Google account link, updates install by themselves</summary>
 
+- **Update notifications:** a bell appears at the top of the home screen (and a red dot on Settings → Software update) when a new version is waiting. It disappears when there is nothing new. Press OK on the bell to read the update and install it.
 - **Sound effects drop-down** (Settings → Sound): choose Launcher tick, TV system sound, or Off in one list. Launcher and Off also switch off Android's own click sounds; Android asks you once to allow "modify system settings" for that.
 - **Profiles** (Settings → Profiles, and a first-run set-up): each person gets their own home screen, app order, hidden apps, wallpaper and settings. Switch from the new **Profile** tile in the Control Center. The original set-up is profile 1 and nothing is lost.
 - **Google account per profile:** link a Google account that is already on the TV (Android's own account picker) or add one on the TV's own Google sign-in screen. The launcher never asks for or stores a Google password.

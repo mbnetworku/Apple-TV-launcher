@@ -300,7 +300,7 @@ class SettingsActivity : Activity() {
     }
 
     // value: a short grey text on the right of a one-line row (like tvOS). sub: a second line under the title.
-    private fun row(title: String, sub: String? = null, onFocus: (() -> Unit)? = null, compact: Boolean = false, value: String? = null, onClick: () -> Unit): View {
+    private fun row(title: String, sub: String? = null, onFocus: (() -> Unit)? = null, compact: Boolean = false, value: String? = null, badge: Boolean = false, onClick: () -> Unit): View {
         // Every page gets the same compact one-line row, whatever way the page was written:
         //  - "Name: value" in the title is split into the name (left) and the value (right, grey);
         //  - a short second line becomes the value on the right;
@@ -351,6 +351,8 @@ class SettingsActivity : Activity() {
             }
             box.addView(valueView, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(10) })
         }
+        // A red dot before the arrow: something here needs the user's attention (for example a software update).
+        if (badge) box.addView(View(this).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xFFFF3B30.toInt()) } }, LinearLayout.LayoutParams(dp(11), dp(11)).apply { marginEnd = dp(10) })
         val arrow = TextView(this).apply { text = "\u203A"; setTextColor(rowArrowColor); textSize = 22f }
         box.addView(arrow)
         box.setOnFocusChangeListener { v, has ->
@@ -472,7 +474,7 @@ class SettingsActivity : Activity() {
 
         header("About")
         row("About this TV", onFocus = { setLeft("About this TV", "Launcher version, Android version, storage and how long the TV has been on", StatusIcon.GEAR) }, value = "Android " + android.os.Build.VERSION.RELEASE) { lastMainIndex = 13; showAbout(0) }
-        row("Software update", onFocus = { setLeft("Software update", "Version $ver \u00B7 automatic check " + if (autoOn) "on" else "off") }, value = "Version $ver") { lastMainIndex = 14; showUpdate(0) }
+        row("Software update", onFocus = { setLeft("Software update", "Version $ver \u00B7 automatic check " + if (autoOn) "on" else "off") }, value = if (UpdateChecker.pending(this) != null) "Update available" else "Version $ver", badge = UpdateChecker.pending(this) != null) { lastMainIndex = 14; showUpdate(0) }
         focusAt(focusIndex)
     }
 

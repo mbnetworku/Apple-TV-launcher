@@ -38,6 +38,13 @@ object UpdateChecker {
     fun autoOn(c: Context) = prefs(c).getBoolean("update_auto", true)
     fun setAuto(c: Context, on: Boolean) = prefs(c).edit().putBoolean("update_auto", on).apply()
     fun skippedTag(c: Context): String = prefs(c).getString("update_skip", "") ?: ""
+    // The update that was found last time, if it is still newer than what is installed.
+    fun pending(c: Context): Info? {
+        val p = prefs(c); val v = p.getString("pend_ver", null) ?: return null
+        if (!isNewer(v, currentVersion(c))) { clearPending(c); return null }
+        return Info(p.getString("pend_tag", "") ?: "", v, p.getString("pend_apk", "") ?: "", p.getString("pend_notes", "") ?: "", p.getBoolean("pend_pre", false))
+    }
+    fun clearPending(c: Context) = prefs(c).edit().remove("pend_ver").remove("pend_tag").remove("pend_apk").remove("pend_notes").remove("pend_pre").apply()
     fun clearSkip(c: Context) = prefs(c).edit().remove("update_skip").apply()
 
     // Version of the installed launcher without the "-modern" / "-legacy" suffix, e.g. "1.2.83".
@@ -97,15 +104,19 @@ object UpdateChecker {
             } catch (e: Exception) { failed = true }
             prefs(app).edit().putLong("update_last", System.currentTimeMillis()).apply()
             val newer = info?.takeIf { isNewer(it.version, currentVersion(app)) }
+            // Remember a waiting update so the Settings row and the notification bell at the top can show it (cleared when up to date).
+            if (newer != null) prefs(app).edit().putString("pend_tag", newer.tag).putString("pend_ver", newer.version).putString("pend_apk", newer.apkUrl).putString("pend_notes", newer.notes).putBoolean("pend_pre", newer.pre).apply()
+            else if (!failed) clearPending(app)
             Handler(Looper.getMainLooper()).post { onDone(newer, failed) }
         }.start()
     }
 
     // Called from the home screen: a quiet check when automatic updates are on and the last check is old enough.
-    fun autoCheck(activity: android.app.Activity) {
+    fun autoCheck(activity: android.app.Activity, after: () -> Unit = {}) {
         if (!autoOn(activity)) return
         if (System.currentTimeMillis() - prefs(activity).getLong("update_last", 0L) < CHECK_EVERY_MS) return
         check(activity) { info, _ ->
+            after()
             if (info != null && info.tag != skippedTag(activity) && !activity.isFinishing) showPrompt(activity, info)
         }
     }

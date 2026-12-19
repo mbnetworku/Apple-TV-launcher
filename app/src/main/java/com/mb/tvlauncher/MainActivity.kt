@@ -120,6 +120,24 @@ class MainActivity : Activity() {
             else -> glass(radius, 0x28)
         }
     }
+    // ---- notifications ----
+    private var notifBell: View? = null
+
+    /** Shows the bell at the top only when something is waiting; hides it when there is nothing. */
+    fun refreshNotifications() {
+        notifBell?.visibility = if (UpdateChecker.pending(this) != null) View.VISIBLE else View.GONE
+    }
+
+    // The list behind the bell. Today it holds the software update; picking it opens the update card.
+    private fun showNotifications() {
+        val u = UpdateChecker.pending(this)
+        if (u == null) { refreshNotifications(); LToast.show(this, "No notifications"); return }
+        com.mb.airplay.TvDialog(this, "Notifications")
+            .items(listOf("Software update: version ${u.version} is ready")) { UpdateChecker.showPrompt(this, u) }
+            .button("Close")
+            .show()
+    }
+
     private fun registerTop(v: View, radius: Float) { topButtons.add(v to radius); topBg(v, radius, false) }
     private var controlPanelDepth = 0
     private var panelBackdropSaved = false
@@ -352,6 +370,21 @@ class MainActivity : Activity() {
                 v.animate().scaleX(if (has) 1.14f else 1f).scaleY(if (has) 1.14f else 1f).setDuration(140).start()
             }
         }
+        // Notifications bell: only on screen while something is waiting (for now: a software update). Opens the list.
+        val notifButton = FrameLayout(this).apply {
+            isFocusable = true
+            isClickable = true
+            contentDescription = "Notifications"
+            visibility = View.GONE
+            hoverFocus(this)
+            addView(BellView(this@MainActivity), FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER))
+            setOnClickListener { Tick.play(this@MainActivity, 1); showNotifications() }
+            setOnFocusChangeListener { v, has ->
+                topBg(v, dp(19).toFloat(), has)
+                v.animate().scaleX(if (has) 1.14f else 1f).scaleY(if (has) 1.14f else 1f).setDuration(140).start()
+            }
+        }
+        notifBell = notifButton
         val recentsButton = FrameLayout(this).apply {
             isFocusable = true
             isClickable = true
@@ -370,10 +403,11 @@ class MainActivity : Activity() {
         }
         val gap = dp(10)
         val btnH = dp(38)
-        registerTop(clock, dp(19).toFloat()); registerTop(controlCenterButton, dp(19).toFloat()); registerTop(settingsButton, dp(19).toFloat()); registerTop(recentsButton, dp(19).toFloat()); registerTop(profileButton, dp(19).toFloat())
+        registerTop(clock, dp(19).toFloat()); registerTop(controlCenterButton, dp(19).toFloat()); registerTop(settingsButton, dp(19).toFloat()); registerTop(recentsButton, dp(19).toFloat()); registerTop(profileButton, dp(19).toFloat()); registerTop(notifButton, dp(19).toFloat())
         topKeyed["profile"] = profileButton
         topKeyed["recents"] = recentsButton; topKeyed["clock"] = clock; topKeyed["cc"] = controlCenterButton
         pill.addView(inputGroup, LinearLayout.LayoutParams(-2, btnH))
+        pill.addView(notifButton, LinearLayout.LayoutParams(btnH, btnH).apply { marginStart = gap })
         pill.addView(profileButton, LinearLayout.LayoutParams(btnH, btnH).apply { marginStart = gap })
         // Network icon: a cable symbol when the TV is on Ethernet, the Wi-Fi symbol when it is on Wi-Fi (icon only, round button).
         for (g in listOf(lanGroup, wifiGroup)) {
@@ -435,6 +469,7 @@ class MainActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) { super.onActivityResult(requestCode, resultCode, data); ProfileUi.onResult(requestCode, resultCode, data) }
 
     override fun onResume() {
+        refreshNotifications()
         if (!Profiles.onboarded(this)) window.decorView.postDelayed({ if (!isFinishing) ProfileUi.onboardingIfNeeded(this) }, 3000)   // first-run profile set-up
         Resolution.apply(this)   // ask for the best (or chosen) screen mode
 
@@ -443,7 +478,7 @@ class MainActivity : Activity() {
         // The built-in AirPlay receiver runs for as long as the launcher is alive, so phones always see the TV.
         com.mb.airplay.AirPlayHost.ensureStarted(this)
         // Quiet update check (at most every 6 hours, only when switched on in Settings > Software update).
-        handler.postDelayed({ if (!isFinishing) UpdateChecker.autoCheck(this) }, 4000)
+        handler.postDelayed({ if (!isFinishing) UpdateChecker.autoCheck(this) { refreshNotifications() } }, 4000)
         // Recreate the lightweight launcher screen when the Appearance page changed its saved palette.
         val currentDarkTheme = LauncherAppearance.isDark(this)
         if (currentDarkTheme != appliedDarkTheme) {
