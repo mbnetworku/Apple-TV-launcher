@@ -401,6 +401,12 @@ Pull requests are welcome. Please read [`CLAUDE.md`](CLAUDE.md) first (gotchas s
 ## Changelog
 
 <details open>
+<summary><b>1.5.4</b> — updates install by themselves</summary>
+
+- After **Update now**, the launcher's helper presses **Install** on Android's installer for you (only for a few minutes after you choose Update now, and never "Install anyway"). The helper must be switched on once in Accessibility settings. To keep it on after each update, run once: `adb shell pm grant com.mb.appletvlauncher android.permission.WRITE_SECURE_SETTINGS`.
+</details>
+
+<details>
 <summary><b>1.5.3</b> — AirPlay screen cleaned up</summary>
 
 - The AirPlay screen no longer shows the old "For YouTube, open http://... on your phone" line (the TV appears in the YouTube cast list by itself).

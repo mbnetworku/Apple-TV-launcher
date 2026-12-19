@@ -224,6 +224,7 @@ class MainActivity : Activity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        PowerService.ensureOn(this)   // switch the helper back on after an app update, when Android allows it
         super.onCreate(savedInstanceState)
         // Remember the palette used to build the home controls so they can refresh after Settings closes.
         appliedDarkTheme = LauncherAppearance.isDark(this)

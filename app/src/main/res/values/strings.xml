@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="power_service_desc">Lets the Apple TV Home Power Off tile and Sleep Timer put the TV to sleep, and closes the "App isn\'t available" box that Android shows for switched-off apps. Only when you choose Force stop, Clear cache, Clear data, Disable or Enable for an app in Settings > Storage, it presses that button on Android\'s App info screen for you. It reads nothing else.</string>
+    <string name="power_service_desc">Lets the Apple TV Home Power Off tile and Sleep Timer put the TV to sleep, and closes the "App isn\'t available" box that Android shows for switched-off apps. When you choose Update now for a new version of this launcher, it presses the Install button of Android\'s installer for you. Only when you choose Force stop, Clear cache, Clear data, Disable or Enable for an app in Settings > Storage, it presses that button on Android\'s App info screen for you. It reads nothing else.</string>
 </resources>

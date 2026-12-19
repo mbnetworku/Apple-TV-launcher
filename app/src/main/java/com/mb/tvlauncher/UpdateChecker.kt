@@ -135,6 +135,7 @@ object UpdateChecker {
     // The update, all inside the launcher: a glass progress card while it downloads, then the system installer (PackageInstaller)
     // does the install. Android asks for one confirmation the first time; after that Android 12+ may update without asking.
     fun startInstall(activity: android.app.Activity, info: Info) {
+        PowerService.expectInstall()   // the helper presses Android's Install question for the user (if it is switched on)
         val app = activity.applicationContext
         val ui = Handler(Looper.getMainLooper())
         var cancelled = false

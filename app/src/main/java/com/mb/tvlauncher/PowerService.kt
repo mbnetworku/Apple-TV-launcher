@@ -7,7 +7,11 @@ import android.view.accessibility.AccessibilityEvent
 // Android does not let a normal app do that, but an accessibility service may press the system's lock/power action.
 // It listens to nothing and reads nothing from the screen.
 class PowerService : AccessibilityService() {
-    override fun onServiceConnected() { instance = this }
+    override fun onServiceConnected() {
+        instance = this
+        // Remember that the user wants the helper on, so the launcher can switch it back on after an app update (see ensureOn).
+        getSharedPreferences("home", MODE_PRIVATE).edit().putBoolean("helper_wanted", true).apply()
+    }
     override fun onUnbind(intent: android.content.Intent?): Boolean { instance = null; return super.onUnbind(intent) }
     // Android shows "App isn't available" (SuspendedAppActivity) when something opens an app that was switched off on purpose,
     // for example the operator watchdog at every start. Press Back once to close it. Only the window name is looked at.
@@ -15,6 +19,11 @@ class PowerService : AccessibilityService() {
         val e = event ?: return
         if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && e.className?.toString()?.endsWith("SuspendedAppActivity") == true) {
             android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ performGlobalAction(GLOBAL_ACTION_BACK) }, 700)
+        }
+        // An update that the user started from the launcher is waiting for Android's own "Install" question (see expectInstall):
+        // press Install for them. Only for a few minutes after they chose Update now, and only in the system package installer.
+        if (System.currentTimeMillis() < installUntil && (e.packageName?.toString() ?: "") in INSTALLER_PACKAGES) {
+            handler.removeCallbacks(tryInstall); handler.postDelayed(tryInstall, 500)
         }
         // A button of Android's App info screen was asked for (see start()): look for it, only in Android's own settings windows.
         if (job != null && (e.packageName?.toString() ?: "") in SETTINGS_PACKAGES) {
@@ -24,6 +33,15 @@ class PowerService : AccessibilityService() {
 
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private val tryStep = Runnable { step() }
+    // Presses the "Install" (or, on newer Android, "Update") button of the system installer. It never presses
+    // "Install anyway", "Open" or anything else, so Google Play Protect questions stay with the user.
+    private val tryInstall = Runnable {
+        val root = rootInActiveWindow
+        if (root != null && (root.packageName?.toString() ?: "") in INSTALLER_PACKAGES) {
+            val node = find(root, listOf("Install", "Update"))
+            if (node != null && clickNode(node)) installUntil = 0L
+        }
+    }
     private val timeout = Runnable { finish("Android did not show \u201C" + (job?.label ?: "") + "\u201D for this app. " + (job?.hint ?: "")) }
 
     private fun clickNode(n: android.view.accessibility.AccessibilityNodeInfo): Boolean {
@@ -67,6 +85,31 @@ class PowerService : AccessibilityService() {
     companion object {
         @Volatile var instance: PowerService? = null
         @Volatile var lastResult: String? = null
+        @Volatile var installUntil = 0L
+        private val INSTALLER_PACKAGES = setOf("com.android.packageinstaller", "com.google.android.packageinstaller")
+
+        // Called when the launcher starts an update: for the next 5 minutes the helper presses Install on Android's question.
+        // Returns false when the helper is off (then the user presses Install themselves).
+        fun expectInstall(): Boolean {
+            if (instance == null) return false
+            installUntil = System.currentTimeMillis() + 5 * 60_000L
+            return true
+        }
+
+        // An app update switches the helper off. When Android allowed it (WRITE_SECURE_SETTINGS granted once through adb) and the user
+        // had the helper on before, switch it on again. Call it when the launcher starts.
+        fun ensureOn(c: android.content.Context) {
+            if (instance != null) return
+            if (!c.getSharedPreferences("home", android.content.Context.MODE_PRIVATE).getBoolean("helper_wanted", false)) return
+            if (c.checkCallingOrSelfPermission("android.permission.WRITE_SECURE_SETTINGS") != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+            runCatching {
+                val name = c.packageName + "/" + PowerService::class.java.name
+                val cr = c.contentResolver
+                val cur = android.provider.Settings.Secure.getString(cr, "enabled_accessibility_services") ?: ""
+                if (!cur.split(':').contains(name)) android.provider.Settings.Secure.putString(cr, "enabled_accessibility_services", if (cur.isEmpty()) name else "$cur:$name")
+                android.provider.Settings.Secure.putInt(cr, "accessibility_enabled", 1)
+            }
+        }
         private val SETTINGS_PACKAGES = setOf("com.android.tv.settings", "com.android.settings", "com.google.android.tv.settings", "com.android.permissioncontroller", "com.google.android.permissioncontroller")
 
         // Presses one button of Android's App info screen: "force_stop", "clear_cache", "clear_data", "disable" or "enable".
