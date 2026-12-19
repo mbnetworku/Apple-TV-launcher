@@ -1,17 +1,19 @@
 <div align="center">
 
+<img src="docs/screenshots/home.jpg" width="100%" alt="Apple TV Home on a TV box">
+
 # Apple TV Home
 
-**Give your Android TV box the look and feel of an Apple TV.**
-A clean home screen, a Control Center, quick search, AirPlay from your iPhone, and automatic updates. No ads, no accounts, no tracking.
+### The calm, Apple TV-style home screen for your Android TV box
+
+A frosted dock, slow moving wallpapers, a Control Center, search, **profiles for the whole family**, **AirPlay from your iPhone** and updates that install themselves.
+**No ads. No account. No tracking.**
 
 [![Latest release](https://img.shields.io/github/v/release/mbnetworku/Apple-TV-launcher?label=latest&color=0A84FF)](https://github.com/mbnetworku/Apple-TV-launcher/releases/latest)
 ![Android 5 and newer](https://img.shields.io/badge/Android-5%20%E2%86%92%2014-3DDC84)
 ![Licence](https://img.shields.io/badge/licence-MIT%20%2B%20GPL--3.0%20(AirPlay)-lightgrey)
 
-![Home screen](docs/screenshots/home.jpg)
-
-**[Get it](#get-it-in-3-steps)** · [Features](#what-you-get) · [Set-up](#first-time-checklist) · [Remote](#using-it-with-the-remote) · [AirPlay](#airplay-show-your-iphone-on-the-tv) · [Settings](#a-tour-of-settings) · [Updates](#updates-production-and-beta) · [Privacy](#privacy-and-permissions) · [Help](#troubleshooting) · [Developers](#for-developers)
+**[Get it](#get-it-in-3-steps)** · **[What you get](#what-you-get)** · **[Set up](#first-time-checklist)** · **[Remote](#using-it-with-the-remote)** · **[Profiles](#profiles-one-tv-many-people)** · **[AirPlay](#airplay-show-your-iphone-on-the-tv)** · **[Settings](#a-tour-of-settings)** · **[Updates](#updates)** · **[Privacy](#privacy-and-permissions)** · **[Help](#troubleshooting)** · **[Developers](#for-developers)**
 
 </div>
 
@@ -25,37 +27,36 @@ No computer needed. Everything happens on the TV with the free **Downloader** ap
 
 | 1️⃣ Install **Downloader** | 2️⃣ Open it and type your code | 3️⃣ Press **Install** |
 |:---:|:---:|:---:|
-| Get it from the [**Play Store** (tap to open)](https://play.google.com/store/apps/details?id=com.esaba.downloader), it is free (by AFTVnews) | Pick the code for your box below | Then press Home and choose **Apple TV Home → Always** |
+| Free in the [**Play Store**](https://play.google.com/store/apps/details?id=com.esaba.downloader) (by AFTVnews) | Pick the code for your box below | Then press Home and choose **Apple TV Home → Always** |
 
 </div>
 
-### 📺 Your code
-
 <table align="center">
 <tr>
-<td align="center" width="300"><b>Android 10 or newer</b><br><sub>the Modern app, for most boxes</sub><br><h1><code>4762958</code></h1><a href="https://aftv.news/4762958">aftv.news/4762958</a></td>
-<td align="center" width="300"><b>Android 5 to 9</b><br><sub>the Legacy app, for older boxes</sub><br><h1><code>1004013</code></h1><a href="https://aftv.news/1004013">aftv.news/1004013</a></td>
+<td align="center" width="300"><b>Android 10 or newer</b><br><sub>Modern app, for most boxes</sub><br><h1><code>4762958</code></h1><a href="https://aftv.news/4762958">aftv.news/4762958</a></td>
+<td align="center" width="300"><b>Android 5 to 9</b><br><sub>Legacy app, for older boxes</sub><br><h1><code>1004013</code></h1><a href="https://aftv.news/1004013">aftv.news/1004013</a></td>
+</tr>
+<tr>
+<td align="center" colspan="2"><b>📡 Only want AirPlay? No launcher, Android 5 or newer</b><br><sub>the separate <b>AirPlay TV</b> app</sub><br><h1><code>9658857</code></h1><a href="https://aftv.news/9658857">aftv.news/9658857</a></td>
 </tr>
 </table>
 
-<table align="center">
-<tr>
-<td align="center" width="620"><b>📡 Only want AirPlay? (no launcher, Android 5 or newer)</b><br><sub>the separate <b>AirPlay TV</b> app</sub><br><h1><code>9658857</code></h1><a href="https://aftv.news/9658857">aftv.news/9658857</a></td>
-</tr>
-</table>
+*Not sure which Android you have?* Try the first code. If the installer says "older SDK", use the second. Or look in the TV's *Settings → About*.
 
-**Don't have Downloader yet?** Install it free: [**Google Play**](https://play.google.com/store/apps/details?id=com.esaba.downloader) · [official AFTVnews page](https://www.aftvnews.com/downloader/). No Play Store on your box? Use the **USB stick** way in *Other ways to install* below.
+> Prefer links? Direct downloads: [**Modern**](https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AppleTVHome.apk) · [**Legacy**](https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AppleTVHome-Legacy.apk) · [**AirPlay TV**](https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AirPlayTV.apk) · [All releases](https://github.com/mbnetworku/Apple-TV-launcher/releases)
 
-*Not sure which Android you have?* Try the first code: if the installer says "older SDK", use the second. (Or open the TV's *Settings → About*.)
+| File | For | Choose it when |
+|---|---|---|
+| **`AppleTVHome.apk`** (Modern) | Android 10 to 14 | Most people want this one |
+| **`AppleTVHome-Legacy.apk`** | Android 5 to 9 | An older box |
+| **`AirPlayTV.apk`** | Android 5 or newer | You only want AirPlay and keep your own home screen |
 
-> Prefer links? Direct downloads: [**Modern** (Android 10+)](https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AppleTVHome.apk) · [**Legacy** (Android 5–9)](https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AppleTVHome-Legacy.apk) · [All releases](https://github.com/mbnetworku/Apple-TV-launcher/releases)
-
-Then spend five minutes on the [first-time checklist](#first-time-checklist) so Power Off and AirPlay pop-ups work perfectly.
+Both launcher files have the same features, and the in-app updater always picks the right one. Then spend five minutes on the [first-time checklist](#first-time-checklist).
 
 <details>
 <summary><b>Other ways to install</b> (USB stick, computer, whole-box set-up, going back)</summary>
 
-**USB stick.** Copy the file to a USB stick, open it with any file manager on the TV and press **Install**. The TV asks once to allow installs from outside the Play Store.
+**No Play Store on your box?** Copy the file to a USB stick, open it with any file manager on the TV and press **Install**. The TV asks once to allow installs from outside the Play Store.
 
 **From a computer (adb).**
 ```powershell
@@ -72,29 +73,45 @@ Some operator boxes automatically delete apps installed this way. If it disappea
 
 ---
 
-## In plain words
-
-Most TV boxes come with a busy home screen full of ads. **Apple TV Home replaces it** with a calm one: your apps in a frosted dock, a pretty slow-moving wallpaper, and everything you need one button away. It also turns the box into an **AirPlay screen**, so you can show your iPhone, iPad or Mac on the TV without installing anything else.
-
-You do **not** need a computer or any technical knowledge to use it. If you can install an app, you can install this.
-
----
-
 ## What you get
 
-| | What it does |
-|---|---|
-| 🏠 **A calm home screen** | A frosted dock with your favourite apps, a grid of all apps on **Down**, a big logo for the selected app, light or dark look, 17 wallpapers. |
-| 🎛️ **Control Center** | A glass panel over a blurred home screen with Power Off, network, sound, Bluetooth, Sleep Timer, TV input, search, AirPlay, *Recent apps* and *StandBy*. **Edit Tiles** lets you make every tile a round button, a wide pill or a big square, and move it. Choose what is in it and add your own shortcuts. |
-| 🎞️ **Animations** | Moving wallpapers (Aurora, Sunset waves, Nebula, Ocean glow), a **StandBy** clock screen (also usable as the screensaver), and soft opening animations for the panel and pop-ups. Each one has its own switch in **Settings → Animations**. |
-| ✨ **Glossy icons** | App icons with a soft shine and a bright edge, like the tvOS launcher (switch to *Flat* in Settings → Appearance). Icon size is not changed. |
-| 🔍 **Search** | Type a few letters with the on-screen keyboard and your apps are filtered instantly. |
-| 🕘 **Recent apps** | Phone-style cards. **OK** opens an app, **hold OK** closes it, **Down** is *Clear all*. |
-| 📺 **AirPlay built in** | Mirror your iPhone, iPad or Mac, or cast videos, and **cast YouTube from the YouTube app** (it opens in the TV's own YouTube app), with nothing extra installed on the TV. Also available as a [separate AirPlay-only app](#only-want-airplay-get-airplay-tv). |
-| ⚙️ **Simple Settings** | One tidy line per setting. Pages for Network, Bluetooth, Home screen, Appearance, Control Center, Top bar, Sound, Date and time, Storage, System, About and Software update. |
-| 🧹 **Apps and storage** | See every app with its size, and **force stop, clear cache or data, hide, uninstall** (and disable system apps) right from the launcher. |
-| 🔄 **Updates** | The launcher tells you when a new version is out and installs it for you. Choose **Production** (safe) or **Beta** (try new things first). |
-| 🧩 **Make it yours** | Show or hide each button on the top bar, rename the TV, choose pop-up size, sound effects from the launcher or from the TV. |
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 🏠 A calm home screen
+A frosted dock with your favourite apps, every app on **Down**, a big logo for the selected app, light or dark look and 17 wallpapers that move slowly.
+
+### 🎛️ Control Center
+Glass tiles over a blurred home screen: Power Off, network, sound, Bluetooth, Sleep Timer, TV input, search, AirPlay, Recent apps, StandBy and **Profile**. **Edit Tiles** makes each one a round button, a wide pill or a big square and lets you move it.
+
+### 👪 Profiles
+Each person gets their own home screen, app order, hidden apps, wallpaper and settings, with a picture, a colour and an optional link to a Google account that is already on the TV.
+
+### 🔔 Update bell
+A small bell appears at the top only when a new version is waiting, and a red dot marks **Software update** in Settings. Nothing new, nothing shown.
+
+</td>
+<td width="50%" valign="top">
+
+### 📺 AirPlay built in
+Mirror an iPhone, iPad or Mac, cast videos, and **cast YouTube from the YouTube app**. Nothing else to install. Also available as a [separate app](#only-want-airplay-get-airplay-tv).
+
+### 🎞️ Animations and StandBy
+Aurora, Sunset waves, Nebula and Ocean glow wallpapers, a **StandBy** clock screen (also the screensaver) and soft opening animations.
+
+### 🔍 Search and recent apps
+Type a few letters and apps filter instantly. Recent apps are phone-style cards: **OK** opens, **hold OK** closes, **Down** clears all.
+
+### 🔄 Updates that install themselves
+A pop-up shows **what is new**, then **Update now** downloads and, with the helper on, presses Android's **Install** for you.
+
+### 🧹 Apps and storage
+Every app with its size. Force stop, clear cache or data, hide, uninstall or disable, all from the launcher.
+
+</td>
+</tr>
+</table>
 
 <p align="center">
   <img src="docs/screenshots/all-apps.jpg" width="48%" alt="All apps">
@@ -105,20 +122,9 @@ You do **not** need a computer or any technical knowledge to use it. If you can 
   <img src="docs/screenshots/settings-home.jpg" width="48%" alt="Settings">
 </p>
 
----
+**Also in the box:** glossy or flat app icons · **Screen resolution** page that finds the best mode your screen offers · sound effects from the launcher, from the TV or off · show or hide every top-bar button · rename the TV · pop-up size · Production and Beta update channels.
 
-## Which app is which?
-
-| File | For | Choose it when |
-|---|---|---|
-| **`AppleTVHome.apk`** (Modern) | **Android 10 or newer** | Your box runs Android 10, 11, 12, 13 or 14. Most people want this one. |
-| **`AppleTVHome-Legacy.apk`** | Android 5 to 9 | An older box. |
-
-*Not sure what Android you have?* Open the launcher's **Settings → About this TV**, or the TV's own *Settings → About*.
-
-Both files have the same features. The in-app updater always picks the right one for you.
-
-> **Good to know (Android 10+):** since Android 10, an app is no longer allowed to switch Wi-Fi on or off or reconnect saved networks by itself. Apple TV Home still lists networks, shows the connection and lets you join a new network with a password. Switching Wi-Fi off and saved networks open the TV's own screen.
+> **Good to know (Android 10 and newer):** Android no longer lets an app switch Wi-Fi off or reconnect saved networks by itself. Apple TV Home still lists networks, shows the connection and lets you join a new one with a password. Switching Wi-Fi off and saved networks open the TV's own screen.
 
 ---
 
@@ -127,12 +133,13 @@ Both files have the same features. The in-app updater always picks the right one
 Open Apple TV Home once, then tick these off:
 
 - [ ] **Make it your Home app.** Press Home and choose **Apple TV Home → Always**.
-- [ ] **Turn on the helper.** *Settings → Accessibility → Apple TV Home Sleep → On.* It lets **Power Off** and **Sleep Timer** work, closes Android's "App isn't available" box, and presses Android's buttons when *you* choose *Force stop / Clear data / Disable* in the app menu. (See [Privacy](#privacy-and-permissions).)
+- [ ] **Turn on the helper.** *Settings → Accessibility → Apple TV Home Sleep → On.* It makes **Power Off** and **Sleep Timer** work, closes Android's "App isn't available" box, presses **Install** when you update, and presses Android's buttons when *you* choose *Force stop / Clear data / Disable*. (See [Privacy](#privacy-and-permissions).)
 - [ ] **Allow AirPlay pop-ups over apps.** *Settings → Apps → Apple TV Home → Display over other apps → Allow*, so "Allow this device?" shows even while you watch YouTube.
-- [ ] **Allow Recent apps.** The first time, it asks you to switch on *Usage access* for Apple TV Home.
+- [ ] **Allow Recent apps.** The first time, it asks you to switch on *Usage access*.
 - [ ] **Allow location** (only if you want the Wi-Fi list). Android hides Wi-Fi names from apps without it.
+- [ ] **Choose a profile.** On the first start the launcher offers to set up profiles. Skip it if you are the only user.
 
-> Android turns the helper off after an update. If **Power Off** stops working, switch it on again.
+> Android turns the helper off after an app update. If **Power Off** stops working, switch it on again. A computer user can stop this for good (see [Troubleshooting](#troubleshooting)).
 
 ---
 
@@ -146,9 +153,22 @@ Open Apple TV Home once, then tick these off:
 | **Menu** | home | Opens the **Control Center** |
 | **Source / Input** | anywhere | The TV's input list (HDMI and more) |
 | **Back** | anywhere | One step back, or closes a pop-up |
-| **Top-right buttons** | home | Input · Network · Recent apps · Clock · Control Center · Settings |
+| **Top-right buttons** | home | Update bell (only when needed) · Profile · Input · Network · Recent apps · Clock · Control Center · Settings |
 
-A USB mouse works too: click, or press and drag an app to move it.
+While a pop-up is open the home screen behind it is locked, so the arrow keys only move inside the pop-up. A USB mouse works too: click, or press and drag an app to move it.
+
+---
+
+## Profiles: one TV, many people
+
+Turn it on in **Settings → Profiles** (the launcher also offers it on the first start).
+
+1. **Add person:** type a name, pick a picture, pick a colour.
+2. **Pick a picture** from drawn icons (boy, girl, man, woman, family, car, paw, star, heart, rocket, game, music, crown, camera), the first letter of the name, or **your own photo** from the TV's storage.
+3. **Link a Google account (optional):** choose one that is already signed in on the TV (Android's own account picker), or add one on the TV's own Google screen. **Apple TV Home never asks for or sees a password.** It only remembers the account's name.
+4. **Switch** from the avatar at the top of the home screen or the **Profile** tile in the Control Center. Rename, change picture, colour or account, or delete a person in **Settings → Profiles**.
+
+Each profile keeps its own app order, hidden apps, wallpaper, clock, Control Center layout and look. AirPlay, the helper and background services use the first profile's settings. Hide the avatar button in **Settings → Top bar**.
 
 ---
 
@@ -158,32 +178,31 @@ A USB mouse works too: click, or press and drag an app to move it.
 2. On the iPhone open **Control Center → Screen Mirroring** and pick **AirPlay TV**.
 3. The TV asks **"Allow this device?"**. Press OK.
 
-Change the TV's name, add a password or switch the approval question off in **Settings → AirPlay**. The very first switch there turns **AirPlay on or off**: when it is off the TV is hidden from iPhones and Macs.
+Change the TV's name, add a password or switch the approval question off in **Settings → AirPlay**. The first switch there turns **AirPlay on or off**. When it is off, the TV is hidden from iPhones and Macs.
 
 ### ▶ YouTube from your iPhone
 
 In the **YouTube** app on the iPhone tap the **cast icon** (a screen with Wi-Fi waves, *not* the AirPlay icon) and pick **AirPlay TV**. The TV opens its **own YouTube app** with that video, like a Chromecast, so ads and controls work normally, and you can pause, play and seek from the phone.
 
-- This uses YouTube's own cast system (DIAL), so it needs the TV's YouTube app (`com.google.android.youtube.tv`) and both devices on the same network.
+- It uses YouTube's own cast system (DIAL), so it needs the TV's YouTube app (`com.google.android.youtube.tv`) and both devices on the same network.
 - YouTube's own **AirPlay button** cannot send a video to this TV (it needs AirPlay 2 video). Use the cast icon, or mirror the whole screen from Control Center.
-- **Settings → AirPlay → YouTube from iPhone** switches the helper that watches for YouTube on AirPlay. With it **off**, Photos and Safari can send a video to the TV as a link, but YouTube cannot.
-- The AirPlay screen shows the three steps (Control Center → Screen Mirroring → pick the TV) over a blurred copy of your home screen.
+- **Settings → AirPlay → YouTube from iPhone** switches the helper that watches for YouTube on AirPlay. With it **off**, Photos and Safari can still send a video to the TV as a link, but YouTube cannot.
 
 ### 📡 Only want AirPlay? Get "AirPlay TV"
 
-If you already like your TV's home screen and just want to show your iPhone, iPad or Mac on it, there is a **separate small app** with the same AirPlay features and nothing else: **[AirPlayTV.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AirPlayTV.apk)** (about 7 MB, Android 5 or newer). On the TV, open **Downloader** and type the code **`9658857`** (or go to [aftv.news/9658857](https://aftv.news/9658857)).
+A **separate small app** with the same AirPlay features and nothing else: **[AirPlayTV.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AirPlayTV.apk)** (about 7 MB, Android 5 or newer). In **Downloader** type **`9658857`**.
 
-- It has the same AirPlay: mirroring, cast videos, name, password, approval, on/off, *Fit / Fill the TV*, Play/Pause from the TV remote, and drop-out when the phone locks.
-- It runs quietly in the background (you will see a small "AirPlay is on" notice), starts with the TV, and **does not change your home screen**.
-- Install it like any other app (see [Get it in 3 steps](#get-it-in-3-steps)), open **AirPlay TV** once, and allow *Display over other apps* so the "Allow this device?" question can show.
-- **Updates:** *Settings → Software update* inside the app checks GitHub (Production or Beta channel), shows a progress card and installs the new version. It also checks by itself now and then (you can switch that off).
-- **Use only one of them on a TV:** the launcher already contains AirPlay, so you do not need both.
+- Same AirPlay: mirroring, cast videos, name, password, approval, on/off, *Fit / Fill the TV*, Play/Pause from the TV remote, and drop-out when the phone locks.
+- Runs quietly in the background (a small "AirPlay is on" notice), starts with the TV and **does not change your home screen**.
+- Open **AirPlay TV** once and allow *Display over other apps* so "Allow this device?" can show.
+- **Updates:** *Settings → Software update* inside the app checks GitHub (Production or Beta), shows what is new and installs the new version.
+- **Use only one of them on a TV.** The launcher already contains AirPlay.
 
-**Full-screen videos.** Mirroring shows your phone's screen. For a video that fills the TV (for example Facebook or Instagram in landscape), turn the phone sideways or press **OK** on the TV remote while mirroring to switch between **Fit** (whole phone screen, black bars) and **Fill the TV** (crops the edges). You can also set it in *Settings → AirPlay → Mirror picture*. A video can only play as a "real" TV video when the app itself offers AirPlay (Safari and many video apps do; Facebook usually does not).
+**Full-screen videos.** Mirroring shows your phone's screen. Turn the phone sideways, or press **OK** on the TV remote while mirroring, to switch between **Fit** (the whole phone screen) and **Fill** (the picture fills the TV).
 
-**Pause from the TV.** While your phone streams to the TV, the remote's **Play/Pause** (and Next/Previous) keys are sent to the phone's player through AirPlay's remote channel. It works with apps that answer that channel (for example Music); some apps, YouTube included, ignore it. For those, pause on the phone.
+**Pause from the TV.** The remote's **Play/Pause**, Next and Previous keys go to the phone's player. It works with apps that answer that channel (for example Music); some apps, YouTube among them, ignore it.
 
-If you **lock your phone** while mirroring, the TV notices after about 10 seconds, closes the mirror screen and is ready again. Just tap *Screen Mirroring* once you unlock the phone.
+**Locked phone.** If you lock the phone while mirroring, the TV notices after about 10 seconds, closes the mirror screen and is ready again.
 
 ✅ Works: screen mirroring with sound, and videos from apps that send plain files or HLS.
 ❌ Does not work: Netflix, Apple TV+ and other copy-protected video. They refuse AirPlay on any unofficial receiver.
@@ -194,20 +213,25 @@ If you **lock your phone** while mirroring, the TV notices after about 10 second
 
 | Page | What you can do |
 |---|---|
-| **Network** | See the connection, list nearby Wi-Fi, join a network, view IP address, gateway and DNS |
+| **Profiles** | Add, switch, rename, change picture or colour, link a Google account, delete |
+| **Network** | See the connection, list nearby Wi-Fi, join a network, IP address, gateway and DNS |
 | **Bluetooth** | Pair, forget and see devices |
-| **AirPlay** | On/off, name, password, approval, always-allowed devices, mirror picture (fit / fill), YouTube from iPhone, software update |
+| **AirPlay** | On/off, name, password, approval, always-allowed devices, mirror picture, YouTube from iPhone, software update |
 | **Home screen** | Icon size, favourite apps, start-up input, wallpaper (moving ones on top, your pictures below) |
-| **Appearance** | Light or dark, **app icon style** (glossy or flat), **pop-up size** (compact, normal, large) |
-| **Animations** | Moving wallpaper (or your own pictures), animation speed, panel and pop-up animations, StandBy background, start StandBy, use it as the screensaver |
-| **Control Center** | Switch tiles on or off, **add your own shortcuts**, live preview |
-| **Top bar** | Show or hide each button at the top of the home screen |
-| **Sound** | Tick sound from the launcher, from the TV, or off |
+| **Appearance** | Light or dark, app icon style (glossy or flat), pop-up size |
+| **Animations** | Moving wallpaper, animation speed, panel and pop-up animations, StandBy background and screensaver |
+| **Control Center** | Switch tiles on or off, add your own shortcuts, live preview |
+| **Top bar** | Show or hide each button, including Profile |
+| **Sound** | Sound effects drop-down: **Launcher tick**, **TV system sound** or **Off** |
 | **Date and time** | 12 or 24 hours, time zone display, link to the TV's own date screen |
-| **Storage and speed** | Free space, **every app with its size** (open its menu with OK), memory boost |
-| **System** | Shortcuts to the TV's Display, Apps, Language, Accessibility and About screens |
-| **About this TV** | **Rename the TV**, model, hardware, Android version, build, kernel, storage, RAM, how long it has been on |
-| **Software update** | Check now, **Production / Beta** channel, automatic check |
+| **Storage and speed** | Free space, every app with its size, memory boost |
+| **System** | **Screen resolution**, and shortcuts to the TV's Display, Apps, Language, Accessibility and About screens |
+| **About this TV** | Rename the TV, model, hardware, Android version, build, storage, RAM, uptime |
+| **Software update** | Check now, Production or Beta channel, automatic check. Shows **Update available** with a red dot when one is waiting |
+
+**Sound effects.** *Launcher tick* uses the launcher's own soft sound and turns Android's click sounds off. *TV system sound* turns Android's click sounds on. *Off* is silent. Android asks you once to allow this change ("One more step"); a computer user can grant it with `adb shell appops set com.mb.appletvlauncher WRITE_SETTINGS allow`.
+
+**Screen resolution.** Shows what the screen is showing now, finds the biggest mode it supports, lists all modes and can pick the best one automatically. It applies to the launcher's own windows. The system-wide mode stays in the TV's own Display settings.
 
 ### The app menu (Settings → Storage and speed → Storage → Apps and app data)
 Press **OK** on any app:
@@ -222,18 +246,20 @@ Press **OK** on any app:
 
 ---
 
-## Updates: Production and Beta
+## Updates
 
-The launcher checks GitHub about every 6 hours and shows a pop-up with **Update now**, **Later** or **Skip this version**. *Update now* downloads inside the launcher with a progress card, then Android installs it (it may ask you to confirm once).
+The launcher checks GitHub about every 6 hours (switch it off in *Settings → Software update*). When a new version is out:
+
+1. A **bell with a red dot** appears at the top, and *Settings → Software update* reads **Update available**.
+2. The pop-up is a glass card with the app icon, **"Version X is available"** and a **What's new** list. Choose **Update now**, **Later** or **Skip**.
+3. **Update now** downloads with a progress bar and opens Android's installer. With the helper on, the launcher presses **Install** for you (only for five minutes after you chose *Update now*, and never "Install anyway").
 
 | Channel | You get | For |
 |---|---|---|
-| **Production** | Only releases that were finished and published for everyone | Everyone |
-| **Beta** | Also test releases (pre-releases), before everyone else | People who like to try new things first |
+| **Production** | Only releases finished and published for everyone | Everyone |
+| **Beta** | Also test releases, before everyone else | People who like to try new things first |
 
-Change it in **Settings → Software update → Update channel**.
-
-**New wallpapers:** *Settings → Home screen → Wallpaper → Get new wallpapers* downloads any new pictures listed in [`pictures/index.json`](pictures/index.json).
+Change it in **Settings → Software update → Update channel**. **New wallpapers:** *Settings → Home screen → Wallpaper → Get new wallpapers* downloads new pictures listed in [`pictures/index.json`](pictures/index.json).
 
 ---
 
@@ -264,7 +290,9 @@ Apple TV Home has **no ads, no account and no analytics**. It only asks for what
 |---|---|---|
 | 🪟 | *Settings → Apps → Apple TV Home → Display over other apps* | The "Allow this device?" AirPlay question while you watch something else |
 | 🕘 | *Usage access* (asked when you open Recent apps) | Recent apps and the size of each app. The list never leaves the TV |
-| 🛠️ | *Settings → Accessibility → Apple TV Home Sleep* | **The helper.** Power Off and Sleep, closing Android's "App isn't available" box, and, only for a few seconds after *you* choose Force stop, Clear cache, Clear data, Disable or Enable, reading Android's App-info page to press that one button. It reads nothing else and keeps nothing |
+| 🛠️ | *Settings → Accessibility → Apple TV Home Sleep* | **The helper.** Power Off and Sleep, closing Android's "App isn't available" box, and, only for a few seconds after *you* choose Force stop, Clear cache, Clear data, Disable or Enable, reading Android's App-info page to press that one button, and, for five minutes after you choose *Update now*, pressing **Install** in Android's installer. It reads nothing else and keeps nothing |
+| 🔊 | *Modify system settings* (asked once when you pick a sound effect) | So *Launcher tick* and *Off* can switch Android's own click sound off |
+| 👤 | Android's account picker (profiles) | To link a Google account already on the TV. Only the account name is kept, never a password |
 
 <details>
 <summary><b>Technical names</b> (for developers)</summary>
@@ -281,6 +309,7 @@ Apple TV Home has **no ads, no account and no analytics**. It only asks for what
 | Recent apps and sizes | `PACKAGE_USAGE_STATS` |
 | Memory and storage | `KILL_BACKGROUND_PROCESSES`, `READ_EXTERNAL_STORAGE` |
 | Start-up | `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK` |
+| Sound | `WRITE_SETTINGS` (sound effects), optional `WRITE_SECURE_SETTINGS` (helper stays on after updates) |
 | Helper | accessibility service `PowerService` (`canRetrieveWindowContent`, used only for a few seconds after `PowerService.start(job)`) |
 
 The full list is in [`AndroidManifest.xml`](app/src/main/AndroidManifest.xml).
@@ -293,7 +322,8 @@ The full list is in [`AndroidManifest.xml`](app/src/main/AndroidManifest.xml).
 
 | Problem | Try this |
 |---|---|
-| **Power Off or Sleep Timer does nothing** | Switch the *Apple TV Home Sleep* helper on again (Settings → Accessibility). Android turns it off after updates. |
+| **Power Off or Sleep Timer does nothing** | Switch the *Apple TV Home Sleep* helper on again (Settings → Accessibility). Android turns it off after updates. To keep it on for good, run once from a computer: `adb shell pm grant com.mb.appletvlauncher android.permission.WRITE_SECURE_SETTINGS` |
+| **The click sound is still there** | Open *Settings → Sound*, choose *Launcher tick* or *Off* and allow the one extra step Android asks for. |
 | **Wi-Fi list is empty** | Allow location for Apple TV Home and make sure Location is **on** (*Settings → Network → Turn on Location*). |
 | **AirPlay pop-up does not show over other apps** | Allow *Display over other apps* (checklist above). |
 | **AirPlay shows a black picture** | Use the newest version and a cable or 5 GHz Wi-Fi. |
