@@ -41,7 +41,7 @@ import java.util.Locale
 @SuppressLint("SetTextI18n", "ViewConstructor")
 class MainActivity : Activity() {
     // Same look on 1080p and 4K screens (see DisplayScale).
-    override fun attachBaseContext(newBase: android.content.Context) { super.attachBaseContext(DisplayScale.wrap(newBase)) }
+    override fun attachBaseContext(newBase: android.content.Context) { super.attachBaseContext(Profiles.wrap(DisplayScale.wrap(newBase))) }
 
 
     private class AppEntry(val label: String, val component: ComponentName?, val info: ResolveInfo?, val kind: Int = 0) {
@@ -415,7 +415,12 @@ class MainActivity : Activity() {
         if (hasFocus) SystemBar.apply(this)  // keep the bottom system bar hidden (or shown) as chosen
     }
 
+    // Result of Android's Google account picker (profiles).
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) { super.onActivityResult(requestCode, resultCode, data); ProfileUi.onResult(requestCode, resultCode, data) }
+
     override fun onResume() {
+        if (!Profiles.onboarded(this)) window.decorView.postDelayed({ if (!isFinishing) ProfileUi.onboardingIfNeeded(this) }, 3000)   // first-run profile set-up
         Resolution.apply(this)   // ask for the best (or chosen) screen mode
 
         super.onResume()
@@ -1479,6 +1484,8 @@ class MainActivity : Activity() {
         if (showSleep) ccSpecs += CcSpec("sleep", "Sleep Timer", sleepSummary, { GlyphView(this, GlyphView.CLOCK) }) { sleepTimerTile.performClick() }
         // StandBy: the big clock screen (also available as a round button).
         if (!ccHidden("standby")) ccSpecs += CcSpec("standby", "StandBy", null, { GlyphView(this, GlyphView.CLOCK) }) { dlg.dismiss(); open(Intent(this, StandByActivity::class.java)) }
+        // Profile tile: shows who is using the TV and opens the switcher (only when there is more than one profile).
+        if (Profiles.enabled(this) && !ccHidden("profile")) ccSpecs += CcSpec("profile", Profiles.current(this).name, "Switch user", { AvatarView(this, Profiles.current(this)) }) { dlg.dismiss(); ProfileUi.showSwitcher(this) }
         val actionIcons: Map<String, () -> View> = mapOf(
             "input" to { StatusIcon(this, StatusIcon.INPUT) },
             "datetime" to { GlyphView(this, GlyphView.CLOCK) },
@@ -1498,7 +1505,7 @@ class MainActivity : Activity() {
             ccSpecs += CcSpec(key, old.contentDescription?.toString() ?: key, null, icon) { old.performClick() }
         }
         val specByKey = ccSpecs.associateBy { it.key }
-        fun defaultSize(key: String) = when (key) { "power" -> 2; "wifi", "sound", "bluetooth", "sleep" -> 1; else -> 0 }
+        fun defaultSize(key: String) = when (key) { "power" -> 2; "wifi", "sound", "bluetooth", "sleep", "profile" -> 1; else -> 0 }
         // Saved layout: "key:size,key:size" in order (size 0 round, 1 pill, 2 big). New tiles go to the end.
         val order = ArrayList<String>()
         val sizes = HashMap<String, Int>()

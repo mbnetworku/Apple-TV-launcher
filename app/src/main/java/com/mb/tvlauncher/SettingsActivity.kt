@@ -41,7 +41,7 @@ import java.util.Locale
 @SuppressLint("MissingPermission", "SetTextI18n") // Bluetooth operations have a guarded permission flow; UI strings are currently English-only.
 class SettingsActivity : Activity() {
     // Same look on 1080p and 4K screens (see DisplayScale).
-    override fun attachBaseContext(newBase: android.content.Context) { super.attachBaseContext(DisplayScale.wrap(newBase)) }
+    override fun attachBaseContext(newBase: android.content.Context) { super.attachBaseContext(Profiles.wrap(DisplayScale.wrap(newBase))) }
 
 
     private lateinit var iconBox: FrameLayout
@@ -190,6 +190,9 @@ class SettingsActivity : Activity() {
     private fun requestAppPermissions(permissions: Array<String>, requestCode: Int) {
         requestPermissions(permissions, requestCode)
     }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) { super.onActivityResult(requestCode, resultCode, data); ProfileUi.onResult(requestCode, resultCode, data) }
 
     override fun onResume() {
         Resolution.apply(this)   // ask for the best (or chosen) screen mode
@@ -451,22 +454,23 @@ class SettingsActivity : Activity() {
         row("AirPlay", onFocus = { setLeft("AirPlay", "Switch it on or off, TV name, password and connection approval for iPhone and Mac", StatusIcon.AIRPLAY) }, value = if (com.mb.airplay.Prefs.enabled(this)) "On" else "Off") { openAirPlaySettings() }
 
         header("Personalise")
-        row("Home screen", onFocus = { setLeft("Home screen", "Icon size, favorite apps, start-up input and wallpaper") }) { lastMainIndex = 3; showHomeScreen(0) }
-        row("Appearance", onFocus = { setLeft("Appearance", "Light or dark look for the launcher", StatusIcon.GEAR) }, value = if (darkMode) "Dark" else "Light") { lastMainIndex = 4; showAppearance(0) }
-        row("Control Center", onFocus = { setLeft("Control Center", "Choose the tiles and buttons in the panel", StatusIcon.CONTROL_CENTER) }) { lastMainIndex = 5; showControlCenterSettings(0) }
-        row("Top bar", onFocus = { setLeft("Top bar", "Show or hide the buttons at the top of the home screen", StatusIcon.CONTROL_CENTER) }) { lastMainIndex = 6; showTopBar(0) }
+        row("Profiles", onFocus = { setLeft("Profiles", "Give each person on this TV their own home screen. Switch from the Control Center, and link a Google account to each profile.", StatusIcon.GEAR) }, value = Profiles.current(this).name) { lastMainIndex = 3; ProfileUi.showSwitcher(this) }
+        row("Home screen", onFocus = { setLeft("Home screen", "Icon size, favorite apps, start-up input and wallpaper") }) { lastMainIndex = 4; showHomeScreen(0) }
+        row("Appearance", onFocus = { setLeft("Appearance", "Light or dark look for the launcher", StatusIcon.GEAR) }, value = if (darkMode) "Dark" else "Light") { lastMainIndex = 5; showAppearance(0) }
+        row("Control Center", onFocus = { setLeft("Control Center", "Choose the tiles and buttons in the panel", StatusIcon.CONTROL_CENTER) }) { lastMainIndex = 6; showControlCenterSettings(0) }
+        row("Top bar", onFocus = { setLeft("Top bar", "Show or hide the buttons at the top of the home screen", StatusIcon.CONTROL_CENTER) }) { lastMainIndex = 7; showTopBar(0) }
 
-        row("Animations", onFocus = { setLeft("Animations", "Moving wallpaper, StandBy screen and panel animations. Turn them off, slow them down or choose your own.", StatusIcon.GEAR) }, value = LiveScene.label(getSharedPreferences("home", Context.MODE_PRIVATE).getString("anim_scene", "") ?: "")) { lastMainIndex = 7; showAnimations(0) }
+        row("Animations", onFocus = { setLeft("Animations", "Moving wallpaper, StandBy screen and panel animations. Turn them off, slow them down or choose your own.", StatusIcon.GEAR) }, value = LiveScene.label(getSharedPreferences("home", Context.MODE_PRIVATE).getString("anim_scene", "") ?: "")) { lastMainIndex = 8; showAnimations(0) }
 
         header("TV")
-        row("Sound", onFocus = { setLeft("Sound", "Sound effects: " + Tick.modeName(Tick.mode(this))) }, value = if (tickOn) Tick.modeName(Tick.mode(this)) else "Off") { lastMainIndex = 8; showSound(0) }
-        row("Date and time", onFocus = { setLeft("Date and time", if (h24) "24-hour clock" else "12-hour clock") }, value = if (h24) "24-hour" else "12-hour") { lastMainIndex = 9; showDateTime(0) }
-        row("Storage and speed", onFocus = { setLeft("Storage and speed", storage) }, value = storage) { lastMainIndex = 10; showGeneral(0) }
-        row("System", onFocus = { setLeft("System", "Display, apps, language, accessibility and more") }) { lastMainIndex = 11; showSystem(0) }
+        row("Sound", onFocus = { setLeft("Sound", "Sound effects: " + Tick.modeName(Tick.mode(this))) }, value = if (tickOn) Tick.modeName(Tick.mode(this)) else "Off") { lastMainIndex = 9; showSound(0) }
+        row("Date and time", onFocus = { setLeft("Date and time", if (h24) "24-hour clock" else "12-hour clock") }, value = if (h24) "24-hour" else "12-hour") { lastMainIndex = 10; showDateTime(0) }
+        row("Storage and speed", onFocus = { setLeft("Storage and speed", storage) }, value = storage) { lastMainIndex = 11; showGeneral(0) }
+        row("System", onFocus = { setLeft("System", "Display, apps, language, accessibility and more") }) { lastMainIndex = 12; showSystem(0) }
 
         header("About")
-        row("About this TV", onFocus = { setLeft("About this TV", "Launcher version, Android version, storage and how long the TV has been on", StatusIcon.GEAR) }, value = "Android " + android.os.Build.VERSION.RELEASE) { lastMainIndex = 12; showAbout(0) }
-        row("Software update", onFocus = { setLeft("Software update", "Version $ver \u00B7 automatic check " + if (autoOn) "on" else "off") }, value = "Version $ver") { lastMainIndex = 13; showUpdate(0) }
+        row("About this TV", onFocus = { setLeft("About this TV", "Launcher version, Android version, storage and how long the TV has been on", StatusIcon.GEAR) }, value = "Android " + android.os.Build.VERSION.RELEASE) { lastMainIndex = 13; showAbout(0) }
+        row("Software update", onFocus = { setLeft("Software update", "Version $ver \u00B7 automatic check " + if (autoOn) "on" else "off") }, value = "Version $ver") { lastMainIndex = 14; showUpdate(0) }
         focusAt(focusIndex)
     }
 
@@ -482,7 +486,8 @@ class SettingsActivity : Activity() {
         Triple("apps", "Search", "Round button that opens Spotlight search"),
         Triple("airplay", "AirPlay", "Round button for the AirPlay screen"),
         Triple("recents", "Recent apps", "Round button to see and close recent apps"),
-        Triple("standby", "StandBy", "Round button for the big clock screen")
+        Triple("standby", "StandBy", "Round button for the big clock screen"),
+        Triple("profile", "Profile", "Tile to switch between the people who use this TV")
     )
 
     // Shortcuts the user added (line: id TAB label TAB S|A TAB action or package).
