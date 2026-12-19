@@ -15,7 +15,7 @@ import org.json.JSONObject
  * A profile can remember the name of one Google account on this TV (just the account name, never a password).
  */
 object Profiles {
-    class P(val id: Int, val name: String, val color: Int, val google: String) {
+    class P(val id: Int, val name: String, val color: Int, val google: String, val avatar: String = "") {
         val initial: String get() = name.trim().take(1).uppercase().ifEmpty { "?" }
     }
 
@@ -31,7 +31,7 @@ object Profiles {
         val out = ArrayList<P>()
         if (raw != null) runCatching {
             val a = JSONArray(raw)
-            for (i in 0 until a.length()) { val o = a.getJSONObject(i); out.add(P(o.getInt("id"), o.getString("name"), o.getInt("color"), o.optString("google"))) }
+            for (i in 0 until a.length()) { val o = a.getJSONObject(i); out.add(P(o.getInt("id"), o.getString("name"), o.getInt("color"), o.optString("google"), o.optString("avatar"))) }
         }
         if (out.none { it.id == 0 }) out.add(0, P(0, "Me", PALETTE[0].second, ""))   // the original set-up is always there
         return out
@@ -39,7 +39,7 @@ object Profiles {
 
     private fun save(c: Context, l: List<P>) {
         val a = JSONArray()
-        l.forEach { a.put(JSONObject().put("id", it.id).put("name", it.name).put("color", it.color).put("google", it.google)) }
+        l.forEach { a.put(JSONObject().put("id", it.id).put("name", it.name).put("color", it.color).put("google", it.google).put("avatar", it.avatar)) }
         prefs(c).edit().putString("list", a.toString()).apply()
     }
 
@@ -51,13 +51,13 @@ object Profiles {
     fun onboarded(c: Context) = prefs(c).getBoolean("onboarded", false)
     fun setOnboarded(c: Context) = prefs(c).edit().putBoolean("onboarded", true).apply()
 
-    fun add(c: Context, name: String, color: Int): P {
+    fun add(c: Context, name: String, color: Int, avatar: String = ""): P {
         val l = list(c)
-        val p = P((l.maxOf { it.id }) + 1, name.trim().ifEmpty { "Guest" }, color, "")
+        val p = P((l.maxOf { it.id }) + 1, name.trim().ifEmpty { "Guest" }, color, "", avatar)
         save(c, l + p); return p
     }
-    fun update(c: Context, id: Int, name: String? = null, color: Int? = null, google: String? = null) {
-        save(c, list(c).map { if (it.id == id) P(id, name?.trim()?.ifEmpty { null } ?: it.name, color ?: it.color, google ?: it.google) else it })
+    fun update(c: Context, id: Int, name: String? = null, color: Int? = null, google: String? = null, avatar: String? = null) {
+        save(c, list(c).map { if (it.id == id) P(id, name?.trim()?.ifEmpty { null } ?: it.name, color ?: it.color, google ?: it.google, avatar ?: it.avatar) else it })
     }
     /** Deletes a profile and its settings file. The original profile (0) cannot be deleted. */
     fun remove(c: Context, id: Int) {
@@ -65,6 +65,7 @@ object Profiles {
         if (active(c) == id) setActive(c, 0)
         save(c, list(c).filter { it.id != id })
         runCatching { c.applicationContext.deleteSharedPreferences("home_p$id") }
+        Avatars.deleteFor(c, id)
     }
 
     fun fileFor(id: Int) = if (id == 0) "home" else "home_p$id"

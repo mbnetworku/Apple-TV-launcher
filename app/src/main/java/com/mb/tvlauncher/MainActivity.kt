@@ -339,6 +339,19 @@ class MainActivity : Activity() {
                 v.animate().scaleX(if (has) 1.14f else 1f).scaleY(if (has) 1.14f else 1f).setDuration(140).start()
             }
         }
+        // Profile picture at the top: shows who is using the TV and opens the profile switcher.
+        val profileButton = FrameLayout(this).apply {
+            isFocusable = true
+            isClickable = true
+            contentDescription = "Profile"
+            hoverFocus(this)
+            addView(AvatarView(this@MainActivity, Profiles.current(this@MainActivity)), FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER))
+            setOnClickListener { Tick.play(this@MainActivity, 1); ProfileUi.showSwitcher(this@MainActivity) }
+            setOnFocusChangeListener { v, has ->
+                topBg(v, dp(19).toFloat(), has)
+                v.animate().scaleX(if (has) 1.14f else 1f).scaleY(if (has) 1.14f else 1f).setDuration(140).start()
+            }
+        }
         val recentsButton = FrameLayout(this).apply {
             isFocusable = true
             isClickable = true
@@ -357,9 +370,11 @@ class MainActivity : Activity() {
         }
         val gap = dp(10)
         val btnH = dp(38)
-        registerTop(clock, dp(19).toFloat()); registerTop(controlCenterButton, dp(19).toFloat()); registerTop(settingsButton, dp(19).toFloat()); registerTop(recentsButton, dp(19).toFloat())
+        registerTop(clock, dp(19).toFloat()); registerTop(controlCenterButton, dp(19).toFloat()); registerTop(settingsButton, dp(19).toFloat()); registerTop(recentsButton, dp(19).toFloat()); registerTop(profileButton, dp(19).toFloat())
+        topKeyed["profile"] = profileButton
         topKeyed["recents"] = recentsButton; topKeyed["clock"] = clock; topKeyed["cc"] = controlCenterButton
         pill.addView(inputGroup, LinearLayout.LayoutParams(-2, btnH))
+        pill.addView(profileButton, LinearLayout.LayoutParams(btnH, btnH).apply { marginStart = gap })
         // Network icon: a cable symbol when the TV is on Ethernet, the Wi-Fi symbol when it is on Wi-Fi (icon only, round button).
         for (g in listOf(lanGroup, wifiGroup)) {
             (g as LinearLayout).apply { setPadding(0, 0, 0, 0); gravity = Gravity.CENTER; getChildAt(1).visibility = View.GONE }

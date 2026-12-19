@@ -518,6 +518,7 @@ class SettingsActivity : Activity() {
             }
         item("input", "TV Input", "The Input button (shown only on a TV that has inputs)", StatusIcon.INPUT)
         item("network", "Network", "An icon showing Wi-Fi or the Ethernet cable", StatusIcon.WIFI)
+        item("profile", "Profile", "Your picture: opens the profile switcher", -1)
         item("recents", "Recent apps", "See the apps you used lately and close them", StatusIcon.RECENTS)
         item("clock", "Clock", "The time (opens Date and time)", -1)
         item("cc", "Control Center", "The button that opens the Control Center", StatusIcon.CONTROL_CENTER)

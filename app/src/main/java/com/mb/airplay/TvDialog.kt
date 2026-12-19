@@ -9,6 +9,7 @@ import android.graphics.drawable.GradientDrawable
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.Window
 import android.view.WindowManager
 import android.widget.EditText
@@ -214,6 +215,15 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
     }
 
     private var wide = false
+
+    /** Puts your own view (for example a grid of pictures) under the text, before the buttons. The first focusable thing in it gets the focus. */
+    fun withContent(v: View): TvDialog {
+        wide = true
+        panel.addView(v, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+        contentView = v
+        return this
+    }
+    private var contentView: View? = null
     private var glass = false
 
     /** Glass look like the Control Center: the screen behind is blurred inside the card, with a dark tint, a gloss on top and a thin bright edge. */
@@ -388,8 +398,29 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
         return this
     }
 
-    fun onDismiss(r: () -> Unit): TvDialog { dlg.setOnDismissListener { r() }; return this }
+    companion object {
+        private val saved = java.util.WeakHashMap<ViewGroup, Int>()
+        private val depth = java.util.WeakHashMap<ViewGroup, Int>()
+        private fun lockBackground(h: ViewGroup) {
+            val d = depth[h] ?: 0
+            if (d == 0) { saved[h] = h.descendantFocusability; h.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS }
+            depth[h] = d + 1
+        }
+        private fun unlockBackground(h: ViewGroup) {
+            val d = (depth[h] ?: 1) - 1
+            depth[h] = d
+            if (d <= 0) { h.descendantFocusability = saved[h] ?: ViewGroup.FOCUS_BEFORE_DESCENDANTS; depth.remove(h); saved.remove(h) }
+        }
+    }
+
+    private var userDismiss: (() -> Unit)? = null
+    fun onDismiss(r: () -> Unit): TvDialog { userDismiss = r; return this }
     fun dismiss() { if (dlg.isShowing) dlg.dismiss() }
+
+    private fun firstFocusable(g: ViewGroup): View? {
+        for (i in 0 until g.childCount) { val c = g.getChildAt(i); if (c.isFocusable) return c; if (c is ViewGroup) firstFocusable(c)?.let { return it } }
+        return null
+    }
 
     fun show(): TvDialog {
         panel.addView(buttons, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
@@ -419,8 +450,12 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
                 attributes = attributes.apply { blurBehindRadius = 40 }
             }
         }
+        // While a pop-up is open, nothing behind it can take the focus: the arrow keys only move inside the pop-up.
+        val host = (act as? android.app.Activity)?.window?.decorView as? ViewGroup
+        if (host != null) lockBackground(host)
+        dlg.setOnDismissListener { if (host != null) unlockBackground(host); userDismiss?.invoke() }
         dlg.show()
-        (kb?.firstKey() ?: first.firstOrNull())?.requestFocus()
+        (kb?.firstKey() ?: contentView?.let { cv -> (cv as? ViewGroup)?.let { g -> firstFocusable(g) } } ?: first.firstOrNull())?.requestFocus()
         // Pop-up animation (Settings > Animations > Pop-up animations): the card grows in and its rows rise one after another.
         if (act.getSharedPreferences("home", Context.MODE_PRIVATE).getBoolean("anim_popup", true)) {
             // Exactly the tvOS launcher opening: the card grows from 90% over 280 ms while it fades in over 200 ms,
