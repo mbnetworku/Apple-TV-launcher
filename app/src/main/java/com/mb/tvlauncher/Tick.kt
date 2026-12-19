@@ -29,6 +29,26 @@ object Tick {
 
     fun enabled(ctx: Context) = mode(ctx) != 0
 
+    /** True when this app may change Android's system settings (the "Modify system settings" permission, or a grant through adb). */
+    fun canChangeSystem(ctx: Context): Boolean =
+        if (android.os.Build.VERSION.SDK_INT >= 23) android.provider.Settings.System.canWrite(ctx)
+        else true
+
+    /**
+     * Android plays its own click sounds when you move with the arrow keys, in every app, whatever the launcher does.
+     * That is the system setting "sound_effects_enabled". Mode 2 (TV system) turns it on; Launcher and Off turn it off so that
+     * only the launcher's own tick (or nothing) is heard. Returns false when Android does not allow this app to change it yet.
+     */
+    fun applySystem(ctx: Context, mode: Int): Boolean {
+        if (!canChangeSystem(ctx)) return false
+        return runCatching {
+            android.provider.Settings.System.putInt(ctx.contentResolver, "sound_effects_enabled", if (mode == 2) 1 else 0)
+            val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            if (mode == 2) am.loadSoundEffects() else am.unloadSoundEffects()
+            true
+        }.getOrDefault(false)
+    }
+
     /** kind 0 = moving, 1 = pressing OK. */
     fun play(ctx: Context, kind: Int) {
         val m = mode(ctx)

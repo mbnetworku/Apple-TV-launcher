@@ -403,6 +403,7 @@ Pull requests are welcome. Please read [`CLAUDE.md`](CLAUDE.md) first (gotchas s
 <details open>
 <summary><b>1.5.4</b> — profiles, Google account link, updates install by themselves</summary>
 
+- **Sound effects drop-down** (Settings → Sound): choose Launcher tick, TV system sound, or Off in one list. Launcher and Off also switch off Android's own click sounds; Android asks you once to allow "modify system settings" for that.
 - **Profiles** (Settings → Profiles, and a first-run set-up): each person gets their own home screen, app order, hidden apps, wallpaper and settings. Switch from the new **Profile** tile in the Control Center. The original set-up is profile 1 and nothing is lost.
 - **Google account per profile:** link a Google account that is already on the TV (Android's own account picker) or add one on the TV's own Google sign-in screen. The launcher never asks for or stores a Google password.
 - After **Update now**, the launcher's helper presses **Install** on Android's installer for you (only for a few minutes after you choose Update now, and never "Install anyway"). The helper must be switched on once in Accessibility settings. To keep it on after each update, run once: `adb shell pm grant com.mb.appletvlauncher android.permission.WRITE_SECURE_SETTINGS`.

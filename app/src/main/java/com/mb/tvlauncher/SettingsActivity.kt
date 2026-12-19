@@ -195,6 +195,8 @@ class SettingsActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) { super.onActivityResult(requestCode, resultCode, data); ProfileUi.onResult(requestCode, resultCode, data) }
 
     override fun onResume() {
+        // Back from the permission screen: finish what the user chose in Sound effects.
+        if (Tick.canChangeSystem(this)) Tick.applySystem(this, Tick.mode(this))
         Resolution.apply(this)   // ask for the best (or chosen) screen mode
 
         super.onResume()
@@ -971,15 +973,33 @@ class SettingsActivity : Activity() {
             2 -> "The sound comes from the Android box itself (Android's own click sounds)"
             else -> "No tick sound"
         }
-        row("Sound effects: " + Tick.modeName(mode), desc, { setLeft("Sound effects", Tick.modeName(mode) + "\n" + desc) }) {
-            val next = when (mode) { 1 -> 2; 2 -> 0; else -> 1 }
-            Tick.setMode(this, next); showSound(0)
-            if (next == 2 && runCatching { Settings.System.getInt(contentResolver, "sound_effects_enabled", 1) == 0 }.getOrDefault(false))
-                LToast.show(this, "Android's own sound effects are off in the TV settings")
-            Tick.play(this, 1)
+        // One drop-down: choose the launcher's tick, the TV's own click sounds, or no sound at all.
+        row("Sound effects", desc, { setLeft("Sound effects", Tick.modeName(mode) + "\n" + desc) }, value = Tick.modeName(mode)) {
+            val names = listOf("Launcher tick", "TV system sound", "Off: no sound at all")
+            val modes = listOf(1, 2, 0)
+            com.mb.airplay.TvDialog(this, "Sound effects", "What you hear when you move with the arrow keys and press OK.")
+                .items(names, modes.indexOf(mode).coerceAtLeast(0)) { i ->
+                    val m = modes[i]
+                    Tick.setMode(this, m)
+                    val ok = Tick.applySystem(this, m)
+                    showSound(0)
+                    if (!ok) askSystemSoundPermission(m) else Tick.play(this, 1)
+                }.button("Cancel").show()
         }
         row("Audio output and volume", "Open the own sound settings of the TV", { setLeft("Sound", "TV settings") }) { openSystem(Settings.ACTION_SOUND_SETTINGS) }
         focusAt(focusIndex)
+    }
+
+    // Android's own click sounds can only be switched by an app that is allowed to "modify system settings". Ask once, with a clear reason.
+    private fun askSystemSoundPermission(mode: Int) {
+        val what = if (mode == 2) "turn the TV's own click sounds on" else "silence the TV's own click sounds"
+        com.mb.airplay.TvDialog(this, "One more step", "To $what, Android needs you to allow Apple TV Home to modify system settings. It only changes the sound effects switch.")
+            .button("Open the permission", primary = true, side = true) {
+                val i = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, android.net.Uri.parse("package:$packageName"))
+                if (runCatching { startActivity(i) }.isFailure) openSystem(Settings.ACTION_SOUND_SETTINGS)
+            }
+            .button("Not now", side = true)
+            .show()
     }
 
     private fun showGeneral(focusIndex: Int) {
