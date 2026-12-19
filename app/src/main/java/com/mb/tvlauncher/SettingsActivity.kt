@@ -165,6 +165,7 @@ class SettingsActivity : Activity() {
             "airplay" -> { startActivity(Intent(this, com.mb.airplay.MainActivity::class.java)); finish() }
             "appearance" -> showAppearance(0)
             "animations" -> { direct = true; showAnimations(0) }
+            "resolution" -> { direct = true; showResolution(0) }
             else -> showMain(0)
         }
     }
@@ -191,6 +192,8 @@ class SettingsActivity : Activity() {
     }
 
     override fun onResume() {
+        Resolution.apply(this)   // ask for the best (or chosen) screen mode
+
         super.onResume()
         val f = IntentFilter().apply {
             addAction(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION)
@@ -991,7 +994,37 @@ class SettingsActivity : Activity() {
             "About this TV" to Settings.ACTION_DEVICE_INFO_SETTINGS,
             "All system settings" to Settings.ACTION_SETTINGS
         )
+        row("Screen resolution", null, { setLeft("Screen resolution", "Shows the biggest picture size your screen supports and lets the launcher use it automatically.", StatusIcon.GEAR) }, value = Resolution.current(this)?.name) { showResolution(0) }
         items.forEach { it -> row(it.first, null, { setLeft(it.first, "Open") }) { openSystem(it.second) } }
+        focusAt(focusIndex)
+    }
+
+    // Screen resolution: what the screen reports, the biggest mode (found automatically), and a choice of modes for the launcher.
+    private fun showResolution(focusIndex: Int) {
+        startPage("resolution")
+        val modes = Resolution.modes(this)
+        val cur = Resolution.current(this)
+        val best = Resolution.best(this)
+        val auto = Resolution.auto(this)
+        val dm = resources.displayMetrics
+        header("This screen")
+        row("Now showing", cur?.label ?: "${dm.widthPixels} x ${dm.heightPixels}", { setLeft("Now showing", "The picture size the screen is using right now.", StatusIcon.GEAR) }) {}
+        row("Biggest found", best?.let { it.name + "  (" + it.label + ")" } ?: "Not reported", { setLeft("Biggest found", "Found automatically: the largest picture size and the smoothest refresh rate the screen says it can show.", StatusIcon.GEAR) }) {}
+        header("Launcher")
+        row("Pick the best automatically", onFocus = { setLeft("Pick the best automatically", "On: the launcher asks for the biggest mode your screen supports each time it opens. Off: you choose a mode below.", StatusIcon.GEAR) }, value = if (auto) "On" else "Off") {
+            Resolution.setAuto(this, !auto); Resolution.apply(this); showResolution(2)
+        }
+        if (modes.isNotEmpty()) {
+            header("Modes")
+            modes.forEachIndexed { i, m ->
+                val on = if (auto) m.id == best?.id else m.id == Resolution.chosen(this)
+                row(m.label, null, { setLeft(m.label, "Use this size for the launcher.", StatusIcon.GEAR) }, value = if (on) "In use" else null) {
+                    Resolution.setAuto(this, false); Resolution.setChosen(this, m.id); Resolution.apply(this); showResolution(3 + i)
+                }
+            }
+        }
+        header("Whole TV")
+        row("TV display settings", onFocus = { setLeft("TV display settings", "Android only lets an app choose the picture size for its own screens. To change it for the whole TV, use the TV's own Display settings.", StatusIcon.GEAR) }) { openSystem(Settings.ACTION_DISPLAY_SETTINGS) }
         focusAt(focusIndex)
     }
 

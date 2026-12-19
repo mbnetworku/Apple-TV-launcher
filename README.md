@@ -403,6 +403,7 @@ Pull requests are welcome. Please read [`CLAUDE.md`](CLAUDE.md) first (gotchas s
 <details open>
 <summary><b>1.5.2</b> — a proper "What's new" card in the update pop-up</summary>
 
+- **Settings → System → Screen resolution**: shows what the screen is showing now, finds the biggest mode it supports by itself, lists all modes, and can ask for the best one automatically (for the launcher; the whole TV is changed in the TV's own Display settings).
 - The update pop-up is now a card: app icon, "Version X is available", and a **What's new** panel with a blue tick for each change (bold title and grey text when a point is written as `Title: text`), then Update now / Later / Skip. Same card in AirPlay TV.
 </details>
 

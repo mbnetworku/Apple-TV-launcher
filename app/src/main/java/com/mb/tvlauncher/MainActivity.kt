@@ -415,6 +415,8 @@ class MainActivity : Activity() {
     }
 
     override fun onResume() {
+        Resolution.apply(this)   // ask for the best (or chosen) screen mode
+
         super.onResume()
         wallpaperView.warmUp()
         // The built-in AirPlay receiver runs for as long as the launcher is alive, so phones always see the TV.
