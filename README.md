@@ -265,54 +265,65 @@ Change it in **Settings → Software update → Update channel**. **New wallpape
 
 ## Privacy and permissions
 
-Apple TV Home has **no ads, no account and no analytics**. It only asks for what a feature needs, and nothing you do is collected. The internet is used for three things only: the update check, new wallpapers, and AirPlay on your own network.
+**Short answer: Apple TV Home has no ads, no account, no analytics and no servers of its own. It does not send your apps, profiles, photos, settings or anything about you to anyone.** It makes only the few internet requests listed below, and every one is to a public site.
 
-### ✅ Works without asking you
-| | Permission | Why |
-|---|---|---|
-| 📱 | See your installed apps | To show them on the home screen and in search |
-| 🌐 | Use the internet | Update check, wallpapers, AirPlay |
-| 📡 | Be found by iPhones and Macs | So the TV appears in the AirPlay list |
-| ⏰ | Set alarms | So the Sleep Timer switches the TV off on time |
-| 🚀 | Start with the TV, stay awake | Start-up input, and the screen stays on while mirroring |
-| 💾 | Read storage | To show free space and file sizes |
-| ⏹️ | Stop background apps | To free memory |
+### 🌐 What goes over the internet (everything, nothing hidden)
 
-### 🙋 Android asks you the first time you use the feature
-| | Permission | Why |
-|---|---|---|
-| 📍 | Wi-Fi and **location** | To show the Wi-Fi name and nearby networks. Android requires location for this; the app does not track you |
-| 🔵 | Bluetooth | To show, pair and forget devices |
-| 📥 | Install and remove apps | To install updates and uninstall apps you choose. Android always asks you to confirm |
+| When | Where to | What is sent | What comes back |
+|---|---|---|---|
+| Checking for an update (about every 6 hours, or when you press *Check now*). Can be switched off | `api.github.com` (GitHub) | A plain request for the list of releases of this project, with the label `AppleTVHome-updater` (`AirPlayTV-updater` in the AirPlay TV app). **No version number, device name, profile or account** | The release list and notes |
+| Pressing *Update now* | `github.com` release download | A plain download request for the APK | The new app file |
+| *Get new wallpapers* (only when you press it) | `raw.githubusercontent.com` (GitHub) | A request for the picture list and for each missing picture | The pictures |
+| A phone sends only sound from YouTube over AirPlay (the title lookup) | `www.youtube.com` | **Only the title and channel name of what the phone is playing**, as an ordinary YouTube search, so the TV can open the same video in its own YouTube app. Nothing else | The search page. Switch it off in *Settings → AirPlay → YouTube from iPhone*. Casting with YouTube's cast icon does not use this lookup |
+| AirPlay mirroring and casting | **Your own Wi-Fi or network only.** Never the internet | The picture and sound from your phone to the TV | None |
 
-### 🔐 You switch these on yourself
-| | Where | Why |
+Like any website visit, GitHub and YouTube can see your TV's public IP address when it asks. That is all they get from this app. **Nothing else leaves the TV:** there is no sign-in, no crash reporting and no usage statistics.
+
+### 📦 What stays on the TV
+- **Profiles:** names, colours, pictures and each person's settings are saved in the app's private storage. A photo you choose is copied into the app's own folder and never uploaded.
+- **Google account link:** only the account's **name** (the e-mail text Android shows in its picker) is remembered, to show it in the profile. The launcher **never asks for, sees or stores a password**. Sign-in happens in Android's own screens.
+- **Recent apps and app sizes:** read on the TV and kept only while the screen is open.
+- **Helper (accessibility):** it looks at one Android screen only when *you* start an action (Force stop, Clear cache, Clear data, Disable, Enable, or after *Update now*) and presses one button. It reads nothing else and keeps nothing.
+- **Wi-Fi names and location:** Android requires the location permission to list nearby networks. The app uses it only to show that list on the TV. It does not read, store or send your position.
+
+### Every permission, and why
+
+#### ✅ Granted automatically (no question asked)
+| Permission | Why the launcher needs it |
+|---|---|
+| See installed apps (`QUERY_ALL_PACKAGES`) | To show them on the home screen, in search and in Storage |
+| Internet and network state (`INTERNET`, `ACCESS_NETWORK_STATE`) | Update check, wallpapers, AirPlay, showing the connection |
+| Wi-Fi state and multicast (`ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE`) | So the TV appears in the iPhone's AirPlay list and keeps that on |
+| Change Wi-Fi (`CHANGE_WIFI_STATE`) | Join a network (Android 9 and older can also switch Wi-Fi) |
+| Bluetooth (`BLUETOOTH`, `BLUETOOTH_ADMIN`, `BLUETOOTH_CONNECT`, `BLUETOOTH_SCAN`) | List, pair and forget Bluetooth devices. Scan is marked *never for location* |
+| Alarms (`SCHEDULE_EXACT_ALARM`, `USE_EXACT_ALARM`) | The Sleep Timer switches the TV off on time |
+| Start with the TV, stay awake (`RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`) | Start-up input, AirPlay ready after a restart, screen stays on while mirroring |
+| Read storage (`READ_EXTERNAL_STORAGE`) | Free space, file sizes and your own wallpaper or profile photo |
+| Stop background apps (`KILL_BACKGROUND_PROCESSES`) | The memory boost |
+| Install and remove apps (`REQUEST_INSTALL_PACKAGES`, `REQUEST_DELETE_PACKAGES`) | Install updates and uninstall apps *you* choose. Android always asks you to confirm |
+
+#### 🙋 Android asks you the first time
+| Permission | Why |
+|---|---|
+| Location (`ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`) | Only to show nearby Wi-Fi names (Android rule). Never tracked |
+| Bluetooth (Android 12+ "Nearby devices") | To show and pair devices |
+| Notifications (AirPlay TV app only, Android 13+) | The small "AirPlay is on" notice |
+
+#### 🔐 You switch these on yourself
+| Where | Permission | Why |
 |---|---|---|
-| 🪟 | *Settings → Apps → Apple TV Home → Display over other apps* | The "Allow this device?" AirPlay question while you watch something else |
-| 🕘 | *Usage access* (asked when you open Recent apps) | Recent apps and the size of each app. The list never leaves the TV |
-| 🛠️ | *Settings → Accessibility → Apple TV Home Sleep* | **The helper.** Power Off and Sleep, closing Android's "App isn't available" box, and, only for a few seconds after *you* choose Force stop, Clear cache, Clear data, Disable or Enable, reading Android's App-info page to press that one button, and, for five minutes after you choose *Update now*, pressing **Install** in Android's installer. It reads nothing else and keeps nothing |
-| 🔊 | *Modify system settings* (asked once when you pick a sound effect) | So *Launcher tick* and *Off* can switch Android's own click sound off |
-| 👤 | Android's account picker (profiles) | To link a Google account already on the TV. Only the account name is kept, never a password |
+| *Settings → Apps → Apple TV Home → Display over other apps* | `SYSTEM_ALERT_WINDOW` | The "Allow this device?" AirPlay question while you watch something else |
+| *Usage access* (asked when you open Recent apps) | `PACKAGE_USAGE_STATS` | Recent apps and the size of each app. The list never leaves the TV |
+| *Settings → Accessibility → Apple TV Home Sleep* | accessibility service `PowerService` | **The helper:** Power Off and Sleep, closing Android's "App isn't available" box, pressing the one button for Force stop / Clear cache / Clear data / Disable / Enable, and pressing **Install** for five minutes after you choose *Update now* (never "Install anyway") |
+| Asked once when you pick a sound effect | `WRITE_SETTINGS` ("Modify system settings") | So *Launcher tick* and *Off* can switch Android's own click sound off. It changes that one setting only |
+| Optional, from a computer: `adb shell pm grant com.mb.appletvlauncher android.permission.WRITE_SECURE_SETTINGS` | `WRITE_SECURE_SETTINGS` | Lets the launcher switch the helper back on by itself after an update. Skip it and you switch the helper on by hand |
+
+The **AirPlay TV** app asks for a smaller set: internet and network state, Wi-Fi state and multicast, display over other apps, wake lock, foreground service, start at boot, notifications and install packages (for its own updates). It has no Bluetooth, location, storage, usage or accessibility access.
 
 <details>
 <summary><b>Technical names</b> (for developers)</summary>
 
-| Group | Android permissions |
-|---|---|
-| Apps | `QUERY_ALL_PACKAGES` |
-| Internet and AirPlay | `INTERNET`, `ACCESS_NETWORK_STATE`, `CHANGE_WIFI_MULTICAST_STATE` |
-| Wi-Fi and location | `ACCESS_WIFI_STATE`, `CHANGE_WIFI_STATE`, `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` |
-| Bluetooth | `BLUETOOTH`, `BLUETOOTH_CONNECT`, `BLUETOOTH_SCAN` |
-| Over other apps | `SYSTEM_ALERT_WINDOW` |
-| Alarms | `SCHEDULE_EXACT_ALARM`, `USE_EXACT_ALARM` |
-| Install / remove | `REQUEST_INSTALL_PACKAGES`, `REQUEST_DELETE_PACKAGES` |
-| Recent apps and sizes | `PACKAGE_USAGE_STATS` |
-| Memory and storage | `KILL_BACKGROUND_PROCESSES`, `READ_EXTERNAL_STORAGE` |
-| Start-up | `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK` |
-| Sound | `WRITE_SETTINGS` (sound effects), optional `WRITE_SECURE_SETTINGS` (helper stays on after updates) |
-| Helper | accessibility service `PowerService` (`canRetrieveWindowContent`, used only for a few seconds after `PowerService.start(job)`) |
-
-The full list is in [`AndroidManifest.xml`](app/src/main/AndroidManifest.xml).
+The full lists are in [`app/src/main/AndroidManifest.xml`](app/src/main/AndroidManifest.xml) and [`airplay-app/src/main/AndroidManifest.xml`](airplay-app/src/main/AndroidManifest.xml). The only web addresses in the code are `api.github.com/repos/mbnetworku/Apple-TV-launcher/releases`, `raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/pictures/` and `www.youtube.com` (`/results` for the title lookup, `/watch` and `/tv` to open a video in the TV's YouTube app). The helper reads window content only for a few seconds after `PowerService.start(job)` or `PowerService.expectInstall()`.
 
 </details>
 
