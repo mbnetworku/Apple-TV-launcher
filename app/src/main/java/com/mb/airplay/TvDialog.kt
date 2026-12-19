@@ -75,6 +75,8 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
         })
         buttons.orientation = LinearLayout.HORIZONTAL
         buttons.gravity = Gravity.END
+        // A focused button grows a little; none of its parents may cut it off, or its rounded corners look square.
+        panel.clipChildren = false; panel.clipToPadding = false; buttons.clipChildren = false; buttons.clipToPadding = false
     }
 
     /** A text box with the launcher's own on-screen keyboard under it (password = dots, with a Show key). */
@@ -160,12 +162,15 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
     // Message pop-ups (no keyboard, no list) show their choices as full-width rows like the tvOS launcher: plain text, white pill when selected.
     private val rowMode get() = darkTheme && kb == null && listBox == null && inputBuf == null
 
-    fun button(label: String, primary: Boolean = false, action: () -> Unit = {}): TvDialog {
+    private var pairRow: LinearLayout? = null
+
+    /** side = true puts this button next to the previous side button in one row (two equal halves) instead of under it. */
+    fun button(label: String, primary: Boolean = false, side: Boolean = false, action: () -> Unit = {}): TvDialog {
         val rows = rowMode
         if (rows) { buttons.orientation = LinearLayout.VERTICAL; buttons.gravity = Gravity.START }
         val b = TextView(act).apply {
             text = label; textSize = (if (rows) 15f else 14.5f) * scale; gravity = if (rows) (Gravity.START or Gravity.CENTER_VERTICAL) else Gravity.CENTER
-            if (rows) { setPadding(dp(12), 0, dp(12), 0); minHeight = dp(42); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) }
+            if (rows) { setPadding(dp(12), 0, dp(12), 0); minHeight = dp(42); if (side) gravity = Gravity.CENTER; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) }
             else setPadding(dp(18), dp(8), dp(18), dp(8))
             isFocusable = true; isClickable = true; isFocusableInTouchMode = true
             fun paint(has: Boolean) {
@@ -181,7 +186,14 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
             setOnFocusChangeListener { _, has -> paint(has) }
             setOnClickListener { action(); dlg.dismiss() }   // action first: closing also fires the dismiss listener
         }
-        if (rows) buttons.addView(b, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
+        if (rows && side) {
+            val pr = pairRow ?: LinearLayout(act).apply {
+                orientation = LinearLayout.HORIZONTAL; clipChildren = false; clipToPadding = false
+                buttons.addView(this, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
+            }.also { pairRow = it }
+            pr.addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply { if (pr.childCount > 0) leftMargin = dp(6) })
+        }
+        else if (rows) buttons.addView(b, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
         else buttons.addView(b, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(10) })
         first.add(b)
         return this

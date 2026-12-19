@@ -121,8 +121,8 @@ object UpdateChecker {
             .withNotes(pts)
             .glass()
             .button("Update now", primary = true) { startInstall(activity, info) }
-            .button("Later")
-            .button("Skip this version") {
+            .button("Later", side = true)
+            .button("Skip this version", side = true) {
                 prefs(activity).edit().putString("update_skip", info.tag).apply()
                 LToast.show(activity, "Skipped. You can still update from Settings > Software update.")
             }.show()

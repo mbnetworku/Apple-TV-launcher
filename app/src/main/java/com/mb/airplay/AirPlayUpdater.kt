@@ -98,8 +98,8 @@ object AirPlayUpdater {
             .withNotes(pts)
             .glass()
             .button("Update now", primary = true) { startInstall(activity, info) }
-            .button("Later")
-            .button("Skip this version") { Prefs.setUpdateSkip(activity, info.tag) }
+            .button("Later", side = true)
+            .button("Skip this version", side = true) { Prefs.setUpdateSkip(activity, info.tag) }
             .show()
     }
 
