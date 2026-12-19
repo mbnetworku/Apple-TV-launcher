@@ -87,7 +87,8 @@ class AirPlayCore(private val ctx: Context, private val ui: Listener) {
                 .flatMap { java.util.Collections.list(it.inetAddresses) }
                 .firstOrNull { it is java.net.Inet4Address && it.isSiteLocalAddress }?.hostAddress
         }.getOrNull()
-        ui.onStatus(address?.let { "For YouTube, open http://$it:$port/youtube on your phone" } ?: "Ready")
+        // The TV now shows up as a cast device inside the YouTube app by itself (DIAL), so the old "open this web address" hint is gone.
+        ui.onStatus("Ready")
     }
 
     /** Starts again with the newest name / password from Settings. */

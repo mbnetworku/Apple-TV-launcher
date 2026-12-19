@@ -1436,7 +1436,7 @@ class MainActivity : Activity() {
                     val small = android.graphics.Bitmap.createBitmap(w / 10 + 1, h / 10 + 1, android.graphics.Bitmap.Config.ARGB_8888)
                     val c = android.graphics.Canvas(small); c.scale(small.width.toFloat() / w, small.height.toFloat() / h); src.draw(c)
                     boxBlur(small, 4, 3); small
-                }.getOrNull()
+                }.onFailure { android.util.Log.w("AirPlayShot", "snapshot failed: $it") }.getOrNull()
                 open(Intent(this, com.mb.airplay.MainActivity::class.java))
             },
             "recents" to quickAction(StatusIcon(this, StatusIcon.RECENTS), "Recent apps") { showRecents() }

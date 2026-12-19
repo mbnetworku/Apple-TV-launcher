@@ -401,6 +401,12 @@ Pull requests are welcome. Please read [`CLAUDE.md`](CLAUDE.md) first (gotchas s
 ## Changelog
 
 <details open>
+<summary><b>1.5.3</b> — AirPlay screen cleaned up</summary>
+
+- The AirPlay screen no longer shows the old "For YouTube, open http://... on your phone" line (the TV appears in the YouTube cast list by itself).
+</details>
+
+<details>
 <summary><b>1.5.2</b> — a proper "What's new" card in the update pop-up</summary>
 
 - **Settings → System → Screen resolution**: shows what the screen is showing now, finds the biggest mode it supports by itself, lists all modes, and can ask for the best one automatically (for the launcher; the whole TV is changed in the TV's own Display settings).
