@@ -164,6 +164,7 @@ class SettingsActivity : Activity() {
             // AirPlay is built in: open its own screen (kept so old shortcuts still work).
             "airplay" -> { startActivity(Intent(this, com.mb.airplay.MainActivity::class.java)); finish() }
             "appearance" -> showAppearance(0)
+            "animations" -> { direct = true; showAnimations(0) }
             else -> showMain(0)
         }
     }
@@ -452,15 +453,17 @@ class SettingsActivity : Activity() {
         row("Control Center", onFocus = { setLeft("Control Center", "Choose the tiles and buttons in the panel", StatusIcon.CONTROL_CENTER) }) { lastMainIndex = 5; showControlCenterSettings(0) }
         row("Top bar", onFocus = { setLeft("Top bar", "Show or hide the buttons at the top of the home screen", StatusIcon.CONTROL_CENTER) }) { lastMainIndex = 6; showTopBar(0) }
 
+        row("Animations", onFocus = { setLeft("Animations", "Moving wallpaper, StandBy screen and panel animations. Turn them off, slow them down or choose your own.", StatusIcon.GEAR) }, value = LiveScene.label(getSharedPreferences("home", Context.MODE_PRIVATE).getString("anim_scene", "") ?: "")) { lastMainIndex = 7; showAnimations(0) }
+
         header("TV")
-        row("Sound", onFocus = { setLeft("Sound", "Sound effects: " + Tick.modeName(Tick.mode(this))) }, value = if (tickOn) Tick.modeName(Tick.mode(this)) else "Off") { lastMainIndex = 7; showSound(0) }
-        row("Date and time", onFocus = { setLeft("Date and time", if (h24) "24-hour clock" else "12-hour clock") }, value = if (h24) "24-hour" else "12-hour") { lastMainIndex = 8; showDateTime(0) }
-        row("Storage and speed", onFocus = { setLeft("Storage and speed", storage) }, value = storage) { lastMainIndex = 9; showGeneral(0) }
-        row("System", onFocus = { setLeft("System", "Display, apps, language, accessibility and more") }) { lastMainIndex = 10; showSystem(0) }
+        row("Sound", onFocus = { setLeft("Sound", "Sound effects: " + Tick.modeName(Tick.mode(this))) }, value = if (tickOn) Tick.modeName(Tick.mode(this)) else "Off") { lastMainIndex = 8; showSound(0) }
+        row("Date and time", onFocus = { setLeft("Date and time", if (h24) "24-hour clock" else "12-hour clock") }, value = if (h24) "24-hour" else "12-hour") { lastMainIndex = 9; showDateTime(0) }
+        row("Storage and speed", onFocus = { setLeft("Storage and speed", storage) }, value = storage) { lastMainIndex = 10; showGeneral(0) }
+        row("System", onFocus = { setLeft("System", "Display, apps, language, accessibility and more") }) { lastMainIndex = 11; showSystem(0) }
 
         header("About")
-        row("About this TV", onFocus = { setLeft("About this TV", "Launcher version, Android version, storage and how long the TV has been on", StatusIcon.GEAR) }, value = "Android " + android.os.Build.VERSION.RELEASE) { lastMainIndex = 11; showAbout(0) }
-        row("Software update", onFocus = { setLeft("Software update", "Version $ver \u00B7 automatic check " + if (autoOn) "on" else "off") }, value = "Version $ver") { lastMainIndex = 12; showUpdate(0) }
+        row("About this TV", onFocus = { setLeft("About this TV", "Launcher version, Android version, storage and how long the TV has been on", StatusIcon.GEAR) }, value = "Android " + android.os.Build.VERSION.RELEASE) { lastMainIndex = 12; showAbout(0) }
+        row("Software update", onFocus = { setLeft("Software update", "Version $ver \u00B7 automatic check " + if (autoOn) "on" else "off") }, value = "Version $ver") { lastMainIndex = 13; showUpdate(0) }
         focusAt(focusIndex)
     }
 
@@ -475,7 +478,8 @@ class SettingsActivity : Activity() {
         Triple("accessibility", "Accessibility", "Round button for accessibility"),
         Triple("apps", "Search", "Round button that opens Spotlight search"),
         Triple("airplay", "AirPlay", "Round button for the AirPlay screen"),
-        Triple("recents", "Recent apps", "Round button to see and close recent apps")
+        Triple("recents", "Recent apps", "Round button to see and close recent apps"),
+        Triple("standby", "StandBy", "Round button for the big clock screen")
     )
 
     // Shortcuts the user added (line: id TAB label TAB S|A TAB action or package).
@@ -825,12 +829,79 @@ class SettingsActivity : Activity() {
         // How big the pop-up cards are (name / password boxes, lists): compact, normal or large.
         val sizeNames = listOf("Compact", "Normal", "Large")
         val curSize = getSharedPreferences("home", Context.MODE_PRIVATE).getInt("dialog_size", 1)
+        // How the app icons look on the home screen: glossy like the tvOS launcher, or flat.
+        val gloss = getSharedPreferences("home", Context.MODE_PRIVATE).getBoolean("icon_gloss", true)
+        row("App icon style", onFocus = { setLeft("App icon style", "Glossy gives every icon a soft shine and a bright edge, and shows YouTube with its real icon. Flat is the plain look. Icon size is not changed.", StatusIcon.GEAR) }, value = if (gloss) "Glossy" else "Flat") {
+            com.mb.airplay.TvDialog(this, "App icon style")
+                .items(listOf("Glossy (like tvOS)", "Flat"), if (gloss) 0 else 1) { w ->
+                    getSharedPreferences("home", Context.MODE_PRIVATE).edit().putBoolean("icon_gloss", w == 0).apply()
+                    showAppearance(2)
+                }.button("Cancel").show()
+        }
         row("Pop-up size", sizeNames[curSize.coerceIn(0, 2)], { setLeft("Pop-up size", "How big the pop-up cards and the keyboard are: " + sizeNames[curSize.coerceIn(0, 2)], StatusIcon.GEAR) }) {
             com.mb.airplay.TvDialog(this, "Pop-up size", "Name and password boxes, the keyboard and lists.")
                 .items(sizeNames, curSize.coerceIn(0, 2)) { w ->
                     getSharedPreferences("home", Context.MODE_PRIVATE).edit().putInt("dialog_size", w).apply()
-                    showAppearance(2)
+                    showAppearance(3)
                 }.button("Cancel").show()
+        }
+        focusAt(focusIndex)
+    }
+
+    // Animations: everything that moves, each with its own switch, plus speed and background choices.
+    private fun showAnimations(focusIndex: Int) {
+        startPage("animations")
+        val home = getSharedPreferences("home", Context.MODE_PRIVATE)
+        val scene = home.getString("anim_scene", "") ?: ""
+        val speedNames = listOf("Slow", "Normal", "Fast")
+        val speed = home.getInt("anim_speed", 1).coerceIn(0, 2)
+        val ccOn = home.getBoolean("anim_cc", true)
+        val bg = home.getString(StandByView.PREF_BG, "aurora") ?: "aurora"
+
+        header("Home screen")
+        row("Animated wallpaper", onFocus = { setLeft("Animated wallpaper", "A moving background instead of the photos. Choose Off to go back to your pictures.", StatusIcon.GEAR) }, value = LiveScene.label(scene)) {
+            val kinds = LiveScene.KINDS
+            com.mb.airplay.TvDialog(this, "Animated wallpaper", "Off shows your own wallpaper pictures.")
+                .items(listOf("Off (my pictures)") + kinds.map { it.second }, if (scene.isEmpty()) 0 else kinds.indexOfFirst { it.first == scene } + 1) { w ->
+                    home.edit().putString("anim_scene", if (w == 0) "" else kinds[w - 1].first).apply()
+                    wallpaper.reload()
+                    showAnimations(0)
+                }.button("Cancel").show()
+        }
+        row("Animation speed", onFocus = { setLeft("Animation speed", "How fast the moving wallpaper and StandBy background move. Slow is the calmest and uses the least power.", StatusIcon.GEAR) }, value = speedNames[speed]) {
+            com.mb.airplay.TvDialog(this, "Animation speed")
+                .items(speedNames, speed) { w ->
+                    home.edit().putInt("anim_speed", w).apply()
+                    wallpaper.reload()
+                    showAnimations(1)
+                }.button("Cancel").show()
+        }
+
+        header("Panels and pop-ups")
+        row("Panel animations", onFocus = { setLeft("Panel animations", "The tiles fade in one after another and slide when they change size or move. Turn off for an instant panel.", StatusIcon.CONTROL_CENTER) }, value = if (ccOn) "On" else "Off") {
+            home.edit().putBoolean("anim_cc", !ccOn).apply()
+            showAnimations(2)
+        }
+        val popOn = home.getBoolean("anim_popup", true)
+        row("Pop-up animations", onFocus = { setLeft("Pop-up animations", "Pop-up cards grow in and their rows rise one after another. Turn off for pop-ups that appear instantly. The glass design stays either way.", StatusIcon.GEAR) }, value = if (popOn) "On" else "Off") {
+            home.edit().putBoolean("anim_popup", !popOn).apply()
+            showAnimations(3)
+        }
+
+        header("StandBy")
+        row("StandBy background", onFocus = { setLeft("StandBy background", "What shows behind the big clock: a moving scene, plain dark, or your own wallpaper picture.", StatusIcon.GEAR) }, value = StandByView.bgLabel(bg)) {
+            val opts = LiveScene.KINDS.map { it.first to it.second } + listOf("dark" to "Plain dark", "photo" to "My wallpaper")
+            com.mb.airplay.TvDialog(this, "StandBy background")
+                .items(opts.map { it.second }, opts.indexOfFirst { it.first == bg }.coerceAtLeast(0)) { w ->
+                    home.edit().putString(StandByView.PREF_BG, opts[w].first).apply()
+                    showAnimations(4)
+                }.button("Cancel").show()
+        }
+        row("Start StandBy now", onFocus = { setLeft("Start StandBy now", "Shows the big clock screen. Press any key to close it.", StatusIcon.GEAR) }) {
+            startActivity(Intent(this, StandByActivity::class.java))
+        }
+        row("Use as screensaver", onFocus = { setLeft("Use as screensaver", "Opens Android screensaver settings. Pick Apple TV Home StandBy there so it starts by itself when the TV is idle.", StatusIcon.GEAR) }) {
+            openSystem(Settings.ACTION_DREAM_SETTINGS)
         }
         focusAt(focusIndex)
     }
@@ -998,6 +1069,8 @@ class SettingsActivity : Activity() {
 
     private fun wallpaperSummary(home: android.content.SharedPreferences): String {
         if (WallpaperView.isOff(this)) return "Off (plain background)"
+        val live = home.getString("anim_scene", "") ?: ""
+        if (live.isNotEmpty()) return "Moving · " + LiveScene.label(live)
         val names = WallpaperView.wallpaperNames(this)
         if (names.isEmpty()) return "Built-in mountain scene"
         val fixed = home.getString(WallpaperView.PREF_FIXED, null)?.takeIf { it in names }
@@ -1015,14 +1088,38 @@ class SettingsActivity : Activity() {
         val intervalMs = home.getLong(WallpaperView.PREF_INTERVAL, WallpaperView.DEFAULT_INTERVAL)
 
         // Save a choice immediately and refresh both the settings preview and the launcher's wallpaper.
+        // A picture choice also switches the moving wallpaper off; otherwise the moving one would still cover the new picture.
         fun chooseWallpaper(choice: String?) {
-            if (choice == null) home.edit().remove(WallpaperView.PREF_FIXED).apply()
-            else home.edit().putString(WallpaperView.PREF_FIXED, choice).apply()
+            val e = home.edit().remove("anim_scene")
+            if (choice == null) e.remove(WallpaperView.PREF_FIXED) else e.putString(WallpaperView.PREF_FIXED, choice)
+            e.apply()
+            wallpaper.reload()
+            showWallpaper(0)
+        }
+        val liveKind = home.getString("anim_scene", "") ?: ""
+        fun chooseLive(kind: String) {
+            home.edit().putString("anim_scene", kind).apply()
             wallpaper.reload()
             showWallpaper(0)
         }
 
-        val automaticSummary = if (fixed == null && !off) "Selected · every ${intervalLabel(intervalMs)}"
+        // Moving wallpapers come first, the pictures below them.
+        header("Animated")
+        val liveColors = mapOf("aurora" to intArrayOf(0xFF0B1030.toInt(), 0xFF22C7A0.toInt()), "waves" to intArrayOf(0xFFE8743B.toInt(), 0xFF3A2A6B.toInt()),
+            "nebula" to intArrayOf(0xFF6A2BA8.toInt(), 0xFF1B6BC4.toInt()), "ocean" to intArrayOf(0xFF0B3A7A.toInt(), 0xFF3CC6E8.toInt()))
+        LiveScene.KINDS.forEach { (kind, label) ->
+            val selected = liveKind == kind
+            val liveRow = row(label, if (selected) "Selected · moving wallpaper" else "Moving wallpaper", { setLeft(label, "A moving wallpaper. Speed and more in Settings > Animations.", -1, liveColors[kind]?.get(1) ?: color) }, compact = true) { chooseLive(kind) }
+            val tile = View(this).apply {
+                background = GradientDrawable(GradientDrawable.Orientation.TL_BR, liveColors[kind] ?: intArrayOf(0xFF223355.toInt(), 0xFF5588BB.toInt())).apply { cornerRadius = dp(12).toFloat() }
+                contentDescription = label
+            }
+            (liveRow as LinearLayout).addView(tile, 0, LinearLayout.LayoutParams(dp(96), dp(54)).apply { rightMargin = dp(16) })
+            markWallpaperChoice(liveRow, selected)
+        }
+        header("Pictures")
+
+        val automaticSummary = if (fixed == null && !off && liveKind.isEmpty()) "Selected · every ${intervalLabel(intervalMs)}"
         else "Cycle through ${names.size} photos · every ${intervalLabel(intervalMs)}"
         val automatic = row("Automatic slideshow", automaticSummary, {
             setLeftPicture("Automatic slideshow", automaticSummary, (fixed ?: names.firstOrNull()))
@@ -1041,12 +1138,12 @@ class SettingsActivity : Activity() {
         (automatic as LinearLayout).addView(autoIcon, 0, LinearLayout.LayoutParams(dp(96), dp(54)).apply {
             rightMargin = dp(16)
         })
-        markWallpaperChoice(automatic, fixed == null && !off)
+        markWallpaperChoice(automatic, fixed == null && !off && liveKind.isEmpty())
 
         // Each supplied photo is visible as a thumbnail, and selecting a row fixes that wallpaper.
         names.forEach { name ->
             val title = wallpaperLabel(name)
-            val selected = fixed == name
+            val selected = fixed == name && liveKind.isEmpty()
             val subtitle = if (selected) "Selected wallpaper" else "Use this photo"
             val photoRow = row(title, subtitle, { setLeftPicture(title, subtitle, name) }, compact = true) {
                 chooseWallpaper(name)
@@ -1072,7 +1169,7 @@ class SettingsActivity : Activity() {
         (offRow as LinearLayout).addView(offIcon, 0, LinearLayout.LayoutParams(dp(96), dp(54)).apply {
             rightMargin = dp(16)
         })
-        markWallpaperChoice(offRow, off)
+        markWallpaperChoice(offRow, off && liveKind.isEmpty())
 
         // Download new pictures that were added to the pictures folder on GitHub.
         row("Get new wallpapers", "Download new photos from GitHub", { setLeft("Get new wallpapers", "Checks the project pictures folder", -1, color) }, compact = true) {
@@ -1096,7 +1193,7 @@ class SettingsActivity : Activity() {
                 .items(intervals.map { it.first }, intervals.indexOfFirst { it.second == intervalMs }) { w ->
                     home.edit().putLong(WallpaperView.PREF_INTERVAL, intervals[w].second).apply()
                     wallpaper.reload()
-                    showWallpaper(names.size + 2)
+                    showWallpaper(names.size + 6)
                 }.button("Cancel").show()
         }
         val zoom = home.getBoolean(WallpaperView.PREF_ZOOM, false)

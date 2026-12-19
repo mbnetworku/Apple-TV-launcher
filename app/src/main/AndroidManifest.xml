@@ -104,7 +104,7 @@
             android:launchMode="singleTask"
             android:taskAffinity="com.mb.appletvlauncher.airplay"
             android:excludeFromRecents="true"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen"
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name="com.mb.airplay.SettingsActivity" android:exported="false"
             android:taskAffinity="com.mb.appletvlauncher.airplay" android:excludeFromRecents="true"
@@ -123,6 +123,16 @@
                 <action android:name="android.accessibilityservice.AccessibilityService" />
             </intent-filter>
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/power_service" />
+        </service>
+        <!-- StandBy: a quiet clock screen, also usable as the Android screensaver. -->
+        <activity android:name=".StandByActivity" android:exported="false" android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
+        <service android:name=".StandByDream" android:label="Apple TV Home StandBy" android:exported="true"
+            android:permission="android.permission.BIND_DREAM_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.dreams.DreamService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </service>
         <receiver android:name=".SleepReceiver" android:exported="false" />
         <receiver android:name=".InstallResultReceiver" android:exported="false" />

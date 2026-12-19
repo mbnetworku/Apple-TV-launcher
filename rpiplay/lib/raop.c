@@ -294,13 +294,24 @@ raop_http_request(raop_conn_t *conn, http_request_t *request, const char *method
         plist_t d = plist_new_dict();
         plist_dict_set_item(d, "deviceid", plist_new_string(id));
         plist_dict_set_item(d, "macAddress", plist_new_string(id));
-        plist_dict_set_item(d, "features", plist_new_uint((uint64_t) 0x1E << 32 | 0x5A7FFFF7));
+        extern int g_airplay_video;   /* set from the app: video casting on or off */
+        plist_dict_set_item(d, "features", plist_new_uint((uint64_t) 0x1E << 32 | (g_airplay_video ? 0x5A7FFFF7u : 0x5A7FFFE2u)));
         plist_dict_set_item(d, "model", plist_new_string(GLOBAL_MODEL));
         plist_dict_set_item(d, "vv", plist_new_uint(2));
         plist_dict_set_item(d, "protovers", plist_new_string("1.0"));
         plist_dict_set_item(d, "srcvers", plist_new_string("220.68"));
         http_reply_plist(*response, d, &body, &bodylen);
         plist_free(d);
+    } else if (!strcmp(method, "POST") && (!strcmp(url, "/pair-setup") || !strcmp(url, "/pair-verify") || !strcmp(url, "/fp-setup"))) {
+        /* Newer iPhones (YouTube, Safari) pair first, then ask to play a video. These requests arrive without CSeq, so they come here:
+           answer them with the same handlers the screen-mirroring path uses, otherwise the phone gives up with an error. */
+        int plen = 0;
+        http_request_get_data(request, &plen);
+        logger_log(conn->raop->logger, LOGGER_INFO, "HTTP pairing request %s (%d bytes)", url, plen);
+        raop_handler_t h = !strcmp(url, "/pair-setup") ? &raop_handler_pairsetup : !strcmp(url, "/pair-verify") ? &raop_handler_pairverify : &raop_handler_fpsetup;
+        char *rdata = NULL; int rlen = 0;
+        h(conn, request, *response, &rdata, &rlen);
+        body = rdata; bodylen = rlen;
     } else if (!strcmp(method, "POST") && !strncmp(url, "/reverse", 8)) {
         /* The phone asks to turn this connection around: from now on the TV sends events over it. */
         const char *sid = http_request_get_header(request, "X-Apple-Session-ID");

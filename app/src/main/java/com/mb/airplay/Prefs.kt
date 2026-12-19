@@ -23,6 +23,11 @@ object Prefs {
     fun setEnabled(c: Context, v: Boolean) { sp(c).edit().putBoolean("enabled", v).apply() }
 
     // Mirror picture: false = fit inside the screen (black bars), true = fill the whole TV (crop the edges).
+    // "Video from apps": when on (normal), phones may send videos (Photos, Safari) to the TV as a link. Off = apps send only sound,
+    // so keep it on. Changing it restarts the receiver.
+    fun video(c: Context): Boolean = sp(c).getBoolean("video", false)
+    fun setVideo(c: Context, v: Boolean) { sp(c).edit().putBoolean("video", v).putBoolean("dirty", true).apply() }
+
     fun fill(c: Context): Boolean = sp(c).getBoolean("fill", false)
     fun setFill(c: Context, v: Boolean) { sp(c).edit().putBoolean("fill", v).apply() }
 

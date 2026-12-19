@@ -32,6 +32,7 @@ class AirPlayCore(private val ctx: Context, private val ui: Listener) {
     external fun nativeFetchPlaylist(url: String): ByteArray?
     private external fun nativeStart(name: String, hw: ByteArray, password: String): Int
     private external fun nativeStop()
+    private external fun nativeSetVideo(on: Boolean)
     private external fun nativeVideoEvent(state: String)
     private external fun nativeAliveAgoMs(): Long
     companion object {
@@ -43,6 +44,8 @@ class AirPlayCore(private val ctx: Context, private val ui: Listener) {
     private val nsd = ctx.getSystemService(Context.NSD_SERVICE) as NsdManager
     private val listeners = HashMap<Int, NsdManager.RegistrationListener>()
     private var multicastLock: WifiManager.MulticastLock? = null
+    private var dial: DialServer? = null
+    private var wifiLock: WifiManager.WifiLock? = null
     @Volatile private var started = false
 
     /** Name of the device that last asked to mirror (shown in the "Mirroring from..." banner). */
@@ -68,10 +71,16 @@ class AirPlayCore(private val ctx: Context, private val ui: Listener) {
         if (started) return
         val wifi = ctx.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
         multicastLock = wifi.createMulticastLock("airplay").apply { setReferenceCounted(false); acquire() }
+        // Keep the Wi-Fi chip awake: while it dozes it ignores the phone's "who is out there?" messages and the TV vanishes from the AirPlay list.
+        wifiLock = runCatching { wifi.createWifiLock(if (android.os.Build.VERSION.SDK_INT >= 29) WifiManager.WIFI_MODE_FULL_LOW_LATENCY else WifiManager.WIFI_MODE_FULL_HIGH_PERF, "airplay").apply { setReferenceCounted(false); acquire() } }.getOrNull()
         tvName = Prefs.name(ctx)
+        nativeSetVideo(Prefs.video(ctx))   // tell phones whether this TV takes video casts (off = they mirror, which YouTube needs)
         val port = nativeStart(tvName, hwAddress(), Prefs.password(ctx))
         if (port <= 0) { ui.onStatus("Could not start the AirPlay server (error $port)"); return }
         started = true
+        startKeepAlive()
+        // YouTube cast from the phone (shows the TV in the YouTube app's cast list, like a Chromecast)
+        dial = DialServer(ctx, tvName, hwAddress()).also { it.start() }
         val address = runCatching {
             java.util.Collections.list(java.net.NetworkInterface.getNetworkInterfaces())
                 .filter { it.isUp && !it.isLoopback }
@@ -110,12 +119,50 @@ class AirPlayCore(private val ctx: Context, private val ui: Listener) {
         return ui.askApproval(name, model, id)
     }
 
+    // ---- keep the TV visible on the network ----
+    // Phones find the TV through multicast messages. Android can drop the multicast permission (for example when Wi-Fi
+    // reconnects), after which the TV silently disappears from the phone's AirPlay list. So the permission is checked every
+    // 20 seconds, and the whole receiver is started again whenever the network comes back.
+    private val keepHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var netCallback: android.net.ConnectivityManager.NetworkCallback? = null
+    private var startedAt = 0L
+    private val keepAlive = object : Runnable {
+        override fun run() {
+            if (!started) return
+            val l = multicastLock
+            if (l == null || !l.isHeld) { Log.w("APStats", "multicast permission was lost: taking it again"); runCatching { l?.acquire() } }
+            keepHandler.postDelayed(this, 20_000)
+        }
+    }
+    private fun startKeepAlive() {
+        startedAt = android.os.SystemClock.elapsedRealtime()
+        keepHandler.removeCallbacks(keepAlive); keepHandler.postDelayed(keepAlive, 20_000)
+        if (netCallback == null) runCatching {
+            val cm = ctx.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+            val cb = object : android.net.ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: android.net.Network) {
+                    // The first call comes right after start-up: ignore it. Later ones mean the network left and came back.
+                    if (started && android.os.SystemClock.elapsedRealtime() - startedAt > 8_000) {
+                        Log.i("APStats", "network is back: announcing the TV again")
+                        restart { }
+                    }
+                }
+            }
+            val req = android.net.NetworkRequest.Builder().addTransportType(android.net.NetworkCapabilities.TRANSPORT_WIFI).addTransportType(android.net.NetworkCapabilities.TRANSPORT_ETHERNET).build()
+            cm.registerNetworkCallback(req, cb)
+            netCallback = cb
+        }
+    }
+
     fun stop() {
         if (!started) return
         started = false
+        keepHandler.removeCallbacks(keepAlive)
+        dial?.stop(); dial = null
         nativeStop()
         stopVideo(); stopAudio()
         multicastLock?.release(); multicastLock = null
+        runCatching { wifiLock?.release() }; wifiLock = null
     }
 
     // ---- called from native: announcing the TV ----
@@ -151,7 +198,9 @@ class AirPlayCore(private val ctx: Context, private val ui: Listener) {
     }
 
     // ---- called from native: a device connected / left ----
-    @Suppress("unused") fun onConnect() { Log.i("APStats", "device connected"); startWatchdog(); ui.onSession(true) }
+    @Suppress("unused") fun onMetadata(b: ByteArray) { YouTubeBridge.onMetadata(ctx, this, b) }
+    @Suppress("unused") fun onProgress(start: Int, curr: Int, end: Int) { YouTubeBridge.onProgress(start, curr) }
+    @Suppress("unused") fun onConnect() { Log.i("APStats", "device connected"); YouTubeBridge.reset(); YouTubeBridge.startPolling(ctx, this); startWatchdog(); ui.onSession(true) }
     @Suppress("unused") fun onDisconnect() { Log.i("APStats", "device disconnected"); watching = false; stopDiscovery(); dacpHost = null; dacpId = ""; stopVideo(); stopAudio(); ui.onSession(false) }
 
     // ---- Play / Pause of the phone's player from the TV (AirPlay remote control, "DACP") ----
@@ -220,6 +269,19 @@ class AirPlayCore(private val ctx: Context, private val ui: Listener) {
             } catch (e: Exception) { Log.w("APStats", "phone control $cmd failed: $e"); false }
             done(ok)
         }.start()
+    }
+
+    /** Reads something from the phone's remote-control server (what is playing). Blocks: call it from a worker thread. */
+    fun dacpGet(path: String): ByteArray? {
+        val host = dacpHost ?: run { findPhoneControl(); Thread.sleep(600); dacpHost } ?: return null
+        if (activeRemote.isEmpty()) return null
+        return try {
+            val c = java.net.URL("http://$host:$dacpPort/ctrl-int/1/$path").openConnection() as java.net.HttpURLConnection
+            c.connectTimeout = 3000; c.readTimeout = 3000
+            c.setRequestProperty("Active-Remote", activeRemote)
+            val b = if (c.responseCode in 200..299) c.inputStream.readBytes() else null
+            c.disconnect(); b
+        } catch (e: Exception) { Log.w("APStats", "phone control $path failed: $e"); null }
     }
 
     // ---- the phone went quiet (for example its screen was locked): drop the session so nothing stays frozen ----
@@ -438,6 +500,7 @@ class AirPlayCore(private val ctx: Context, private val ui: Listener) {
 
     @Suppress("unused")
     fun onPcm(buf: ByteBuffer, len: Int) {
+        if (YouTubeBridge.silenced) return     // the TV's YouTube app has taken over: drop the phone's copy of the sound
         var t = track
         if (t == null) {
             val min = AudioTrack.getMinBufferSize(44100, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT)

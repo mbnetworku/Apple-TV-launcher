@@ -26,7 +26,7 @@ extern long long airplay_alive_ago_ms(void);
 
 static JavaVM *g_vm = nullptr;
 static jobject g_core = nullptr;          // global ref to the Kotlin AirPlayCore
-static jmethodID m_register, m_unregister, m_video, m_pcm, m_connect, m_disconnect, m_volume, m_flush, m_approve, m_vplay, m_vrate, m_vseek, m_vstop, m_vinfo, m_remote;
+static jmethodID m_register, m_unregister, m_video, m_pcm, m_connect, m_disconnect, m_volume, m_flush, m_approve, m_vplay, m_vrate, m_vseek, m_vstop, m_vinfo, m_remote, m_meta, m_prog;
 static pthread_key_t g_key;
 static raop_t *g_raop = nullptr;
 static dnssd_t *g_dnssd = nullptr;
@@ -103,6 +103,23 @@ static void cb_remote_id(void *, const char *dacp_id, const char *active_remote)
     jstring a = env->NewStringUTF(dacp_id ? dacp_id : ""), b = env->NewStringUTF(active_remote ? active_remote : "");
     env->CallVoidMethod(g_core, m_remote, a, b);
     env->DeleteLocalRef(a); env->DeleteLocalRef(b);
+    if (env->ExceptionCheck()) env->ExceptionClear();
+}
+
+// The phone announces what is playing (title, channel) and how far it has played: Kotlin uses it for YouTube mode.
+static void cb_metadata(void *, const void *buf, int len) {
+    JNIEnv *env = env_for_thread();
+    if (!env || !m_meta || !buf || len <= 0) return;
+    jbyteArray a = env->NewByteArray(len);
+    env->SetByteArrayRegion(a, 0, len, (const jbyte *) buf);
+    env->CallVoidMethod(g_core, m_meta, a);
+    env->DeleteLocalRef(a);
+    if (env->ExceptionCheck()) env->ExceptionClear();
+}
+static void cb_progress(void *, unsigned int start, unsigned int curr, unsigned int end) {
+    JNIEnv *env = env_for_thread();
+    if (!env || !m_prog) return;
+    env->CallVoidMethod(g_core, m_prog, (jint) start, (jint) curr, (jint) end);
     if (env->ExceptionCheck()) env->ExceptionClear();
 }
 
@@ -195,6 +212,8 @@ Java_com_mb_airplay_AirPlayCore_nativeStart(JNIEnv *env, jobject self, jstring j
     m_vstop = env->GetMethodID(c, "onVideoStop", "()V");
     m_vinfo = env->GetMethodID(c, "onVideoInfo", "([D)V");
     m_remote = env->GetMethodID(c, "onRemoteControl", "(Ljava/lang/String;Ljava/lang/String;)V");
+    m_meta = env->GetMethodID(c, "onMetadata", "([B)V");
+    m_prog = env->GetMethodID(c, "onProgress", "(III)V");
 
     dnssd_android_register_cb = cb_dnssd_register;
     dnssd_android_unregister_cb = cb_dnssd_unregister;
@@ -206,6 +225,8 @@ Java_com_mb_airplay_AirPlayCore_nativeStart(JNIEnv *env, jobject self, jstring j
     cbs.audio_process = cb_audio;
     cbs.video_process = cb_video;
     cbs.audio_remote_control_id = cb_remote_id;
+    cbs.audio_set_metadata = cb_metadata;
+    cbs.audio_set_progress = cb_progress;
     cbs.audio_flush = cb_flush;
     cbs.video_flush = cb_flush;
     cbs.audio_set_volume = cb_volume;
@@ -242,6 +263,10 @@ Java_com_mb_airplay_AirPlayCore_nativeStart(JNIEnv *env, jobject self, jstring j
     dnssd_register_airplay(g_dnssd, port);   // one server answers both services, so both use the same port
     return port;
 }
+
+extern "C" { extern int g_airplay_video; }
+extern "C" JNIEXPORT void JNICALL
+Java_com_mb_airplay_AirPlayCore_nativeSetVideo(JNIEnv *, jobject, jboolean on) { g_airplay_video = on ? 1 : 0; }
 
 extern "C" JNIEXPORT void JNICALL
 Java_com_mb_airplay_AirPlayCore_nativeStop(JNIEnv *env, jobject self) {

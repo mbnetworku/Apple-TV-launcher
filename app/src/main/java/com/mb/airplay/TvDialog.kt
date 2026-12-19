@@ -46,11 +46,13 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
         // The same glass as the Control Center panel: see-through, with a thin light edge (the screen behind is blurred on Android 12+).
         panel.background = GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
-            if (darkTheme) intArrayOf(0xF2222833.toInt(), 0xF21A1F28.toInt())
+            // Same card as the tvOS launcher pop-ups: solid near-black (#1C1C1E), 28 dp corners, no edge line.
+            if (darkTheme) intArrayOf(0xFF1C1C1E.toInt(), 0xFF1C1C1E.toInt())
             else intArrayOf(0xE6F8FAFD.toInt(), 0xE6E4EAF3.toInt())
         ).apply {
-            cornerRadius = dp(26).toFloat()
-            setStroke(dp(1), if (darkTheme) 0x33FFFFFF else 0x667185A0)
+            if (darkTheme) orientation = GradientDrawable.Orientation.TOP_BOTTOM
+            cornerRadius = dp(28).toFloat()
+            if (!darkTheme) setStroke(dp(1), 0x667185A0)
         }
         val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         if (icon >= 0) {
@@ -155,24 +157,32 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
     fun text(): String = inputBuf?.toString() ?: ""
 
     /** Adds a button. The action runs, then the dialog closes. */
+    // Message pop-ups (no keyboard, no list) show their choices as full-width rows like the tvOS launcher: plain text, white pill when selected.
+    private val rowMode get() = darkTheme && kb == null && listBox == null && inputBuf == null
+
     fun button(label: String, primary: Boolean = false, action: () -> Unit = {}): TvDialog {
+        val rows = rowMode
+        if (rows) { buttons.orientation = LinearLayout.VERTICAL; buttons.gravity = Gravity.START }
         val b = TextView(act).apply {
-            text = label; textSize = 14.5f * scale; gravity = Gravity.CENTER
-            setPadding(dp(18), dp(8), dp(18), dp(8))
+            text = label; textSize = (if (rows) 15f else 14.5f) * scale; gravity = if (rows) (Gravity.START or Gravity.CENTER_VERTICAL) else Gravity.CENTER
+            if (rows) { setPadding(dp(12), 0, dp(12), 0); minHeight = dp(42); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) }
+            else setPadding(dp(18), dp(8), dp(18), dp(8))
             isFocusable = true; isClickable = true; isFocusableInTouchMode = true
             fun paint(has: Boolean) {
                 background = GradientDrawable().apply {
-                    cornerRadius = dp(14).toFloat()
-                    setColor(if (has) 0xFFF2F2F5.toInt() else if (primary) 0xFF0A84FF.toInt() else if (darkTheme) 0xE5262D38.toInt() else 0x228191A5)
+                    cornerRadius = dp(if (rows) 13 else 14).toFloat()
+                    setColor(if (has) (if (rows) 0xF5FFFFFF.toInt() else 0xFFF2F2F5.toInt()) else if (rows) 0x00000000 else if (primary) 0xFF0A84FF.toInt() else if (darkTheme) 0xE5262D38.toInt() else 0x228191A5)
                 }
                 setTextColor(if (has) 0xFF111111.toInt() else if (primary || darkTheme) 0xFFF1F3F7.toInt() else 0xFF354257.toInt())
-                animate().scaleX(if (has) 1.06f else 1f).scaleY(if (has) 1.06f else 1f).setDuration(120).start()
+                val g = if (rows) 1.04f else 1.06f
+                animate().scaleX(if (has) g else 1f).scaleY(if (has) g else 1f).setDuration(120).start()
             }
             paint(false)
             setOnFocusChangeListener { _, has -> paint(has) }
             setOnClickListener { action(); dlg.dismiss() }   // action first: closing also fires the dismiss listener
         }
-        buttons.addView(b, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(10) })
+        if (rows) buttons.addView(b, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
+        else buttons.addView(b, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(10) })
         first.add(b)
         return this
     }
@@ -229,13 +239,14 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
     private fun listRow(label: String, ticked: Boolean?, focusFirst: Boolean, onClick: (TextView) -> Unit): TextView {
         val t = TextView(act).apply {
             text = (if (ticked == true) "\u2713  " else if (ticked == false) "     " else "") + label
-            textSize = 14.5f * scale; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            textSize = 15f * scale; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
             typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-            setPadding(dp(14), dp(7), dp(14), dp(7))
+            setPadding(dp(12), 0, dp(12), 0)
+            minHeight = dp(42); gravity = Gravity.CENTER_VERTICAL   // rows are 42 dp high, like the tvOS launcher lists
             isFocusable = true; isClickable = true; isFocusableInTouchMode = true
             fun paint(has: Boolean) {
                 // Same colours as the rows on the Settings pages.
-                background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(if (has) 0xFFF2F2F5.toInt() else if (darkTheme) 0xE5262D38.toInt() else 0x188191A5) }
+                background = GradientDrawable().apply { cornerRadius = dp(13).toFloat(); setColor(if (has) 0xF5FFFFFF.toInt() else if (darkTheme) 0x00000000 else 0x188191A5) }   // plain text until selected, then a white pill
                 setTextColor(if (has) 0xFF111111.toInt() else if (darkTheme) 0xFFF1F3F7.toInt() else 0xFF1D2736.toInt())
             }
             paint(false)
@@ -272,9 +283,9 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
         dlg.window?.apply {
             if (overlay) setType(if (android.os.Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE)
             // Cap width and leave a clear margin so this reads as a dialog, not another full screen.
-            setLayout(minOf((if (kb != null) dp(540) else dp(430)) * scale, (act.resources.displayMetrics.widthPixels - dp(60)).toFloat()).toInt(), WindowManager.LayoutParams.WRAP_CONTENT)
+            setLayout(minOf((if (kb != null) dp(540) else if (listBox != null || rowMode) dp(380) else dp(430)) * scale, (act.resources.displayMetrics.widthPixels - dp(60)).toFloat()).toInt(), WindowManager.LayoutParams.WRAP_CONTENT)
             setGravity(Gravity.CENTER)
-            setDimAmount(0.65f)
+            setDimAmount(0.45f)
             // The system keyboard stays hidden unless "Use the Android keyboard instead" is chosen.
             setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
             // Real glass: the screen behind the panel is blurred (Android 12 and later).
@@ -285,6 +296,26 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
         }
         dlg.show()
         (kb?.firstKey() ?: first.firstOrNull())?.requestFocus()
+        // Pop-up animation (Settings > Animations > Pop-up animations): the card grows in and its rows rise one after another.
+        if (act.getSharedPreferences("home", Context.MODE_PRIVATE).getBoolean("anim_popup", true)) {
+            // Exactly the tvOS launcher opening: the card grows from 90% over 280 ms while it fades in over 200 ms,
+            // then up to 7 rows rise 6 dp one after another (24 ms apart).
+            val grow = android.view.animation.PathInterpolator(0.32f, 0.72f, 0f, 1f)
+            val fade = android.view.animation.PathInterpolator(0.23f, 1f, 0.32f, 1f)
+            panel.alpha = 0f; panel.scaleX = 0.9f; panel.scaleY = 0.9f
+            panel.animate().scaleX(1f).scaleY(1f).setDuration(280).setInterpolator(grow).start()
+            android.animation.ObjectAnimator.ofFloat(panel, View.ALPHA, 0f, 1f).apply { duration = 200; interpolator = fade; start() }
+            val rows = ArrayList<View>()
+            for (i in 0 until panel.childCount) {
+                val c = panel.getChildAt(i)
+                if (c is android.widget.ScrollView && listBox != null) { for (j in 0 until listBox!!.childCount) rows.add(listBox!!.getChildAt(j)) } else rows.add(c)
+            }
+            rows.take(7).forEachIndexed { n, v ->
+                v.alpha = 0f; v.translationY = dp(6).toFloat()
+                android.animation.ObjectAnimator.ofFloat(v, View.ALPHA, 0f, 1f).apply { startDelay = 40L + 24L * n; duration = 220; interpolator = grow; start() }
+                android.animation.ObjectAnimator.ofFloat(v, View.TRANSLATION_Y, dp(6).toFloat(), 0f).apply { startDelay = 40L + 24L * n; duration = 220; interpolator = grow; start() }
+            }
+        }
         return this
     }
 }

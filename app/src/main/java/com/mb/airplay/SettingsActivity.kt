@@ -199,6 +199,12 @@ class SettingsActivity : Activity() {
                 }.show()
         }
 
+        // YouTube mode: the iPhone YouTube app cannot send video here, so the TV opens that video in its own YouTube app instead.
+        val yt = !Prefs.video(this)
+        row("YouTube from iPhone", null, if (yt) "On. When you AirPlay a YouTube video, the TV opens it in its own YouTube app. Photos and Safari videos cannot be sent while this is on." else "Off. Photos and Safari can send videos to the TV, but YouTube cannot.", Glyph.TV, yt) {
+            Prefs.setVideo(this, yt); build()
+        }
+
         header("Display")
         val fill = Prefs.fill(this)
         row("Mirror picture", if (fill) "Fill the TV" else "Fit the screen", "Fit shows the whole phone screen with black bars. Fill crops the edges so a full-screen video covers the whole TV. While mirroring you can also press OK to switch.", Glyph.TV) {

@@ -647,17 +647,43 @@ class MainActivity : Activity() {
     // Items the user switched off in Settings > Control Center ("sound", "bluetooth", "sleep", "input", "datetime", "accessibility", "apps", "airplay").
     private fun ccHidden(key: String) = (prefs.getString("cc_hidden", "") ?: "").split(',').contains(key)
 
+    /** Simple box blur on a small bitmap: `passes` times, each averaging `radius` pixels around (rows then columns). */
+    private fun boxBlur(bmp: android.graphics.Bitmap, radius: Int, passes: Int) {
+        val w = bmp.width; val h = bmp.height
+        val px = IntArray(w * h); bmp.getPixels(px, 0, w, 0, 0, w, h)
+        val tmp = IntArray(w * h)
+        fun pass(src: IntArray, dst: IntArray, len: Int, count: Int, stride: Int, step: Int) {
+            for (line in 0 until count) {
+                val base = line * stride
+                for (i in 0 until len) {
+                    var r = 0; var g = 0; var b = 0; var n = 0
+                    for (k in -radius..radius) {
+                        val j = (i + k).coerceIn(0, len - 1)
+                        val p = src[base + j * step]
+                        r += (p shr 16) and 255; g += (p shr 8) and 255; b += p and 255; n++
+                    }
+                    dst[base + i * step] = (0xFF shl 24) or ((r / n) shl 16) or ((g / n) shl 8) or (b / n)
+                }
+            }
+        }
+        repeat(passes) {
+            pass(px, tmp, w, h, w, 1)   // along every row
+            pass(tmp, px, h, w, 1, w)   // along every column
+        }
+        bmp.setPixels(px, 0, w, 0, 0, w, h)
+    }
+
     private fun showControlCenter() {
         val dlg = android.app.Dialog(this, android.R.style.Theme_Translucent_NoTitleBar)
         beginControlPanelBackdrop()
         dlg.setOnDismissListener { endControlPanelBackdrop() }
         dlg.window?.apply {
             addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            attributes = attributes.apply { dimAmount = 0.14f }
-            // Use a stronger blur on supported Android versions while keeping the wallpaper recognizable.
+            attributes = attributes.apply { dimAmount = 0.22f }
+            // Heavy blur of everything behind, like the tvOS Control Center: only soft colour is left.
             if (android.os.Build.VERSION.SDK_INT >= 31) {
                 addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-                attributes = attributes.apply { blurBehindRadius = dp(20) }
+                attributes = attributes.apply { blurBehindRadius = dp(60) }
             }
         }
         dlg.setCanceledOnTouchOutside(true)
@@ -670,12 +696,14 @@ class MainActivity : Activity() {
                 when {
                     // Soft filled glass with no outline, like tvOS; the selected tile is a solid pale fill.
                     power && focused -> intArrayOf(0xF2F4F4F8.toInt(), 0xF0E6E6EB.toInt())
-                    power -> intArrayOf(0x8A50535A.toInt(), 0x8A484B52.toInt())
+                    power -> intArrayOf(0x30FFFFFF, 0x1CFFFFFF)
                     focused -> intArrayOf(0xF2F4F4F8.toInt(), 0xF0E6E6EB.toInt())
-                    else -> intArrayOf(0x8A50535A.toInt(), 0x8A484B52.toInt())
+                    else -> intArrayOf(0x30FFFFFF, 0x1CFFFFFF)
                 }
             ).apply {
                 cornerRadius = dp(radius).toFloat()
+                // Thin bright rim around every glass tile (not on the selected, solid one).
+                if (!focused) setStroke(dp(1), 0x80FFFFFF.toInt())
             }
 
         // Keep labels white while focus uses a pale blue lift instead of turning the tile white.
@@ -768,7 +796,7 @@ class MainActivity : Activity() {
                 }
                 addView(textColumn, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(6) })
             }
-            focusable(card, listOf(title, detail), 1.025f, listOf(icon), tileBackground(18), tileBackground(18, focused = true), action = action)
+            focusable(card, listOf(title, detail), 1.025f, listOf(icon), tileBackground(30), tileBackground(30, focused = true), action = action)
             return card
         }
 
@@ -1151,6 +1179,13 @@ class MainActivity : Activity() {
                         }
                     }
                 }
+                // Paired devices with their state, like the tvOS panel (needs the Bluetooth permission on Android 12+).
+                if (adapter != null && !bluetoothPermissionMissing && runCatching { adapter.isEnabled }.getOrDefault(false)) {
+                    runCatching { adapter.bondedDevices.toList().sortedBy { (it.name ?: it.address).lowercase() }.take(6) }.getOrNull()?.forEach { d ->
+                        val connected = runCatching { android.bluetooth.BluetoothDevice::class.java.getMethod("isConnected").invoke(d) as Boolean }.getOrDefault(false)
+                        popupAction((d.name ?: d.address) + "  ·  " + (if (connected) "Connected" else "Paired")) { settingsPage("bt")() }
+                    }
+                }
                 popupAction("Bluetooth Settings · Pair devices") { settingsPage("bt")() }
             }
 
@@ -1255,8 +1290,8 @@ class MainActivity : Activity() {
                 emptyList(),
                 1.04f,
                 listOf(icon),
-                tileBackground(22),
-                tileBackground(22, focused = true),
+                tileBackground(30),
+                tileBackground(30, focused = true),
                 action = action
             )
             return circle
@@ -1392,6 +1427,14 @@ class MainActivity : Activity() {
             "apps" to quickAction(StatusIcon(this, StatusIcon.SEARCH), "Search") { showSpotlight() },
             // AirPlay is built into the launcher: this opens its screen (name, how to connect, Settings).
             "airplay" to quickAction(StatusIcon(this, StatusIcon.AIRPLAY), "AirPlay") {
+                // Give the AirPlay screen a blurred picture of this home screen to show through its glass.
+                com.mb.airplay.Backdrop.shot = runCatching {
+                    val src = window.decorView
+                    val w = src.width.coerceAtLeast(1); val h = src.height.coerceAtLeast(1)
+                    val small = android.graphics.Bitmap.createBitmap(w / 10 + 1, h / 10 + 1, android.graphics.Bitmap.Config.ARGB_8888)
+                    val c = android.graphics.Canvas(small); c.scale(small.width.toFloat() / w, small.height.toFloat() / h); src.draw(c)
+                    boxBlur(small, 4, 3); small
+                }.getOrNull()
                 open(Intent(this, com.mb.airplay.MainActivity::class.java))
             },
             "recents" to quickAction(StatusIcon(this, StatusIcon.RECENTS), "Recent apps") { showRecents() }
@@ -1419,18 +1462,195 @@ class MainActivity : Activity() {
         sleepTimerTile.nextFocusDownId = idOf(actions.getOrNull(3) ?: actions.lastOrNull())
         powerTile.nextFocusDownId = idOf(afterSound)
 
+        // ---- Tile grid with "Edit Tiles": every tile can be a round button, a wide pill or a big square, and can be moved. ----
+        // One description per tile; the views are rebuilt from these each time the size or order changes.
+        class CcSpec(val key: String, val title: String, val sub: String?, val icon: () -> View, val click: () -> Unit)
+        val ccSpecs = ArrayList<CcSpec>()
+        ccSpecs += CcSpec("power", "Power Off", null, { GlyphView(this, GlyphView.POWER) }) { powerTile.performClick() }
+        ccSpecs += CcSpec("wifi", if (onEthernet) "Ethernet" else "Wi-Fi", if (onEthernet) "Connected" else wifiStatus,
+            { if (onEthernet) StatusIcon(this, StatusIcon.LAN) else StatusIcon(this, StatusIcon.WIFI) }) { wifiTile.performClick() }
+        if (!ccHidden("sound")) ccSpecs += CcSpec("sound", "Sound", if (dndOn) "Do Not Disturb" else "Display, sound",
+            { StatusIcon(this, StatusIcon.DND) }) { dndTile.performClick() }
+        if (showBluetooth) ccSpecs += CcSpec("bluetooth", "Bluetooth", if (bluetoothOn) "On" else "Off",
+            { StatusIcon(this, StatusIcon.BLUETOOTH) }) { bluetoothTile.performClick() }
+        if (showSleep) ccSpecs += CcSpec("sleep", "Sleep Timer", sleepSummary, { GlyphView(this, GlyphView.CLOCK) }) { sleepTimerTile.performClick() }
+        // StandBy: the big clock screen (also available as a round button).
+        if (!ccHidden("standby")) ccSpecs += CcSpec("standby", "StandBy", null, { GlyphView(this, GlyphView.CLOCK) }) { dlg.dismiss(); open(Intent(this, StandByActivity::class.java)) }
+        val actionIcons: Map<String, () -> View> = mapOf(
+            "input" to { StatusIcon(this, StatusIcon.INPUT) },
+            "datetime" to { GlyphView(this, GlyphView.CLOCK) },
+            "accessibility" to { StatusIcon(this, StatusIcon.ACCESSIBILITY) },
+            "apps" to { StatusIcon(this, StatusIcon.SEARCH) },
+            "airplay" to { StatusIcon(this, StatusIcon.AIRPLAY) },
+            "recents" to { StatusIcon(this, StatusIcon.RECENTS) }
+        )
+        val customById = customShortcuts().associateBy { "c:" + it.id }
+        allActions.filter { !ccHidden(it.first) }.forEach { (key, old) ->
+            val custom = customById[key]
+            val icon: () -> View = actionIcons[key] ?: {
+                if (custom != null && custom.type == "A") android.widget.ImageView(this).apply {
+                    setImageDrawable(runCatching { packageManager.getApplicationIcon(custom.target) }.getOrNull())
+                } else StatusIcon(this, StatusIcon.GEAR)
+            }
+            ccSpecs += CcSpec(key, old.contentDescription?.toString() ?: key, null, icon) { old.performClick() }
+        }
+        val specByKey = ccSpecs.associateBy { it.key }
+        fun defaultSize(key: String) = when (key) { "power" -> 2; "wifi", "sound", "bluetooth", "sleep" -> 1; else -> 0 }
+        // Saved layout: "key:size,key:size" in order (size 0 round, 1 pill, 2 big). New tiles go to the end.
+        val order = ArrayList<String>()
+        val sizes = HashMap<String, Int>()
+        (prefs.getString("cc_layout", "") ?: "").split(",").forEach { part ->
+            val p = part.split(":")
+            if (p.size == 2 && specByKey.containsKey(p[0]) && !order.contains(p[0])) { order.add(p[0]); sizes[p[0]] = (p[1].toIntOrNull() ?: 0).coerceIn(0, 2) }
+        }
+        ccSpecs.forEach { if (!order.contains(it.key)) { order.add(it.key); sizes[it.key] = defaultSize(it.key) } }
+        fun saveLayout() = prefs.edit().putString("cc_layout", order.joinToString(",") { it + ":" + sizes[it] }).apply()
+
+        val ccCols = 6
+        val ccWidth = minOf(dp(310), resources.displayMetrics.widthPixels - dp(40)) - dp(20)
+        val ccCell = ccWidth / ccCols
+        val ccRow = dp(46)
+        val ccGap = dp(3)
+        val gridHost = FrameLayout(this).apply { clipChildren = false; clipToPadding = false }
+        val tileViews = HashMap<String, View>()
+        var editMode = false
+        var moving: String? = null
+        val hint = TextView(this).apply {
+            setTextColor(0xCCFFFFFF.toInt()); textSize = 11f; gravity = Gravity.CENTER; visibility = View.GONE
+        }
+        val editLabel = label("Edit Tiles", 13f, Color.WHITE).apply { typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) }
+        lateinit var renderGrid: (String?) -> Unit
+        val home_anim_cc = prefs.getBoolean("anim_cc", true)   // Settings > Animations > Panel animations
+        var firstRender = true
+
+        fun buildTile(sp: CcSpec, size: Int): View {
+            val icon = sp.icon()
+            val texts = ArrayList<TextView>()
+            val tile: View
+            if (size == 0) {
+                tile = FrameLayout(this).apply {
+                    contentDescription = sp.title
+                    addView(icon, FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER))
+                }
+            } else if (size == 2) {
+                val t = label(sp.title, 15f, Color.WHITE).apply { typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); gravity = Gravity.CENTER }
+                texts.add(t)
+                tile = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    setPadding(dp(8), dp(6), dp(8), dp(6))
+                    addView(icon, LinearLayout.LayoutParams(dp(40), dp(40)))
+                    addView(t, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(4) })
+                    if (sp.sub != null) {
+                        val d = label(sp.sub, 11.5f, 0xDDF5F8FF.toInt()); d.gravity = Gravity.CENTER; texts.add(d)
+                        addView(d, LinearLayout.LayoutParams(-2, -2))
+                    }
+                }
+            } else {
+                val t = label(sp.title, 15f, Color.WHITE).apply { typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) }
+                texts.add(t)
+                val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(t) }
+                if (sp.sub != null) {
+                    val d = label(sp.sub, 11.5f, 0xDDF5F8FF.toInt()); texts.add(d); col.addView(d)
+                }
+                tile = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(10), dp(2), dp(8), dp(2))
+                    addView(icon, LinearLayout.LayoutParams(dp(18), dp(18)))
+                    addView(col, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8) })
+                }
+            }
+            focusable(tile, texts, 1.03f, listOf(icon), tileBackground(30), tileBackground(30, focused = true)) { }
+            // Own click: in edit mode OK changes the size and the panel stays open; otherwise it opens the tile like before.
+            tile.setOnClickListener {
+                if (editMode) {
+                    if (moving == null) { sizes[sp.key] = ((sizes[sp.key] ?: 0) + 1) % 3; saveLayout(); renderGrid(sp.key) }
+                } else sp.click()
+            }
+            tile.isLongClickable = true
+            tile.setOnLongClickListener {
+                if (editMode && moving == null) { moving = sp.key; renderGrid(sp.key); true } else false
+            }
+            tile.setOnKeyListener { _, code, ev ->
+                if (moving != sp.key) return@setOnKeyListener false
+                if (ev.action == android.view.KeyEvent.ACTION_DOWN) {
+                    val i = order.indexOf(sp.key)
+                    val j = when (code) {
+                        android.view.KeyEvent.KEYCODE_DPAD_LEFT, android.view.KeyEvent.KEYCODE_DPAD_UP -> i - 1
+                        android.view.KeyEvent.KEYCODE_DPAD_RIGHT, android.view.KeyEvent.KEYCODE_DPAD_DOWN -> i + 1
+                        else -> i
+                    }
+                    if (code == android.view.KeyEvent.KEYCODE_DPAD_CENTER || code == android.view.KeyEvent.KEYCODE_ENTER || code == android.view.KeyEvent.KEYCODE_BACK) {
+                        if (ev.repeatCount == 0) { moving = null; saveLayout(); renderGrid(sp.key) }   // OK puts the tile down
+                    } else if (j != i && j >= 0 && j < order.size) {
+                        order[i] = order[j]; order[j] = sp.key; renderGrid(sp.key)
+                    }
+                }
+                true   // swallow every key while a tile is being moved
+            }
+            return tile
+        }
+
+        renderGrid = { focusKey ->
+            gridHost.removeAllViews(); tileViews.clear()
+            val taken = Array(40) { BooleanArray(ccCols) }
+            order.forEach { key ->
+                val sp = specByKey[key] ?: return@forEach
+                val size = sizes[key] ?: 0
+                val w = if (size == 0) 1 else 3
+                val h = if (size == 2) 2 else 1
+                var r = 0; var col = -1
+                while (col < 0 && r < 38) {
+                    for (c in 0..ccCols - w) {
+                        var free = true
+                        for (rr in r until r + h) for (cc in c until c + w) if (taken[rr][cc]) free = false
+                        if (free) { col = c; break }
+                    }
+                    if (col < 0) r++
+                }
+                if (col < 0) return@forEach
+                for (rr in r until r + h) for (cc in col until col + w) taken[rr][cc] = true
+                val v = buildTile(sp, size)
+                if (moving == key) v.alpha = 0.85f
+                gridHost.addView(v, FrameLayout.LayoutParams(w * ccCell - 2 * ccGap, h * ccRow - 2 * ccGap).apply {
+                    leftMargin = col * ccCell + ccGap; topMargin = r * ccRow + ccGap
+                })
+                tileViews[key] = v
+                // Tiles fade and rise in one after another when the panel opens, and quickly when sizes or order change.
+                if (home_anim_cc) {
+                    v.alpha = 0f; v.translationY = dp(10).toFloat()
+                    val delay = if (firstRender) 35L * tileViews.size else 0L
+                    android.animation.ObjectAnimator.ofFloat(v, View.ALPHA, 0f, 1f).apply { startDelay = delay; duration = if (firstRender) 240L else 140L; start() }
+                    android.animation.ObjectAnimator.ofFloat(v, View.TRANSLATION_Y, dp(10).toFloat(), 0f).apply { startDelay = delay; duration = if (firstRender) 240L else 140L; start() }
+                }
+            }
+            hint.text = if (moving != null) "Arrows move the tile   OK puts it down" else "OK changes size   Hold OK to move"
+            hint.visibility = if (editMode) View.VISIBLE else View.GONE
+            editLabel.text = if (editMode) "Done" else "Edit Tiles"
+            (focusKey?.let { tileViews[it] })?.requestFocus()
+        }
+        renderGrid(null)
+        firstRender = false
+        val editButton = LinearLayout(this).apply { gravity = Gravity.CENTER; setPadding(dp(16), 0, dp(16), 0); addView(editLabel) }
+        focusable(editButton, listOf(editLabel), 1.04f, emptyList(), tileBackground(30), tileBackground(30, focused = true)) { }
+        editButton.setOnClickListener { editMode = !editMode; moving = null; renderGrid(null); editButton.requestFocus() }   // the panel stays open
+        // Hold OK on the button: put every tile back to the standard layout.
+        editButton.isLongClickable = true
+        editButton.setOnLongClickListener {
+            if (!editMode) return@setOnLongClickListener false
+            order.clear(); sizes.clear()
+            ccSpecs.forEach { order.add(it.key); sizes[it.key] = defaultSize(it.key) }
+            saveLayout(); renderGrid(null); editButton.requestFocus(); LToast.show(this, "Tiles reset"); true
+        }
+
         // Assemble a lightly tinted glass card that keeps the TV background visible.
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             clipChildren = false
             clipToPadding = false
             setPadding(dp(10), dp(10), dp(10), dp(10))
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(0x9E2E3036.toInt(), 0x9E292B30.toInt(), 0x9E25272C.toInt())
-            ).apply {
-                cornerRadius = dp(24).toFloat()
-            }
+            // No dark card: the tiles float on the blurred screen, as in tvOS.
         }
         // Header like tvOS: the time at the top left of the panel.
         val clockFmt = if (prefs.getBoolean("clock24", false)) "HH:mm" else "h:mm a"
@@ -1438,16 +1658,13 @@ class MainActivity : Activity() {
             text = java.text.SimpleDateFormat(clockFmt, java.util.Locale.getDefault()).format(java.util.Date())
             setTextColor(0xCCFFFFFF.toInt()); textSize = 14f; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); setPadding(dp(6), 0, 0, dp(6))
         }, LinearLayout.LayoutParams(-1, -2))
-        panel.addView(mainRow, LinearLayout.LayoutParams(-1, dp(104)))
-        if (deviceTiles.isNotEmpty()) panel.addView(deviceRow, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(6) })
+        panel.addView(gridHost, LinearLayout.LayoutParams(-1, -2))
+        panel.addView(hint, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+        panel.addView(editButton, LinearLayout.LayoutParams(-2, dp(30)).apply { topMargin = dp(8); gravity = Gravity.CENTER_HORIZONTAL })
         val shortcutRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        actions.forEach { action ->
-            shortcutRow.addView(action, LinearLayout.LayoutParams(0, dp(34), 1f))
-        }
-        if (actions.isNotEmpty()) panel.addView(shortcutRow, LinearLayout.LayoutParams(-1, dp(34)).apply { topMargin = dp(6) })
 
         // Let focus lift past panel edges so the TV's directional selection never gets clipped.
         fun unclip(view: View) {
@@ -1460,98 +1677,187 @@ class MainActivity : Activity() {
         unclip(panel)
         // Fade and lift the glass panel in gently instead of making it pop onto the screen.
         // Grows out of the top-right corner, where the Control Center icon is.
-        panel.pivotX = minOf(dp(310), resources.displayMetrics.widthPixels - dp(40)).toFloat()
+        panel.pivotX = minOf(dp(310), resources.displayMetrics.widthPixels - dp(40)).toFloat()   // grows from the top-right
         panel.pivotY = 0f
         panel.alpha = 0f
         panel.scaleX = 0.86f
         panel.scaleY = 0.86f
         panel.translationY = -dp(8).toFloat()
-        dlg.setContentView(panel)
+        // The window covers the whole screen so the blur does too; the tiles sit in the top-right corner.
+        val ccRoot = FrameLayout(this)
+        // This TV does not blur behind windows, so make the blur ourselves: take a picture of the home screen, shrink it a lot and stretch it back (soft, blurry), then tint it a little.
+        runCatching {
+            val src = window.decorView
+            val w = src.width.coerceAtLeast(1); val h = src.height.coerceAtLeast(1)
+            val small = android.graphics.Bitmap.createBitmap(w / 10 + 1, h / 10 + 1, android.graphics.Bitmap.Config.ARGB_8888)
+            val c = android.graphics.Canvas(small)
+            c.scale(small.width.toFloat() / w, small.height.toFloat() / h)
+            src.draw(c)
+            boxBlur(small, 5, 3)   // smooth the shrunk picture so stretching it back gives no blocks
+            val soft = android.graphics.drawable.BitmapDrawable(resources, small).apply { setFilterBitmap(true) }
+            ccRoot.background = android.graphics.drawable.LayerDrawable(arrayOf(soft, android.graphics.drawable.ColorDrawable(0x33101820)))
+        }
+        ccRoot.setOnClickListener { dlg.dismiss() }
+        ccRoot.addView(panel, FrameLayout.LayoutParams(minOf(dp(310), resources.displayMetrics.widthPixels - dp(40)), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END).apply {
+            rightMargin = dp(32); topMargin = dp(84)
+        })
+        dlg.setContentView(ccRoot)
         dlg.show()
         dlg.window?.apply {
-            setLayout(minOf(dp(310), resources.displayMetrics.widthPixels - dp(40)), ViewGroup.LayoutParams.WRAP_CONTENT)
-            setGravity(Gravity.TOP or Gravity.END)
-            attributes = attributes.apply {
-                x = dp(32)
-                y = dp(84)
-            }
+            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             decorView.systemUiVisibility = window.decorView.systemUiVisibility
         }
         panel.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
             .setDuration(280).setInterpolator(DecelerateInterpolator(2f)).start()
-        wifiTile.requestFocus()
+        tileViews["wifi"]?.requestFocus()
     }
 
+    /** Draws the blurred copy of the whole screen so that only the part behind the card shows (the card is a window onto it). */
+    private class BackdropDrawable(val bmp: android.graphics.Bitmap, val sw: Int, val sh: Int, val ox: Int, val oy: Int) : android.graphics.drawable.Drawable() {
+        private val p = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+        private val dst = android.graphics.Rect(0, 0, sw, sh)
+        override fun draw(c: android.graphics.Canvas) { c.save(); c.translate(-ox.toFloat(), -oy.toFloat()); c.drawBitmap(bmp, null, dst, p); c.restore() }
+        override fun setAlpha(a: Int) { p.alpha = a }
+        override fun setColorFilter(f: android.graphics.ColorFilter?) { p.colorFilter = f }
+        @Suppress("DEPRECATION") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+    }
+
+    // The press-and-hold menu of an app. Built to the same measurements as the tvOS launcher's menu:
+    // card 220 wide, 20 corners, 8/12/8 padding, small grey title (11), rows 34 high (14 text, 12 corners),
+    // placed 18 to the right of the tile (or to its left near the screen edge), centred on the tile, fading in over 180 ms.
     private fun showMenu(app: AppEntry) {
         val pkg = app.pkg ?: return
         val flags = runCatching { packageManager.getApplicationInfo(pkg, 0).flags }.getOrDefault(0)
         val pureSystem = (flags and ApplicationInfo.FLAG_SYSTEM) != 0 && (flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0
 
+        // Picture of the screen, blurred, for the glass behind the card (taken before the menu appears).
+        val decor = window.decorView
+        val sw = decor.width.coerceAtLeast(1); val sh = decor.height.coerceAtLeast(1)
+        val blurred = runCatching {
+            val small = android.graphics.Bitmap.createBitmap(sw / 10 + 1, sh / 10 + 1, android.graphics.Bitmap.Config.ARGB_8888)
+            val c = android.graphics.Canvas(small); c.scale(small.width.toFloat() / sw, small.height.toFloat() / sh); decor.draw(c)
+            boxBlur(small, 3, 3); small
+        }.getOrNull()
+        val tile = decor.findViewWithTag<View>(pkg)
+
         val dlg = android.app.Dialog(this, android.R.style.Theme_Translucent_NoTitleBar)
         dlg.window?.apply {
-            addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            attributes = attributes.apply { dimAmount = 0.55f }
+            clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         }
         dlg.setCanceledOnTouchOutside(true)
+        val animate = prefs.getBoolean("anim_popup", true)
+        val root = FrameLayout(this).apply { isClickable = true; setOnClickListener { dlg.dismiss() } }
+        val dimView = View(this).apply { setBackgroundColor(0x59000000); alpha = if (animate) 0f else 1f }
+        root.addView(dimView, FrameLayout.LayoutParams(-1, -1))
 
-        val panel = LinearLayout(this).apply {
+        val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(16), dp(16), dp(16))
-            background = GradientDrawable().apply { cornerRadius = dp(28).toFloat(); setColor(0xF01C1F2B.toInt()); setStroke(1, 0x44FFFFFF) }
-        }
-        // Header: the app's icon and name.
-        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(10), dp(6), dp(10), dp(14)) }
-        val icon = ImageView(this).apply { runCatching { setImageDrawable(app.info?.loadIcon(packageManager)) } }
-        header.addView(icon, LinearLayout.LayoutParams(dp(48), dp(48)))
-        header.addView(TextView(this).apply {
-            text = app.label; setTextColor(Color.WHITE); textSize = 22f; maxLines = 1; setPadding(dp(14), 0, 0, 0)
-        }, LinearLayout.LayoutParams(-2, -2))
-        panel.addView(header, LinearLayout.LayoutParams(-1, -2))
-
-        // One big rounded row; the focused row turns white (Apple TV style). Hovering with the mouse focuses it.
-        fun row(title: String, sub: String?, color: Int, action: () -> Unit): View {
-            val t = TextView(this).apply { text = title; textSize = 20f; setTextColor(color) }
-            val st = TextView(this).apply { text = sub ?: ""; textSize = 14f; setTextColor(0xAAFFFFFF.toInt()); visibility = if (sub == null) View.GONE else View.VISIBLE }
-            return LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(20), dp(14), dp(20), dp(14))
-                isFocusable = true; isFocusableInTouchMode = true; isClickable = true
-                addView(t); addView(st)
-                setOnFocusChangeListener { v, has ->
-                    v.background = if (has) GradientDrawable().apply { cornerRadius = dp(16).toFloat(); setColor(0xFFF2F2F7.toInt()) } else null
-                    t.setTextColor(if (has) (if (color == Color.WHITE) 0xFF111111.toInt() else color) else color)
-                    st.setTextColor(if (has) 0xFF555555.toInt() else 0xAAFFFFFF.toInt())
+            setPadding(dp(8), dp(12), dp(8), dp(8))
+            isClickable = true
+            if (android.os.Build.VERSION.SDK_INT >= 21) {
+                elevation = dp(24).toFloat()
+                outlineProvider = object : android.view.ViewOutlineProvider() {
+                    override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, dp(20).toFloat()) }
                 }
-                setOnHoverListener { v, e -> if (e.action == android.view.MotionEvent.ACTION_HOVER_ENTER && !v.hasFocus()) v.requestFocus(); false }
-                setOnClickListener { dlg.dismiss(); action() }
+                clipToOutline = true
             }
         }
-        val rows = ArrayList<View>()
-        rows.add(row("Move", "Pick it up, then use the arrows", Color.WHITE) {
+        // Small grey title: the app name.
+        card.addView(TextView(this).apply {
+            text = app.label; textSize = 11f; setTextColor(Color.WHITE); alpha = 0.55f; maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            setPadding(dp(12), 0, dp(12), dp(8))
+        })
+
+        val items = ArrayList<Triple<String, Boolean, () -> Unit>>()   // label, destructive, action
+        items.add(Triple("Open", false) { app.component?.let { c -> open(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(c)) } })
+        items.add(Triple("Move tile", false) {
             movingPkg = pkg; moveStartedAt = android.os.SystemClock.uptimeMillis()
             LToast.show(this, "Use the arrows to move, press OK to place")
         })
-        rows.add(row("Hide", "Take it off the home screen", Color.WHITE) {
+        items.add(Triple("Hide from Home", false) {
             val h = hiddenSet(); h.add(pkg); saveHidden(h)
             val idx = visibleApps.indexOfFirst { it.pkg == pkg }
             val next = visibleApps.getOrNull(idx + 1)?.pkg ?: visibleApps.getOrNull(idx - 1)?.pkg
             populate(keep = true, focusPkg = next)
         })
-        if (pureSystem) rows.add(row("App info", "System app: it can only be disabled", Color.WHITE) {
-            open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$pkg")))
-        }) else rows.add(row("Uninstall", null, 0xFFFF6B6B.toInt()) {
-            open(Intent(Intent.ACTION_DELETE, android.net.Uri.parse("package:$pkg")))
-        })
-        rows.forEachIndexed { i, r -> panel.addView(r, LinearLayout.LayoutParams(-1, -2).apply { if (i > 0) topMargin = dp(4) }) }
+        if (pureSystem) items.add(Triple("App Info", false) { open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$pkg"))) })
+        else items.add(Triple("Uninstall", true) { open(Intent(Intent.ACTION_DELETE, android.net.Uri.parse("package:$pkg"))) })
 
-        dlg.setContentView(panel)
-        dlg.window?.apply {
-            setLayout(minOf(dp(420), resources.displayMetrics.widthPixels - dp(48)), ViewGroup.LayoutParams.WRAP_CONTENT)
-            setGravity(Gravity.CENTER)
-            decorView.systemUiVisibility = window.decorView.systemUiVisibility  // keep the bottom system bar hidden while the menu is open
+        val rowViews = ArrayList<TextView>()
+        items.forEach { (label, destructive, action) ->
+            val textColor = if (destructive) 0xFFFF6B5E.toInt() else Color.WHITE
+            val focusText = if (destructive) 0xFFD7372A.toInt() else 0xFF111114.toInt()
+            val bg = GradientDrawable().apply { cornerRadius = dp(12).toFloat(); setColor(0x00FFFFFF) }
+            val row = TextView(this).apply {
+                text = label; textSize = 14f; setTextColor(textColor); maxLines = 1
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(12), 0, dp(12), 0)
+                isFocusable = true; isClickable = true; background = bg
+                setOnFocusChangeListener { v, has ->
+                    // White pill fades in (140 ms) and the row grows a little; reverse when focus leaves (110 ms).
+                    android.animation.ValueAnimator.ofFloat(if (has) 0f else 1f, if (has) 1f else 0f).apply {
+                        duration = if (has) 140L else 110L
+                        addUpdateListener {
+                            val f = it.animatedValue as Float
+                            bg.setColor(android.animation.ArgbEvaluator().evaluate(f, 0x00FFFFFF, -1) as Int)
+                            setTextColor(android.animation.ArgbEvaluator().evaluate(f, textColor, focusText) as Int)
+                        }
+                        start()
+                    }
+                    v.animate().cancel()
+                    v.animate().scaleX(if (has) 1.04f else 1f).scaleY(if (has) 1.04f else 1f).setDuration(if (has) 140L else 110L).start()
+                    if (has) Tick.play(this@MainActivity, 0)
+                }
+                setOnHoverListener { v, e -> if (e.action == android.view.MotionEvent.ACTION_HOVER_ENTER && !v.hasFocus()) v.requestFocus(); false }
+                setOnClickListener { dlg.dismiss(); action() }
+            }
+            card.addView(row, LinearLayout.LayoutParams(-1, dp(34)).apply { topMargin = dp(2) })
+            rowViews.add(row)
         }
+        // Up and Down wrap around, Left and Right stay on the row.
+        rowViews.forEach { it.id = View.generateViewId() }
+        rowViews.forEachIndexed { i, v ->
+            v.nextFocusUpId = rowViews[(i + rowViews.size - 1) % rowViews.size].id
+            v.nextFocusDownId = rowViews[(i + 1) % rowViews.size].id
+            v.nextFocusLeftId = v.id; v.nextFocusRightId = v.id
+        }
+
+        // Place the card beside the tile.
+        val cw = dp(220)
+        card.measure(View.MeasureSpec.makeMeasureSpec(cw, View.MeasureSpec.EXACTLY), 0)
+        val ch = card.measuredHeight
+        val loc = IntArray(2); tile?.getLocationInWindow(loc)
+        val tw = ((tile?.scaleX ?: 1f) * (tile?.width ?: 0)); val th = ((tile?.scaleY ?: 1f) * (tile?.height ?: 0))
+        val margin = dp(24)
+        var left = (loc[0] + tw + dp(18)).toInt()
+        if (left + cw > sw - margin) left = (loc[0] - cw - dp(18))
+        left = maxOf(margin, left)
+        val centreY = loc[1] + th / 2f
+        val top = maxOf(margin, minOf((centreY - ch / 2f).toInt(), sh - ch - margin))
+        // Glass: blurred screen behind (only the part under the card), a dark tint on top, and a thin bright edge.
+        val layers = ArrayList<android.graphics.drawable.Drawable>()
+        if (blurred != null) layers.add(BackdropDrawable(blurred, sw, sh, left, top))
+        layers.add(GradientDrawable().apply { setColor(0x8C14141A.toInt()); cornerRadius = dp(20).toFloat() })
+        layers.add(GradientDrawable().apply { setColor(Color.TRANSPARENT); cornerRadius = dp(20).toFloat(); setStroke(maxOf(1, dp(1)), 0x33FFFFFF) })
+        card.background = android.graphics.drawable.LayerDrawable(layers.toTypedArray())
+        root.addView(card, FrameLayout.LayoutParams(cw, -2).apply { leftMargin = left; topMargin = top })
+        card.pivotX = if (left > loc[0]) 0f else cw.toFloat()
+        card.pivotY = maxOf(0f, minOf(ch.toFloat(), centreY - top))
+
+        dlg.setContentView(root)
+        dlg.window?.decorView?.systemUiVisibility = window.decorView.systemUiVisibility  // keep the bottom system bar hidden while the menu is open
         dlg.show()
-        rows.firstOrNull()?.requestFocus()
+        val ease = android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f)
+        if (animate) {
+            dimView.animate().alpha(1f).setDuration(220).setInterpolator(ease).start()   // the screen dims over 220 ms
+            card.alpha = 0f
+            card.animate().alpha(1f).setDuration(180).setInterpolator(ease).start()        // the card fades in over 180 ms
+        }
+        rowViews.firstOrNull()?.requestFocus()
     }
 
     class Shortcut(val id: String, val label: String, val type: String, val target: String)
@@ -2070,9 +2376,12 @@ class MainActivity : Activity() {
         val icon = app.info?.loadIcon(pm)
         // Override YouTube's white Android adaptive-icon plate; keep other apps' own artwork intact.
         val isYouTube = app.pkg == "com.google.android.youtube.tv"
+        // Settings > Appearance > App icon style: glossy (tvOS launcher look: the real app icon on a glossy tile) or flat (old look).
+        val gloss = prefs.getBoolean("icon_gloss", true)
+        val ytArt = isYouTube && !gloss
         val art = when {
             isSettingsApp(app) -> tvosSettingsTile
-            isYouTube -> youtubeArtwork
+            ytArt -> youtubeArtwork
             app.pkg == "com.android.vending" -> appStoreArtwork
             icon != null -> iconArt(icon)
             else -> null
@@ -2086,7 +2395,11 @@ class MainActivity : Activity() {
             isClickable = true
             tag = app.pkg
             hoverFocus(this)
-            foreground = ColorDrawable(Color.TRANSPARENT)
+            // Gloss: a soft white shine on the top half, a little shade at the bottom and a thin bright edge.
+            foreground = if (gloss) android.graphics.drawable.LayerDrawable(arrayOf(
+                GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x40FFFFFF, 0x10FFFFFF, 0x00000000, 0x2E000000)).apply { cornerRadius = radius },
+                GradientDrawable().apply { cornerRadius = radius; setColor(Color.TRANSPARENT); setStroke(dp(1), 0x55FFFFFF) }
+            )) else ColorDrawable(Color.TRANSPARENT)
         }
         if (art != null) {
             // tvOS dock icons are wide cards. Android icons are square, so the square art is shown
@@ -2095,7 +2408,7 @@ class MainActivity : Activity() {
             val img = ImageView(this).apply {
                 // The App Store icon is drawn in the exact shape of the tile, so it fills it with no side bands.
                 val isAppStore = app.pkg == "com.android.vending"
-                scaleType = if (isAppStore || isYouTube || isSettingsApp(app)) ImageView.ScaleType.FIT_XY else ImageView.ScaleType.FIT_CENTER
+                scaleType = if (isAppStore || ytArt || isSettingsApp(app)) ImageView.ScaleType.FIT_XY else ImageView.ScaleType.FIT_CENTER
                 setImageBitmap(if (isAppStore) appStoreWide else art)
                 alpha = if (LauncherAppearance.isDark(this@MainActivity)) 0.88f else 1f
             }

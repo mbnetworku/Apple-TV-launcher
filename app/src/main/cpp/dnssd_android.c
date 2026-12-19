@@ -99,13 +99,17 @@ int dnssd_register_raop(dnssd_t *d, unsigned short port) {
     return 1;
 }
 
+/* 0 = tell phones this TV cannot take video casts (they then mirror the screen instead). Set from Kotlin before the server starts. */
+int g_airplay_video = 1;
+#define FEATURES_NO_VIDEO "0x5A7FFFE2,0x1E"
+
 int dnssd_register_airplay(dnssd_t *d, unsigned short port) {
     char device_id[3 * MAX_HWADDR_LEN];
     assert(d);
     if (utils_hwaddr_airplay(device_id, sizeof(device_id), d->hw_addr, d->hw_addr_len) < 0) return -1;
     memset(&d->airplay_txt, 0, sizeof(d->airplay_txt));
     txt_add(&d->airplay_txt, "deviceid", device_id);
-    txt_add(&d->airplay_txt, "features", AIRPLAY_FEATURES);
+    txt_add(&d->airplay_txt, "features", g_airplay_video ? AIRPLAY_FEATURES : FEATURES_NO_VIDEO);
     txt_add(&d->airplay_txt, "flags", AIRPLAY_FLAGS);
     txt_add(&d->airplay_txt, "model", GLOBAL_MODEL);
     txt_add(&d->airplay_txt, "pk", AIRPLAY_PK);

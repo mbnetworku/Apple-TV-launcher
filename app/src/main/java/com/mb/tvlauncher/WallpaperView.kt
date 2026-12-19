@@ -58,6 +58,8 @@ class WallpaperView(context: Context) : FrameLayout(context) {
     private var off = false
     private var shownFixed: String? = null
     private var scene: View? = null
+    private var liveScene: LiveScene? = null   // the moving background chosen in Settings > Animations
+    private var liveKind: String = ""
     private val fadeMs = 1_500L
 
     private fun readPrefs() {
@@ -65,6 +67,7 @@ class WallpaperView(context: Context) : FrameLayout(context) {
         zoom = prefs.getBoolean(PREF_ZOOM, false)
         val f = prefs.getString(PREF_FIXED, null)
         off = f == FIXED_OFF
+        liveKind = prefs.getString("anim_scene", "") ?: ""
         fixed = f?.takeIf { it in names } ?: names.singleOrNull()
     }
 
@@ -77,7 +80,7 @@ class WallpaperView(context: Context) : FrameLayout(context) {
     private val advance = object : Runnable {
         override fun run() {
             if (!running) return
-            if (off) { shownFixed = null; return }
+            if (off || liveKind.isNotEmpty()) { shownFixed = null; return }
             val one = fixed
             if (one != null) {
                 // One chosen wallpaper: show it once and stop rotating.
@@ -177,6 +180,7 @@ class WallpaperView(context: Context) : FrameLayout(context) {
     private fun applyDim() {
         val f = if (dimLevel < 0.004f) null else PorterDuffColorFilter(Color.argb((dimLevel * 255f).toInt().coerceIn(0, 255), 0, 0, 0), PorterDuff.Mode.SRC_ATOP)
         for (v in views) v.colorFilter = f
+        liveScene?.dim = dimLevel
     }
     fun setDim(level: Float, animate: Boolean) {
         dimAnim?.cancel()
@@ -218,11 +222,23 @@ class WallpaperView(context: Context) : FrameLayout(context) {
         }
     }
 
+    // Show the moving scene (and hide the photos) or stop it, depending on Settings > Animations.
+    private fun applyLive() {
+        if (liveKind.isEmpty() || off) { liveScene?.let { it.stopScene(); it.visibility = GONE }; return }
+        val s = liveScene ?: LiveScene(context, liveKind).also { liveScene = it; addView(it, 0, LayoutParams(-1, -1)) }
+        s.kind = liveKind
+        s.visibility = VISIBLE
+        s.dim = dimLevel
+        s.startScene()
+        for (v in views) { v.animate().cancel(); v.alpha = 0f; v.setImageDrawable(null) }
+    }
+
     private fun begin() {
         names = wallpaperNames(context)   // pick up pictures downloaded since the last time
         if (running) return
         readPrefs()
         applyOff()
+        applyLive()
         running = true
         handler.post(advance)
         if (zoom && zoomView != null) handler.post(zoomStep)   // carry on zooming after the screen comes back
@@ -230,6 +246,7 @@ class WallpaperView(context: Context) : FrameLayout(context) {
 
     private fun halt() {
         running = false
+        liveScene?.stopScene()
         handler.removeCallbacks(zoomStep)
         handler.removeCallbacks(advance)
     }

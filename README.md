@@ -85,10 +85,12 @@ You do **not** need a computer or any technical knowledge to use it. If you can 
 | | What it does |
 |---|---|
 | 🏠 **A calm home screen** | A frosted dock with your favourite apps, a grid of all apps on **Down**, a big logo for the selected app, light or dark look, 17 wallpapers. |
-| 🎛️ **Control Center** | One panel with Power Off, network, sound, Bluetooth, Sleep Timer, TV input, search, AirPlay and *Recent apps*. You choose what is in it, and you can add your own shortcuts. |
+| 🎛️ **Control Center** | A glass panel over a blurred home screen with Power Off, network, sound, Bluetooth, Sleep Timer, TV input, search, AirPlay, *Recent apps* and *StandBy*. **Edit Tiles** lets you make every tile a round button, a wide pill or a big square, and move it. Choose what is in it and add your own shortcuts. |
+| 🎞️ **Animations** | Moving wallpapers (Aurora, Sunset waves, Nebula, Ocean glow), a **StandBy** clock screen (also usable as the screensaver), and soft opening animations for the panel and pop-ups. Each one has its own switch in **Settings → Animations**. |
+| ✨ **Glossy icons** | App icons with a soft shine and a bright edge, like the tvOS launcher (switch to *Flat* in Settings → Appearance). Icon size is not changed. |
 | 🔍 **Search** | Type a few letters with the on-screen keyboard and your apps are filtered instantly. |
 | 🕘 **Recent apps** | Phone-style cards. **OK** opens an app, **hold OK** closes it, **Down** is *Clear all*. |
-| 📺 **AirPlay built in** | Mirror your iPhone, iPad or Mac, or cast videos, with nothing extra installed on the TV. Also available as a [separate AirPlay-only app](#only-want-airplay-get-airplay-tv). |
+| 📺 **AirPlay built in** | Mirror your iPhone, iPad or Mac, or cast videos, and **cast YouTube from the YouTube app** (it opens in the TV's own YouTube app), with nothing extra installed on the TV. Also available as a [separate AirPlay-only app](#only-want-airplay-get-airplay-tv). |
 | ⚙️ **Simple Settings** | One tidy line per setting. Pages for Network, Bluetooth, Home screen, Appearance, Control Center, Top bar, Sound, Date and time, Storage, System, About and Software update. |
 | 🧹 **Apps and storage** | See every app with its size, and **force stop, clear cache or data, hide, uninstall** (and disable system apps) right from the launcher. |
 | 🔄 **Updates** | The launcher tells you when a new version is out and installs it for you. Choose **Production** (safe) or **Beta** (try new things first). |
@@ -158,6 +160,15 @@ A USB mouse works too: click, or press and drag an app to move it.
 
 Change the TV's name, add a password or switch the approval question off in **Settings → AirPlay**. The very first switch there turns **AirPlay on or off**: when it is off the TV is hidden from iPhones and Macs.
 
+### ▶ YouTube from your iPhone
+
+In the **YouTube** app on the iPhone tap the **cast icon** (a screen with Wi-Fi waves, *not* the AirPlay icon) and pick **AirPlay TV**. The TV opens its **own YouTube app** with that video, like a Chromecast, so ads and controls work normally, and you can pause, play and seek from the phone.
+
+- This uses YouTube's own cast system (DIAL), so it needs the TV's YouTube app (`com.google.android.youtube.tv`) and both devices on the same network.
+- YouTube's own **AirPlay button** cannot send a video to this TV (it needs AirPlay 2 video). Use the cast icon, or mirror the whole screen from Control Center.
+- **Settings → AirPlay → YouTube from iPhone** switches the helper that watches for YouTube on AirPlay. With it **off**, Photos and Safari can send a video to the TV as a link, but YouTube cannot.
+- The AirPlay screen shows the three steps (Control Center → Screen Mirroring → pick the TV) over a blurred copy of your home screen.
+
 ### 📡 Only want AirPlay? Get "AirPlay TV"
 
 If you already like your TV's home screen and just want to show your iPhone, iPad or Mac on it, there is a **separate small app** with the same AirPlay features and nothing else: **[AirPlayTV.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AirPlayTV.apk)** (about 7 MB, Android 5 or newer). On the TV, open **Downloader** and type the code **`9658857`** (or go to [aftv.news/9658857](https://aftv.news/9658857)).
@@ -185,9 +196,10 @@ If you **lock your phone** while mirroring, the TV notices after about 10 second
 |---|---|
 | **Network** | See the connection, list nearby Wi-Fi, join a network, view IP address, gateway and DNS |
 | **Bluetooth** | Pair, forget and see devices |
-| **AirPlay** | Name, password, approval, always-allowed devices |
-| **Home screen** | Icon size, favourite apps, start-up input, wallpaper (with a big preview) |
-| **Appearance** | Light or dark, **pop-up size** (compact, normal, large) |
+| **AirPlay** | On/off, name, password, approval, always-allowed devices, mirror picture (fit / fill), YouTube from iPhone, software update |
+| **Home screen** | Icon size, favourite apps, start-up input, wallpaper (moving ones on top, your pictures below) |
+| **Appearance** | Light or dark, **app icon style** (glossy or flat), **pop-up size** (compact, normal, large) |
+| **Animations** | Moving wallpaper (or your own pictures), animation speed, panel and pop-up animations, StandBy background, start StandBy, use it as the screensaver |
 | **Control Center** | Switch tiles on or off, **add your own shortcuts**, live preview |
 | **Top bar** | Show or hide each button at the top of the home screen |
 | **Sound** | Tick sound from the launcher, from the TV, or off |
@@ -389,6 +401,19 @@ Pull requests are welcome. Please read [`CLAUDE.md`](CLAUDE.md) first (gotchas s
 ## Changelog
 
 <details open>
+<summary><b>1.5.0</b> — glass Control Center with Edit Tiles, animations, StandBy, glossy icons, new pop-ups, simpler AirPlay screen, YouTube cast</summary>
+
+- **Control Center redesigned:** full-screen blur behind it, glass pill tiles with a white edge, solid white when selected. **Edit Tiles** (OK changes a tile's size, hold OK moves it, hold OK on *Done* resets). The Bluetooth tile lists your paired devices.
+- **Animations** (Settings → Animations): four moving wallpapers (also shown first on the Wallpaper page), animation speed, panel and pop-up animations on or off, **StandBy** clock screen with a StandBy button in Control Center and an optional Android screensaver.
+- **Glossy app icons** like the tvOS launcher (Settings → Appearance → App icon style). Choosing a picture wallpaper now turns the moving wallpaper off.
+- **Pop-ups match the tvOS launcher:** the press-and-hold app menu (Open, Move tile, Hide from Home, Uninstall) is 220 wide, glass, placed beside the tile; lists and message pop-ups use the same solid card, 42-high rows and a white selected pill, with the same opening animation.
+- **AirPlay screen simplified:** three big steps over a blurred copy of the home screen (also in AirPlay TV).
+- **YouTube from iPhone:** the TV shows up in the YouTube app's cast list and opens its own YouTube app with the video; the phone controls it. Also answers the iPhone's newer pairing steps and shows the AirPlay screen instead of black when a phone sends only sound.
+- **TV no longer disappears from the iPhone:** the receiver keeps the Wi-Fi chip awake, keeps the multicast permission, and announces again when the network comes back.
+- AirPlay TV: switching AirPlay off in the app stops its background service.
+</details>
+
+<details>
 <summary><b>1.4.9</b> — AirPlay: on/off, lock-screen fix, Fill the TV, Play/Pause, separate app, updates</summary>
 
 - **AirPlay on/off** switch (Settings → AirPlay).
