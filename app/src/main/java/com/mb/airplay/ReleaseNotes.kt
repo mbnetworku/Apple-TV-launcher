@@ -24,6 +24,12 @@ object ReleaseNotes {
         return if (points.size > maxPoints) shown + "\n\u2026 and more" else shown
     }
 
+    /** The change list as separate points (for the pop-up's What's new card); empty when the release text has no bullets. */
+    fun points(body: String, maxPoints: Int = 6): List<String> {
+        val all = body.replace("\r", "").split("\n").map { it.trim() }.filter { it.startsWith("- ") || it.startsWith("* ") }.map { shorten(clean(it.substring(2)), 130) }
+        return if (all.size > maxPoints) all.take(maxPoints - 1) + "And more, see the release page." else all
+    }
+
     // Removes Markdown marks: **bold**, `code`, [text](link), and a leading "Name:" bold label keeps its words.
     private fun clean(s: String): String = s
         .replace(Regex("\\[([^\\]]*)]\\([^)]*\\)"), "$1")

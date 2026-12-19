@@ -201,6 +201,61 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
         return this
     }
 
+    private var wide = false
+
+    /**
+     * A "What's new" card for the update pop-up: a small heading, then one row per change with a blue check circle,
+     * a bold short title (the words before a colon, if there are any) and the rest in grey. Shown inside a softly lighter panel.
+     */
+    fun withNotes(points: List<String>): TvDialog {
+        if (points.isEmpty()) return this
+        wide = true
+        panel.addView(TextView(act).apply {
+            text = "WHAT'S NEW"; textSize = 11f * scale; letterSpacing = 0.12f
+            setTextColor(0xFF8E8E93.toInt()); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(14); bottomMargin = dp(6) })
+        val card = LinearLayout(act).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            background = GradientDrawable().apply { cornerRadius = dp(16).toFloat(); setColor(if (darkTheme) 0x14FFFFFF else 0x14000000) }
+        }
+        for (p in points) {
+            val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.TOP }
+            // Blue circle with a white tick, drawn in code.
+            row.addView(object : View(act) {
+                override fun onDraw(c: android.graphics.Canvas) {
+                    val pt = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+                    pt.color = 0xFF0A84FF.toInt(); c.drawCircle(width / 2f, height / 2f, width / 2f, pt)
+                    pt.color = Color.WHITE; pt.style = android.graphics.Paint.Style.STROKE; pt.strokeWidth = width * 0.13f
+                    pt.strokeCap = android.graphics.Paint.Cap.ROUND; pt.strokeJoin = android.graphics.Paint.Join.ROUND
+                    val path = android.graphics.Path()
+                    path.moveTo(width * 0.28f, height * 0.52f); path.lineTo(width * 0.44f, height * 0.67f); path.lineTo(width * 0.73f, height * 0.35f)
+                    c.drawPath(path, pt)
+                }
+            }, LinearLayout.LayoutParams(dp(20), dp(20)).apply { topMargin = dp(1); rightMargin = dp(12) })
+            val colon = p.indexOf(": ")
+            val title = if (colon in 3..38) p.substring(0, colon) else ""
+            val body = if (title.isNotEmpty()) p.substring(colon + 2) else p
+            val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
+            if (title.isNotEmpty()) col.addView(TextView(act).apply {
+                text = title; textSize = 14f * scale; setTextColor(if (darkTheme) Color.WHITE else 0xFF1D2736.toInt())
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            })
+            col.addView(TextView(act).apply {
+                text = body; textSize = (if (title.isNotEmpty()) 12.5f else 13.5f) * scale
+                setTextColor(if (title.isNotEmpty()) 0xFF9A9AA2.toInt() else if (darkTheme) 0xFFE6E6EA.toInt() else 0xFF1D2736.toInt())
+                setLineSpacing(0f, 1.05f)
+            })
+            row.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
+            card.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5); bottomMargin = dp(5) })
+        }
+        val sv = object : android.widget.ScrollView(act) {
+            override fun onMeasure(w: Int, h: Int) = super.onMeasure(w, View.MeasureSpec.makeMeasureSpec(dp(250), View.MeasureSpec.AT_MOST))
+        }.apply { addView(card); isVerticalScrollBarEnabled = false }
+        panel.addView(sv, LinearLayout.LayoutParams(-1, -2))
+        return this
+    }
+
     /** A thin progress bar under the text (for downloads). Update it with setProgress. */
     fun withProgress(): TvDialog {
         val track = FrameLayout(act).apply { background = GradientDrawable().apply { cornerRadius = dp(5).toFloat(); setColor(if (darkTheme) 0x33FFFFFF else 0x338191A5) } }
@@ -283,7 +338,7 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
         dlg.window?.apply {
             if (overlay) setType(if (android.os.Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE)
             // Cap width and leave a clear margin so this reads as a dialog, not another full screen.
-            setLayout(minOf((if (kb != null) dp(540) else if (listBox != null || rowMode) dp(380) else dp(430)) * scale, (act.resources.displayMetrics.widthPixels - dp(60)).toFloat()).toInt(), WindowManager.LayoutParams.WRAP_CONTENT)
+            setLayout(minOf((if (kb != null) dp(540) else if (wide) dp(470) else if (listBox != null || rowMode) dp(380) else dp(430)) * scale, (act.resources.displayMetrics.widthPixels - dp(60)).toFloat()).toInt(), WindowManager.LayoutParams.WRAP_CONTENT)
             setGravity(Gravity.CENTER)
             setDimAmount(0.45f)
             // The system keyboard stays hidden unless "Use the Android keyboard instead" is chosen.

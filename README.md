@@ -401,6 +401,12 @@ Pull requests are welcome. Please read [`CLAUDE.md`](CLAUDE.md) first (gotchas s
 ## Changelog
 
 <details open>
+<summary><b>1.5.2</b> — a proper "What's new" card in the update pop-up</summary>
+
+- The update pop-up is now a card: app icon, "Version X is available", and a **What's new** panel with a blue tick for each change (bold title and grey text when a point is written as `Title: text`), then Update now / Later / Skip. Same card in AirPlay TV.
+</details>
+
+<details>
 <summary><b>1.5.1</b> — the update pop-up shows what is new</summary>
 
 - When an update is available, the pop-up now lists **what is new** (a short list taken from the GitHub release notes), in the launcher and in AirPlay TV. Write the release notes as a list of `- points`; the first six are shown.

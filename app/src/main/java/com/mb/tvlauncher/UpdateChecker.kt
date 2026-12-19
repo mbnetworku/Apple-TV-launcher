@@ -113,9 +113,12 @@ object UpdateChecker {
     // The pop-up: update now, later, or skip this version for good.
     fun showPrompt(activity: android.app.Activity, info: Info) {
         // A short "What's new" list taken from the release notes on GitHub.
-        val notes = com.mb.airplay.ReleaseNotes.whatsNew(info.notes)
-        com.mb.airplay.TvDialog(activity, "Update available: version ${info.version}" + if (info.pre) " (beta)" else "",
-            "You have version ${currentVersion(activity)}." + if (notes.isNotEmpty()) "\n\nWhat's new in ${info.version}:\n$notes" else "")
+        val pts = com.mb.airplay.ReleaseNotes.points(info.notes)
+        val plain = if (pts.isEmpty()) com.mb.airplay.ReleaseNotes.whatsNew(info.notes) else ""   // no bullets: first paragraph as text
+        com.mb.airplay.TvDialog(activity, "Version ${info.version} is available" + if (info.pre) " (beta)" else "",
+            "You have ${currentVersion(activity)}." + if (plain.isNotEmpty()) "\n\n$plain" else "")
+            .withAppIcon(try { activity.packageManager.getApplicationIcon(activity.packageName) } catch (e: Exception) { null })
+            .withNotes(pts)
             .button("Update now", primary = true) { startInstall(activity, info) }
             .button("Later")
             .button("Skip this version") {
