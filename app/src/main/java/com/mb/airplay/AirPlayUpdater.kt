@@ -96,6 +96,7 @@ object AirPlayUpdater {
             "You have ${current(activity)}." + if (plain.isNotEmpty()) "\n\n$plain" else "")
             .withAppIcon(try { activity.packageManager.getApplicationIcon(activity.packageName) } catch (e: Exception) { null })
             .withNotes(pts)
+            .glass()
             .button("Update now", primary = true) { startInstall(activity, info) }
             .button("Later")
             .button("Skip this version") { Prefs.setUpdateSkip(activity, info.tag) }

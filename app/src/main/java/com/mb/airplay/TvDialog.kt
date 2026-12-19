@@ -202,6 +202,51 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
     }
 
     private var wide = false
+    private var glass = false
+
+    /** Glass look like the Control Center: the screen behind is blurred inside the card, with a dark tint, a gloss on top and a thin bright edge. */
+    fun glass(): TvDialog { glass = true; return this }
+
+    // Paints the blurred picture of the screen so that it lines up with where the card really is on the screen.
+    private class GlassBackdrop(val panel: View, val bmp: android.graphics.Bitmap, val sw: Int, val sh: Int) : android.graphics.drawable.Drawable() {
+        private val p = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+        private val dst = android.graphics.Rect(0, 0, sw, sh)
+        private val clip = android.graphics.Path()
+        var radius = 0f
+        override fun draw(c: android.graphics.Canvas) {
+            val loc = IntArray(2); panel.getLocationOnScreen(loc)
+            clip.reset(); clip.addRoundRect(android.graphics.RectF(bounds), radius, radius, android.graphics.Path.Direction.CW)
+            c.save(); c.clipPath(clip); c.translate(-loc[0].toFloat(), -loc[1].toFloat()); c.drawBitmap(bmp, null, dst, p); c.restore()
+        }
+        override fun setAlpha(a: Int) { p.alpha = a }
+        override fun setColorFilter(f: android.graphics.ColorFilter?) { p.colorFilter = f }
+        @Suppress("DEPRECATION") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+    }
+
+    // A soft blur of the screen: shrink it a lot, then smooth it twice (a simple box blur on the small picture).
+    private fun blurredScreen(): android.graphics.Bitmap? = runCatching {
+        val a = act as? android.app.Activity ?: return null
+        val decor = a.window.decorView
+        val sw = decor.width.coerceAtLeast(1); val sh = decor.height.coerceAtLeast(1)
+        val w = sw / 12 + 1; val h = sh / 12 + 1
+        val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp); c.scale(w.toFloat() / sw, h.toFloat() / sh); decor.draw(c)
+        val px = IntArray(w * h); bmp.getPixels(px, 0, w, 0, 0, w, h)
+        val tmp = IntArray(w * h)
+        repeat(3) {
+            for (horizontal in booleanArrayOf(true, false)) {
+                val (src, out) = if (horizontal) px to tmp else tmp to px
+                val len = if (horizontal) w else h; val lines = if (horizontal) h else w
+                for (l in 0 until lines) for (i in 0 until len) {
+                    var r = 0; var g = 0; var b = 0; var n = 0
+                    for (k in -2..2) { val j = (i + k).coerceIn(0, len - 1); val v = if (horizontal) src[l * w + j] else src[j * w + l]; r += v shr 16 and 255; g += v shr 8 and 255; b += v and 255; n++ }
+                    val o = (255 shl 24) or (r / n shl 16) or (g / n shl 8) or (b / n)
+                    if (horizontal) out[l * w + i] = o else out[i * w + l] = o
+                }
+            }
+        }
+        bmp.setPixels(px, 0, w, 0, 0, w, h); bmp
+    }.getOrNull()
 
     /**
      * A "What's new" card for the update pop-up: a small heading, then one row per change with a blue check circle,
@@ -217,7 +262,7 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
         val card = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(10), dp(14), dp(10))
-            background = GradientDrawable().apply { cornerRadius = dp(16).toFloat(); setColor(if (darkTheme) 0x14FFFFFF else 0x14000000) }
+            background = GradientDrawable().apply { cornerRadius = dp(16).toFloat(); setColor(if (darkTheme) 0x1FFFFFFF else 0x14000000); setStroke(maxOf(1, dp(1)), if (darkTheme) 0x22FFFFFF else 0x11000000) }
         }
         for (p in points) {
             val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.TOP }
@@ -225,7 +270,9 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
             row.addView(object : View(act) {
                 override fun onDraw(c: android.graphics.Canvas) {
                     val pt = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-                    pt.color = 0xFF0A84FF.toInt(); c.drawCircle(width / 2f, height / 2f, width / 2f, pt)
+                    pt.shader = android.graphics.LinearGradient(0f, 0f, 0f, height.toFloat(), 0xFF4DA3FF.toInt(), 0xFF0A6CFF.toInt(), android.graphics.Shader.TileMode.CLAMP)
+                    c.drawCircle(width / 2f, height / 2f, width / 2f, pt); pt.shader = null
+                    pt.color = 0x55FFFFFF; c.drawOval(android.graphics.RectF(width * 0.16f, height * 0.04f, width * 0.84f, height * 0.5f), pt)
                     pt.color = Color.WHITE; pt.style = android.graphics.Paint.Style.STROKE; pt.strokeWidth = width * 0.13f
                     pt.strokeCap = android.graphics.Paint.Cap.ROUND; pt.strokeJoin = android.graphics.Paint.Join.ROUND
                     val path = android.graphics.Path()
@@ -334,6 +381,17 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
 
     fun show(): TvDialog {
         panel.addView(buttons, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+        if (glass && darkTheme) {
+            val shot = blurredScreen()
+            val layers = ArrayList<android.graphics.drawable.Drawable>()
+            val dm = act.resources.displayMetrics
+            if (shot != null) layers.add(GlassBackdrop(panel, shot, dm.widthPixels, dm.heightPixels).apply { radius = dp(28).toFloat() })
+            layers.add(GradientDrawable().apply { setColor(0x9914141A.toInt()); cornerRadius = dp(28).toFloat() })
+            // Gloss: a soft white sheen over the top of the card, fading out.
+            layers.add(GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x30FFFFFF, 0x00FFFFFF, 0x00FFFFFF)).apply { cornerRadius = dp(28).toFloat() })
+            layers.add(GradientDrawable().apply { setColor(Color.TRANSPARENT); cornerRadius = dp(28).toFloat(); setStroke(maxOf(1, dp(1)), 0x44FFFFFF) })
+            panel.background = android.graphics.drawable.LayerDrawable(layers.toTypedArray())
+        }
         dlg.setContentView(panel)
         dlg.window?.apply {
             if (overlay) setType(if (android.os.Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE)
