@@ -112,15 +112,10 @@ object UpdateChecker {
 
     // The pop-up: update now, later, or skip this version for good.
     fun showPrompt(activity: android.app.Activity, info: Info) {
-        // First paragraph only; if it is long, cut at the end of a sentence or word and add "..." (never mid-word).
-        val firstPara = info.notes.trim().replace("\r", "").substringBefore("\n\n")
-        val notes = if (firstPara.length <= 260) firstPara else {
-            val cut = firstPara.take(260)
-            val end = maxOf(cut.lastIndexOf(". "), cut.lastIndexOf(','))
-            (if (end > 120) cut.substring(0, end + 1) else cut.substringBeforeLast(' ')) + (if (end > 120 && cut[end] == '.') "" else "\u2026")
-        }
+        // A short "What's new" list taken from the release notes on GitHub.
+        val notes = com.mb.airplay.ReleaseNotes.whatsNew(info.notes)
         com.mb.airplay.TvDialog(activity, "Update available: version ${info.version}" + if (info.pre) " (beta)" else "",
-            "You have version ${currentVersion(activity)}." + if (notes.isNotEmpty()) "\n\n$notes" else "")
+            "You have version ${currentVersion(activity)}." + if (notes.isNotEmpty()) "\n\nWhat's new in ${info.version}:\n$notes" else "")
             .button("Update now", primary = true) { startInstall(activity, info) }
             .button("Later")
             .button("Skip this version") {

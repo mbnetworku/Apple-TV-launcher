@@ -377,7 +377,7 @@ Release builds are signed with the debug key so a new build installs over the ol
 ## Publishing a release (beta first, then production)
 
 1. Raise `versionCode` and `versionName` in `app/build.gradle.kts` **and the same two numbers in `airplay-app/build.gradle.kts`**. Build both flavors plus `gradle :airplay-app:assembleRelease`, and name the files **`AppleTVHome.apk`** (modern), **`AppleTVHome-Legacy.apk`** (legacy) and **`AirPlayTV.apk`** (AirPlay-only app). The launcher's updater picks by the word "legacy"; AirPlay TV's updater looks for `AirPlayTV*.apk` on the same release.
-2. **Beta:** `gh release create vX.Y.Z AppleTVHome.apk AppleTVHome-Legacy.apk --prerelease --notes "..."`. Only devices on the *Beta* channel see it.
+2. **Beta:** `gh release create vX.Y.Z AppleTVHome.apk AppleTVHome-Legacy.apk --prerelease --notes "..."`. Only devices on the *Beta* channel see it. Write the notes as a list of `- points`: the update pop-up shows the first six as "What's new".
 3. Try it on a TV (Settings → Software update → Beta → Check now).
 4. **Production:** `gh release edit vX.Y.Z --prerelease=false --latest`. Devices on *Production* now offer it.
 
@@ -401,6 +401,12 @@ Pull requests are welcome. Please read [`CLAUDE.md`](CLAUDE.md) first (gotchas s
 ## Changelog
 
 <details open>
+<summary><b>1.5.1</b> — the update pop-up shows what is new</summary>
+
+- When an update is available, the pop-up now lists **what is new** (a short list taken from the GitHub release notes), in the launcher and in AirPlay TV. Write the release notes as a list of `- points`; the first six are shown.
+</details>
+
+<details>
 <summary><b>1.5.0</b> — glass Control Center with Edit Tiles, animations, StandBy, glossy icons, new pop-ups, simpler AirPlay screen, YouTube cast</summary>
 
 - **Control Center redesigned:** full-screen blur behind it, glass pill tiles with a white edge, solid white when selected. **Edit Tiles** (OK changes a tile's size, hold OK moves it, hold OK on *Done* resets). The Bluetooth tile lists your paired devices.

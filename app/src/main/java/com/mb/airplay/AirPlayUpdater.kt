@@ -90,10 +90,9 @@ object AirPlayUpdater {
     }
 
     fun showPrompt(activity: Activity, info: Info) {
-        val first = info.notes.trim().replace("\r", "").substringBefore("\n\n")
-        val notes = if (first.length <= 220) first else first.take(220).substringBeforeLast(' ') + "\u2026"
+        val notes = ReleaseNotes.whatsNew(info.notes)   // a short "What's new" list from the GitHub release
         TvDialog(activity, "Update available: version ${info.version}" + if (info.pre) " (beta)" else "",
-            "You have version ${current(activity)}." + if (notes.isNotEmpty()) "\n\n$notes" else "")
+            "You have version ${current(activity)}." + if (notes.isNotEmpty()) "\n\nWhat's new in ${info.version}:\n$notes" else "")
             .button("Update now", primary = true) { startInstall(activity, info) }
             .button("Later")
             .button("Skip this version") { Prefs.setUpdateSkip(activity, info.tag) }

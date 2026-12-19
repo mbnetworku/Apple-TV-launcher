@@ -16,8 +16,8 @@ android {
         externalNativeBuild { cmake { cppFlags += "-std=c++14"; arguments += "-DANDROID_STL=c++_shared" } }
         // Same numbers as the launcher release it is published with (AirPlayTV.apk is attached to the same GitHub release),
         // so the app can compare its version with the release tag. Keep these equal to app/build.gradle.kts.
-        versionCode = 180
-        versionName = "1.5.0"
+        versionCode = 181
+        versionName = "1.5.1"
     }
     // The AirPlay screens and receiver live in the launcher's source folder; this app builds the very same files.
     sourceSets { getByName("main") { java.srcDir("../app/src/main/java/com/mb/airplay") } }
