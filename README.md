@@ -320,12 +320,7 @@ Like any website visit, GitHub and YouTube can see your TV's public IP address w
 
 The **AirPlay TV** app asks for a smaller set: internet and network state, Wi-Fi state and multicast, display over other apps, wake lock, foreground service, start at boot, notifications and install packages (for its own updates). It has no Bluetooth, location, storage, usage or accessibility access.
 
-<details>
-<summary><b>Technical names</b> (for developers)</summary>
-
-The full lists are in [`app/src/main/AndroidManifest.xml`](app/src/main/AndroidManifest.xml) and [`airplay-app/src/main/AndroidManifest.xml`](airplay-app/src/main/AndroidManifest.xml). The only web addresses in the code are `api.github.com/repos/mbnetworku/Apple-TV-launcher/releases`, `raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/pictures/` and `www.youtube.com` (`/results` for the title lookup, `/watch` and `/tv` to open a video in the TV's YouTube app). The helper reads window content only for a few seconds after `PowerService.start(job)` or `PowerService.expectInstall()`.
-
-</details>
+**Android permission names, every web address in the code and the full manifest lists** are in [TECHNICAL.md](TECHNICAL.md#permissions).
 
 ---
 
@@ -388,62 +383,9 @@ Good to know:
 
 # For developers
 
-Everything above is written for people who just want to use it. Below is the technical part.
+All the technical details (architecture, files, preferences, network requests, permissions by name, AirPlay stack, building from source, release steps and testing on a TV) are in **[TECHNICAL.md](TECHNICAL.md)**.
 
-## How it is built
-
-- **Kotlin**, no AndroidX (keeps it light for 1–2 GB boxes), views built in code, plus a **native AirPlay receiver** (RPiPlay, libplist, fdk-aac) through JNI.
-- **Two flavors** from one code base: `modern` (minSdk 29, targetSdk 34) and `legacy` (minSdk 21, targetSdk 22). Both share the package `com.mb.appletvlauncher`, so install only one.
-- **One look everywhere:** pop-ups are `TvDialog` (glass card, lists, ticks, text entry with the built-in `LKeyboard`), messages are `LToast`, rows are `SettingsActivity.row()`.
-- **No servers:** updates come from GitHub Releases, wallpapers from `pictures/index.json`.
-
-## Project layout
-
-| Path | What is in it |
-|---|---|
-| `app/src/main/java/com/mb/tvlauncher/` | Launcher: `MainActivity` (home, Control Center, Recents, search), `SettingsActivity` (all settings pages), `PowerService` (helper), `UpdateChecker`, `InstallResultReceiver`, `WallpaperView`, `LToast`, `StatusIcon`, `DisplayScale` |
-| `app/src/main/java/com/mb/airplay/` | AirPlay receiver UI and logic, plus `TvDialog` and `LKeyboard` shared by the whole app |
-| `app/src/main/cpp/`, `rpiplay/`, `libplist/` | Native AirPlay code |
-| `app/src/main/assets/wallpapers/`, `pictures/` | Built-in wallpapers and downloadable ones |
-| `VolumeBar/`, `DeveloperMode-TV/` | Two small separate apps |
-| `tools/`, `docs/` | Set-up script, screenshots |
-| [`CLAUDE.md`](CLAUDE.md) | Gotchas, test method and release steps for contributors and AI coding tools |
-
-## Build from source
-
-Needs **JDK 17**, **Gradle 8.7**, Android SDK **platform 34** and **build-tools 34.0.0**, **NDK 26.1.10909125**, **CMake 3.22.1**.
-
-```powershell
-git clone https://github.com/mbnetworku/Apple-TV-launcher.git
-cd Apple-TV-launcher
-# create local.properties with:  sdk.dir=<path to your Android SDK>
-gradle assembleModernRelease     # Android 10+    -> app/build/outputs/apk/modern/release/
-gradle assembleLegacyRelease     # Android 5 to 9 -> app/build/outputs/apk/legacy/release/
-```
-
-Release builds are signed with the debug key so a new build installs over the old one and keeps your settings.
-
-## Publishing a release (beta first, then production)
-
-1. Raise `versionCode` and `versionName` in `app/build.gradle.kts` **and the same two numbers in `airplay-app/build.gradle.kts`**. Build both flavors plus `gradle :airplay-app:assembleRelease`, and name the files **`AppleTVHome.apk`** (modern), **`AppleTVHome-Legacy.apk`** (legacy) and **`AirPlayTV.apk`** (AirPlay-only app). The launcher's updater picks by the word "legacy"; AirPlay TV's updater looks for `AirPlayTV*.apk` on the same release.
-2. **Beta:** `gh release create vX.Y.Z AppleTVHome.apk AppleTVHome-Legacy.apk --prerelease --notes "..."`. Only devices on the *Beta* channel see it. Write the notes as a list of `- points`: the update pop-up shows the first six as "What's new".
-3. Try it on a TV (Settings → Software update → Beta → Check now).
-4. **Production:** `gh release edit vX.Y.Z --prerelease=false --latest`. Devices on *Production* now offer it.
-
-How the channels work: *Production* reads `releases/latest` (GitHub ignores pre-releases there). *Beta* reads the 10 newest releases and takes the highest version. A test (debuggable) build starts on Beta, a release build on Production.
-
-## Performance and 4K
-
-Measured on a low-end box (Android 12, 2 GB RAM, 32-bit ARM, Mali GPU), where the GPU, not the CPU, is the limit:
-
-- The slow wallpaper zoom runs in small steps (4 per second idle, 20 per second for 5 minutes after a key press so the GPU clock stays up).
-- No separate full-screen dimming layer (the wallpaper dims itself); each tile keeps one permanent GPU layer.
-- Result: **median frame 26 ms → 15 ms** browsing, **9–11 ms (about 60 fps)** between rows since 1.4.3.
-- **720p, 1080p, 4K:** sizes derive from the real screen height (the layout is always 540 dp tall), so the same layout is used at every resolution.
-
-## Contributing
-
-Pull requests are welcome. Please read [`CLAUDE.md`](CLAUDE.md) first (gotchas such as never committing personal data, and the rule to test installs through a file manager on boxes whose operator app deletes adb installs), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) and [SECURITY.md](SECURITY.md).
+Pull requests are welcome. Please read [`CLAUDE.md`](CLAUDE.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) and [SECURITY.md](SECURITY.md) first.
 
 ---
 
