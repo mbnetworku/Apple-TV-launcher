@@ -1,6 +1,6 @@
 # Apple TV Home: technical guide
 
-For developers and technical users. If you only want to use the launcher, the [README](../README.md) is all you need.
+For developers and technical users. If you only want to use the launcher, the [README](../README.md) is all you need, and the full guide for users is [USER-GUIDE.md](USER-GUIDE.md).
 
 **Contents:** [Overview](#overview) · [Project layout](#project-layout) · [Repository map](#repository-map) · [Architecture](#architecture) · [Data and preferences](#data-and-preferences) · [Network and privacy](#network-and-privacy) · [Permissions](#permissions) · [AirPlay stack](#airplay-stack) · [Update system](#update-system) · [Build](#build-from-source) · [Release flow](#publishing-a-release) · [Testing on a TV](#testing-on-a-tv) · [Performance](#performance-and-4k) · [Gotchas](#gotchas) · [Contributing](#contributing)
 
@@ -144,7 +144,7 @@ Release builds are signed with the debug key so a new build installs over the ol
 3. **Beta first:** `gh release create vX.Y.Z AppleTVHome.apk AppleTVHome-Legacy.apk AirPlayTV.apk --prerelease --notes-file notes.md`. Only devices on the Beta channel see it.
 4. Try it (Settings → Software update → Beta → Check now).
 5. **Production:** `gh release edit vX.Y.Z --prerelease=false --latest`. The Downloader codes follow `releases/latest`.
-6. Add an entry at the top of [`CHANGELOG.md`](CHANGELOG.md) and copy the newest entry into the README "Changelog" section. Keep `CLAUDE.md` current.
+6. Add an entry at the top of [`CHANGELOG.md`](CHANGELOG.md) and copy the newest entry into the "Changelog" section of [`USER-GUIDE.md`](USER-GUIDE.md). Keep `CLAUDE.md` current.
 
 Downloader codes: `4762958` Modern, `1004013` Legacy, `9658857` AirPlay TV (aftv.news short links to `releases/latest/download/<file>`). `DeveloperMode-TV` is released on its own tag `devmode-v2.0` with `--latest=false`.
 

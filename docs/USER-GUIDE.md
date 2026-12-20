@@ -1,0 +1,414 @@
+<div align="center">
+
+[⬅ Back to the short README](../README.md)
+
+<img src="screenshots/home.jpg" width="100%" alt="Apple TV Home on a TV box">
+
+# Apple TV Home: full user guide
+
+### The calm, Apple TV-style home screen for your Android TV box
+
+A frosted dock, slow moving wallpapers, a Control Center, search, **profiles for the whole family**, **AirPlay from your iPhone** and updates that install themselves.
+**No ads. No account. No tracking.**
+
+[![Latest release](https://img.shields.io/github/v/release/mbnetworku/Apple-TV-launcher?label=latest&color=0A84FF)](https://github.com/mbnetworku/Apple-TV-launcher/releases/latest)
+![Android 5 and newer](https://img.shields.io/badge/Android-5%20%E2%86%92%2014-3DDC84)
+![Licence](https://img.shields.io/badge/licence-MIT%20%2B%20GPL--3.0%20(AirPlay)-lightgrey)
+
+**[Get it](#get-it-in-3-steps)** · **[What you get](#what-you-get)** · **[Set up](#first-time-checklist)** · **[Remote](#using-it-with-the-remote)** · **[Profiles](#profiles-one-tv-many-people)** · **[AirPlay](#airplay-show-your-iphone-on-the-tv)** · **[Settings](#a-tour-of-settings)** · **[Updates](#updates)** · **[Privacy](#privacy-and-permissions)** · **[Help and bug reports](#troubleshooting)** · **[Developers](#for-developers)**
+
+</div>
+
+---
+
+## Get it in 3 steps
+
+No computer needed. Everything happens on the TV with the free **Downloader** app.
+
+<div align="center">
+
+| 1️⃣ Install **Downloader** | 2️⃣ Open it and type your code | 3️⃣ Press **Install** |
+|:---:|:---:|:---:|
+| Free in the [**Play Store**](https://play.google.com/store/apps/details?id=com.esaba.downloader) (by AFTVnews) | Pick the code for your box below | Then press Home and choose **Apple TV Home → Always** |
+
+</div>
+
+<table align="center">
+<tr>
+<td align="center" width="300"><b>Android 10 or newer</b><br><sub>Modern app, for most boxes</sub><br><h1><code>4762958</code></h1><a href="https://aftv.news/4762958">aftv.news/4762958</a></td>
+<td align="center" width="300"><b>Android 5 to 9</b><br><sub>Legacy app, for older boxes</sub><br><h1><code>1004013</code></h1><a href="https://aftv.news/1004013">aftv.news/1004013</a></td>
+</tr>
+<tr>
+<td align="center" colspan="2"><b>📡 Only want AirPlay? No launcher, Android 5 or newer</b><br><sub>the separate <b>AirPlay TV</b> app</sub><br><h1><code>9658857</code></h1><a href="https://aftv.news/9658857">aftv.news/9658857</a></td>
+</tr>
+</table>
+
+*Not sure which Android you have?* Try the first code. If the installer says "older SDK", use the second. Or look in the TV's *Settings → About*.
+
+> Prefer links? Direct downloads: [**Modern**](https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AppleTVHome.apk) · [**Legacy**](https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AppleTVHome-Legacy.apk) · [**AirPlay TV**](https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AirPlayTV.apk) · [All releases](https://github.com/mbnetworku/Apple-TV-launcher/releases)
+
+| File | For | Choose it when |
+|---|---|---|
+| **`AppleTVHome.apk`** (Modern) | Android 10 to 14 | Most people want this one |
+| **`AppleTVHome-Legacy.apk`** | Android 5 to 9 | An older box |
+| **`AirPlayTV.apk`** | Android 5 or newer | You only want AirPlay and keep your own home screen |
+
+Both launcher files have the same features, and the in-app updater always picks the right one. Then spend five minutes on the [first-time checklist](#first-time-checklist).
+
+<details>
+<summary><b>Other ways to install</b> (USB stick, computer, whole-box set-up, going back)</summary>
+
+**No Play Store on your box?** Copy the file to a USB stick, open it with any file manager on the TV and press **Install**. The TV asks once to allow installs from outside the Play Store.
+
+**From a computer (adb).**
+```powershell
+adb connect <TV_IP>:5555
+adb install -r AppleTVHome.apk
+```
+Some operator boxes automatically delete apps installed this way. If it disappears seconds later, install it with Downloader or a file manager instead.
+
+**Guided set-up of a whole box.** [SETUP-ANDROID-12-TV-BOX.md](SETUP-ANDROID-12-TV-BOX.md) walks through an Android 12 box (without root). [SETUP-NEW-BOX.md](SETUP-NEW-BOX.md) is the one-command version for a rooted older box.
+
+**Want your old home screen back?** Uninstall Apple TV Home. If you switched the old launcher off, switch it on again in the TV's *Apps* settings.
+
+</details>
+
+---
+
+## What you get
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 🏠 A calm home screen
+A frosted dock with your favourite apps, every app on **Down**, a big logo for the selected app, light or dark look and 17 wallpapers that move slowly.
+
+### 🎛️ Control Center
+Glass tiles over a blurred home screen: Power Off, network, sound, Bluetooth, Sleep Timer, TV input, search, AirPlay, Recent apps, StandBy and **Profile**. **Edit Tiles** makes each one a round button, a wide pill or a big square and lets you move it.
+
+### 👪 Profiles
+Each person gets their own home screen, app order, hidden apps, wallpaper and settings, with a picture, a colour and an optional link to a Google account that is already on the TV.
+
+### 🔔 Update bell
+A small bell appears at the top only when a new version is waiting, and a red dot marks **Software update** in Settings. Nothing new, nothing shown.
+
+</td>
+<td width="50%" valign="top">
+
+### 📺 AirPlay built in
+Mirror an iPhone, iPad or Mac, cast videos, and **cast YouTube from the YouTube app**. Nothing else to install. Also available as a [separate app](#only-want-airplay-get-airplay-tv).
+
+### 🎞️ Animations and StandBy
+Aurora, Sunset waves, Nebula and Ocean glow wallpapers, a **StandBy** clock screen (also the screensaver) and soft opening animations.
+
+### 🔍 Search and recent apps
+Type a few letters and apps filter instantly. Recent apps are phone-style cards: **OK** opens, **hold OK** closes, **Down** clears all.
+
+### 🔄 Updates that install themselves
+A pop-up shows **what is new**, then **Update now** downloads and, with the helper on, presses Android's **Install** for you.
+
+### 🧹 Apps and storage
+Every app with its size. Force stop, clear cache or data, hide, uninstall or disable, all from the launcher.
+
+</td>
+</tr>
+</table>
+
+<p align="center">
+  <img src="screenshots/all-apps.jpg" width="48%" alt="All apps">
+  <img src="screenshots/spotlight.jpg" width="48%" alt="Search">
+</p>
+<p align="center">
+  <img src="screenshots/control-center-settings.jpg" width="48%" alt="Control Center settings">
+  <img src="screenshots/settings-home.jpg" width="48%" alt="Settings">
+</p>
+
+**Also in the box:** glossy or flat app icons · **Screen resolution** page that finds the best mode your screen offers · sound effects from the launcher, from the TV or off · show or hide every top-bar button · rename the TV · pop-up size · Production and Beta update channels.
+
+> **Good to know (Android 10 and newer):** Android no longer lets an app switch Wi-Fi off or reconnect saved networks by itself. Apple TV Home still lists networks, shows the connection and lets you join a new one with a password. Switching Wi-Fi off and saved networks open the TV's own screen.
+
+---
+
+## First-time checklist
+
+Open Apple TV Home once, then tick these off:
+
+- [ ] **Make it your Home app.** Press Home and choose **Apple TV Home → Always**.
+- [ ] **Turn on the helper.** *Settings → Accessibility → Apple TV Home Sleep → On.* It makes **Power Off** and **Sleep Timer** work, closes Android's "App isn't available" box, presses **Install** when you update, and presses Android's buttons when *you* choose *Force stop / Clear data / Disable*. (See [Privacy](#privacy-and-permissions).)
+- [ ] **Allow AirPlay pop-ups over apps.** *Settings → Apps → Apple TV Home → Display over other apps → Allow*, so "Allow this device?" shows even while you watch YouTube.
+- [ ] **Allow Recent apps.** The first time, it asks you to switch on *Usage access*.
+- [ ] **Allow location** (only if you want the Wi-Fi list). Android hides Wi-Fi names from apps without it.
+- [ ] **Choose a profile.** On the first start the launcher offers to set up profiles. Skip it if you are the only user.
+
+> Android turns the helper off after an app update. If **Power Off** stops working, switch it on again. A computer user can stop this for good (see [Troubleshooting](#troubleshooting)).
+
+---
+
+## Using it with the remote
+
+| Press | On | What happens |
+|---|---|---|
+| **OK** | an app | Opens it |
+| **Hold OK** | an app | Menu: **Move**, **Hide**, **Uninstall** |
+| **Down** | the dock | Shows **All apps**. **Up** goes back |
+| **Menu** | home | Opens the **Control Center** |
+| **Source / Input** | anywhere | The TV's input list (HDMI and more) |
+| **Back** | anywhere | One step back, or closes a pop-up |
+| **Top-right buttons** | home | Update bell (only when needed) · Profile · Input · Network · Recent apps · Clock · Control Center · Settings |
+
+While a pop-up is open the home screen behind it is locked, so the arrow keys only move inside the pop-up. A USB mouse works too: click, or press and drag an app to move it.
+
+---
+
+## Profiles: one TV, many people
+
+Turn it on in **Settings → Profiles** (the launcher also offers it on the first start).
+
+1. **Add person:** type a name, pick a picture, pick a colour.
+2. **Pick a picture** from drawn icons (boy, girl, man, woman, family, car, paw, star, heart, rocket, game, music, crown, camera), the first letter of the name, or **your own photo** from the TV's storage.
+3. **Link a Google account (optional):** choose one that is already signed in on the TV (Android's own account picker), or add one on the TV's own Google screen. **Apple TV Home never asks for or sees a password.** It only remembers the account's name.
+4. **Switch** from the avatar at the top of the home screen or the **Profile** tile in the Control Center. Rename, change picture, colour or account, or delete a person in **Settings → Profiles**.
+
+Each profile keeps its own app order, hidden apps, wallpaper, clock, Control Center layout and look. AirPlay, the helper and background services use the first profile's settings. Hide the avatar button in **Settings → Top bar**.
+
+---
+
+## AirPlay: show your iPhone on the TV
+
+1. Put the phone and the TV on the **same Wi-Fi or network**.
+2. On the iPhone open **Control Center → Screen Mirroring** and pick **AirPlay TV**.
+3. The TV asks **"Allow this device?"**. Press OK.
+
+Change the TV's name, add a password or switch the approval question off in **Settings → AirPlay**. The first switch there turns **AirPlay on or off**. When it is off, the TV is hidden from iPhones and Macs.
+
+### ▶ YouTube from your iPhone
+
+In the **YouTube** app on the iPhone tap the **cast icon** (a screen with Wi-Fi waves, *not* the AirPlay icon) and pick **AirPlay TV**. The TV opens its **own YouTube app** with that video, like a Chromecast, so ads and controls work normally, and you can pause, play and seek from the phone.
+
+- It uses YouTube's own cast system (DIAL), so it needs the TV's YouTube app (`com.google.android.youtube.tv`) and both devices on the same network.
+- YouTube's own **AirPlay button** cannot send a video to this TV (it needs AirPlay 2 video). Use the cast icon, or mirror the whole screen from Control Center.
+- **Settings → AirPlay → YouTube from iPhone** switches the helper that watches for YouTube on AirPlay. With it **off**, Photos and Safari can still send a video to the TV as a link, but YouTube cannot.
+
+### 📡 Only want AirPlay? Get "AirPlay TV"
+
+A **separate small app** with the same AirPlay features and nothing else: **[AirPlayTV.apk](https://github.com/mbnetworku/Apple-TV-launcher/releases/latest/download/AirPlayTV.apk)** (about 7 MB, Android 5 or newer). In **Downloader** type **`9658857`**.
+
+- Same AirPlay: mirroring, cast videos, name, password, approval, on/off, *Fit / Fill the TV*, Play/Pause from the TV remote, and drop-out when the phone locks.
+- Runs quietly in the background (a small "AirPlay is on" notice), starts with the TV and **does not change your home screen**.
+- Open **AirPlay TV** once and allow *Display over other apps* so "Allow this device?" can show.
+- **Updates:** *Settings → Software update* inside the app checks GitHub (Production or Beta), shows what is new and installs the new version.
+- **Use only one of them on a TV.** The launcher already contains AirPlay.
+
+**Full-screen videos.** Mirroring shows your phone's screen. Turn the phone sideways, or press **OK** on the TV remote while mirroring, to switch between **Fit** (the whole phone screen) and **Fill** (the picture fills the TV).
+
+**Pause from the TV.** The remote's **Play/Pause**, Next and Previous keys go to the phone's player. It works with apps that answer that channel (for example Music); some apps, YouTube among them, ignore it.
+
+**Locked phone.** If you lock the phone while mirroring, the TV notices after about 10 seconds, closes the mirror screen and is ready again.
+
+✅ Works: screen mirroring with sound, and videos from apps that send plain files or HLS.
+❌ Does not work: Netflix, Apple TV+ and other copy-protected video. They refuse AirPlay on any unofficial receiver.
+
+---
+
+## A tour of Settings
+
+| Page | What you can do |
+|---|---|
+| **Profiles** | Add, switch, rename, change picture or colour, link a Google account, delete |
+| **Network** | See the connection, list nearby Wi-Fi, join a network, IP address, gateway and DNS |
+| **Bluetooth** | Pair, forget and see devices |
+| **AirPlay** | On/off, name, password, approval, always-allowed devices, mirror picture, YouTube from iPhone, software update |
+| **Home screen** | Icon size, favourite apps, start-up input, wallpaper (moving ones on top, your pictures below) |
+| **Appearance** | Light or dark, app icon style (glossy or flat), pop-up size |
+| **Animations** | Moving wallpaper, animation speed, panel and pop-up animations, StandBy background and screensaver |
+| **Control Center** | Switch tiles on or off, add your own shortcuts, live preview |
+| **Top bar** | Show or hide each button, including Profile |
+| **Sound** | Sound effects drop-down: **Launcher tick**, **TV system sound** or **Off** |
+| **Date and time** | 12 or 24 hours, time zone display, link to the TV's own date screen |
+| **Storage and speed** | Free space, every app with its size, memory boost |
+| **System** | **Screen resolution**, and shortcuts to the TV's Display, Apps, Language, Accessibility and About screens |
+| **About this TV** | Rename the TV, model, hardware, Android version, build, storage, RAM, uptime |
+| **Software update** | Check now, Production or Beta channel, automatic check. Shows **Update available** with a red dot when one is waiting |
+
+**Sound effects.** *Launcher tick* uses the launcher's own soft sound and turns Android's click sounds off. *TV system sound* turns Android's click sounds on. *Off* is silent. Android asks you once to allow this change ("One more step"); a computer user can grant it with `adb shell appops set com.mb.appletvlauncher WRITE_SETTINGS allow`.
+
+**Screen resolution.** Shows what the screen is showing now, finds the biggest mode it supports, lists all modes and can pick the best one automatically. It applies to the launcher's own windows. The system-wide mode stays in the TV's own Display settings.
+
+### The app menu (Settings → Storage and speed → Storage → Apps and app data)
+Press **OK** on any app:
+
+| Action | What it does |
+|---|---|
+| **Open app info** | Android's own page for the app |
+| **Force stop · Clear cache · Clear data** | Done for you: the helper presses the button on Android's page, then returns here |
+| **Disable / Enable** | For **system apps** (Android does not offer Disable for apps you downloaded) |
+| **Hide / Show on home screen** | The launcher's own way to tidy up, works for every app |
+| **Uninstall** | Android asks you to confirm (not for system apps) |
+
+---
+
+## Updates
+
+The launcher checks GitHub about every 6 hours (switch it off in *Settings → Software update*). When a new version is out:
+
+1. A **bell with a red dot** appears at the top, and *Settings → Software update* reads **Update available**.
+2. The pop-up is a glass card with the app icon, **"Version X is available"** and a **What's new** list. Choose **Update now**, **Later** or **Skip**.
+3. **Update now** downloads with a progress bar and opens Android's installer. With the helper on, the launcher presses **Install** for you (only for five minutes after you chose *Update now*, and never "Install anyway").
+
+| Channel | You get | For |
+|---|---|---|
+| **Production** | Only releases finished and published for everyone | Everyone |
+| **Beta** | Also test releases, before everyone else | People who like to try new things first |
+
+Change it in **Settings → Software update → Update channel**. **New wallpapers:** *Settings → Home screen → Wallpaper → Get new wallpapers* downloads new pictures listed in [`pictures/index.json`](../pictures/index.json).
+
+---
+
+## Privacy and permissions
+
+**Short answer: Apple TV Home has no ads, no account, no analytics and no servers of its own. It does not send your apps, profiles, photos, settings or anything about you to anyone.** It makes only the few internet requests listed below, and every one is to a public site.
+
+### 🌐 What goes over the internet (everything, nothing hidden)
+
+| When | Where to | What is sent | What comes back |
+|---|---|---|---|
+| Checking for an update (about every 6 hours, or when you press *Check now*). Can be switched off | `api.github.com` (GitHub) | A plain request for the list of releases of this project, with the label `AppleTVHome-updater` (`AirPlayTV-updater` in the AirPlay TV app). **No version number, device name, profile or account** | The release list and notes |
+| Pressing *Update now* | `github.com` release download | A plain download request for the APK | The new app file |
+| *Get new wallpapers* (only when you press it) | `raw.githubusercontent.com` (GitHub) | A request for the picture list and for each missing picture | The pictures |
+| A phone sends only sound from YouTube over AirPlay (the title lookup) | `www.youtube.com` | **Only the title and channel name of what the phone is playing**, as an ordinary YouTube search, so the TV can open the same video in its own YouTube app. Nothing else | The search page. Switch it off in *Settings → AirPlay → YouTube from iPhone*. Casting with YouTube's cast icon does not use this lookup |
+| AirPlay mirroring and casting | **Your own Wi-Fi or network only.** Never the internet | The picture and sound from your phone to the TV | None |
+
+Like any website visit, GitHub and YouTube can see your TV's public IP address when it asks. That is all they get from this app. **Nothing else leaves the TV:** there is no sign-in, no crash reporting and no usage statistics.
+
+### 📦 What stays on the TV
+- **Profiles:** names, colours, pictures and each person's settings are saved in the app's private storage. A photo you choose is copied into the app's own folder and never uploaded.
+- **Google account link:** only the account's **name** (the e-mail text Android shows in its picker) is remembered, to show it in the profile. The launcher **never asks for, sees or stores a password**. Sign-in happens in Android's own screens.
+- **Recent apps and app sizes:** read on the TV and kept only while the screen is open.
+- **Helper (accessibility):** it looks at one Android screen only when *you* start an action (Force stop, Clear cache, Clear data, Disable, Enable, or after *Update now*) and presses one button. It reads nothing else and keeps nothing.
+- **Wi-Fi names and location:** Android requires the location permission to list nearby networks. The app uses it only to show that list on the TV. It does not read, store or send your position.
+
+### Every permission, and why
+
+#### ✅ Granted automatically (no question asked)
+| Permission | Why the launcher needs it |
+|---|---|
+| See installed apps (`QUERY_ALL_PACKAGES`) | To show them on the home screen, in search and in Storage |
+| Internet and network state (`INTERNET`, `ACCESS_NETWORK_STATE`) | Update check, wallpapers, AirPlay, showing the connection |
+| Wi-Fi state and multicast (`ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE`) | So the TV appears in the iPhone's AirPlay list and keeps that on |
+| Change Wi-Fi (`CHANGE_WIFI_STATE`) | Join a network (Android 9 and older can also switch Wi-Fi) |
+| Bluetooth (`BLUETOOTH`, `BLUETOOTH_ADMIN`, `BLUETOOTH_CONNECT`, `BLUETOOTH_SCAN`) | List, pair and forget Bluetooth devices. Scan is marked *never for location* |
+| Alarms (`SCHEDULE_EXACT_ALARM`, `USE_EXACT_ALARM`) | The Sleep Timer switches the TV off on time |
+| Start with the TV, stay awake (`RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`) | Start-up input, AirPlay ready after a restart, screen stays on while mirroring |
+| Read storage (`READ_EXTERNAL_STORAGE`) | Free space, file sizes and your own wallpaper or profile photo |
+| Stop background apps (`KILL_BACKGROUND_PROCESSES`) | The memory boost |
+| Install and remove apps (`REQUEST_INSTALL_PACKAGES`, `REQUEST_DELETE_PACKAGES`) | Install updates and uninstall apps *you* choose. Android always asks you to confirm |
+
+#### 🙋 Android asks you the first time
+| Permission | Why |
+|---|---|
+| Location (`ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`) | Only to show nearby Wi-Fi names (Android rule). Never tracked |
+| Bluetooth (Android 12+ "Nearby devices") | To show and pair devices |
+| Notifications (AirPlay TV app only, Android 13+) | The small "AirPlay is on" notice |
+
+#### 🔐 You switch these on yourself
+| Where | Permission | Why |
+|---|---|---|
+| *Settings → Apps → Apple TV Home → Display over other apps* | `SYSTEM_ALERT_WINDOW` | The "Allow this device?" AirPlay question while you watch something else |
+| *Usage access* (asked when you open Recent apps) | `PACKAGE_USAGE_STATS` | Recent apps and the size of each app. The list never leaves the TV |
+| *Settings → Accessibility → Apple TV Home Sleep* | accessibility service `PowerService` | **The helper:** Power Off and Sleep, closing Android's "App isn't available" box, pressing the one button for Force stop / Clear cache / Clear data / Disable / Enable, and pressing **Install** for five minutes after you choose *Update now* (never "Install anyway") |
+| Asked once when you pick a sound effect | `WRITE_SETTINGS` ("Modify system settings") | So *Launcher tick* and *Off* can switch Android's own click sound off. It changes that one setting only |
+| Optional, from a computer: `adb shell pm grant com.mb.appletvlauncher android.permission.WRITE_SECURE_SETTINGS` | `WRITE_SECURE_SETTINGS` | Lets the launcher switch the helper back on by itself after an update. Skip it and you switch the helper on by hand |
+
+The **AirPlay TV** app asks for a smaller set: internet and network state, Wi-Fi state and multicast, display over other apps, wake lock, foreground service, start at boot, notifications and install packages (for its own updates). It has no Bluetooth, location, storage, usage or accessibility access.
+
+**Android permission names, every web address in the code and the full manifest lists** are in [docs/TECHNICAL.md](TECHNICAL.md#permissions).
+
+---
+
+## Troubleshooting
+
+| Problem | Try this |
+|---|---|
+| **Power Off or Sleep Timer does nothing** | Switch the *Apple TV Home Sleep* helper on again (Settings → Accessibility). Android turns it off after updates. To keep it on for good, run once from a computer: `adb shell pm grant com.mb.appletvlauncher android.permission.WRITE_SECURE_SETTINGS` |
+| **The click sound is still there** | Open *Settings → Sound*, choose *Launcher tick* or *Off* and allow the one extra step Android asks for. |
+| **Wi-Fi list is empty** | Allow location for Apple TV Home and make sure Location is **on** (*Settings → Network → Turn on Location*). |
+| **AirPlay pop-up does not show over other apps** | Allow *Display over other apps* (checklist above). |
+| **AirPlay shows a black picture** | Use the newest version and a cable or 5 GHz Wi-Fi. |
+| **"Recent apps" asks for permission** | Switch on *Usage access* for Apple TV Home in the screen it opens. |
+| **No update pop-up** | You already have the newest version, you skipped it, the channel is *Production* while the update is *Beta*, or the TV has no internet. |
+| **The app disappears after `adb install`** | Your box deletes adb installs. Install from a file manager. |
+| **"Older SDK" when installing** | Android 9 or older needs `AppleTVHome-Legacy.apk`. |
+| **I cannot unlock Developer options** | See [below](#turn-on-developer-options-when-pressing-build-does-nothing). |
+
+### 🐞 Found a bug or have an idea?
+
+Tell us on GitHub, it is free and needs a GitHub account:
+
+**[Report a bug](https://github.com/mbnetworku/Apple-TV-launcher/issues/new?template=bug_report.yml)** · **[Suggest an idea](https://github.com/mbnetworku/Apple-TV-launcher/issues/new?template=feature_request.yml)** · [See open issues](https://github.com/mbnetworku/Apple-TV-launcher/issues)
+
+The form asks which app, its version, your TV box and what happened. Please leave out passwords, Wi-Fi names, IP addresses and e-mail addresses. A security problem goes through the private route in [SECURITY.md](../.github/SECURITY.md) instead.
+
+More: [AUDIT.md](AUDIT.md) (what was tested and fixed).
+
+### Turn on Developer options (when pressing Build does nothing)
+
+Needed only for the computer method (adb). Normally: **Settings → Device Preferences → About**, highlight **Build** and press **OK seven times, quickly**, then turn on **USB debugging** under *Developer options*.
+
+If nothing happens: press faster; look for **Build number** or **Android TV OS build**; try a USB mouse; reboot once; or use the **Developer Mode app**, a small helper that presses Build for you:
+
+![Developer Mode app](screenshots/developer-mode.jpg)
+
+**On the TV:** open Downloader and type **`5197647`** (opens the Developer Mode page on GitHub, where its release is linked), or [download the app directly](https://github.com/mbnetworku/Apple-TV-launcher/releases/download/devmode-v2.0/DeveloperMode-TV.apk). Source: [`DeveloperMode-TV/`](../DeveloperMode-TV). It has no internet permission and keeps nothing. Uninstall it when you are done.
+
+### Still stuck? Let an AI agent do it (Claude Code or ChatGPT Codex)
+
+If pressing **Build** and the Developer Mode app both fail, a coding agent running on your computer can switch Developer options on for you over the network, **as long as the box already accepts adb over the network** (many operator boxes do, on port 5555). You do not need to know the commands: give the agent this prompt.
+
+> **Prompt to paste into Claude Code or Codex**
+>
+> *My Android TV box is at `<TV_IP>` (same network as this computer). Use adb to connect to `<TV_IP>:5555`, then turn on Developer options and USB/network debugging with these commands, checking the result of each one:*
+> ```
+> adb connect <TV_IP>:5555
+> adb shell settings put global development_settings_enabled 1
+> adb shell settings put global adb_enabled 1
+> adb shell settings get global development_settings_enabled
+> ```
+> *Then tell me what happened and ask me before you change anything else on the TV. Read `CLAUDE.md` and `docs/SETUP-ANDROID-12-TV-BOX.md` in this repository first. Never install the launcher with `adb install` on this box; copy the APK to the TV and install it with a file manager.*
+
+Good to know:
+- The agent needs a terminal on your PC and **adb** ([platform-tools](https://developer.android.com/tools/releases/platform-tools)). Accept the *Allow USB/network debugging?* question on the TV when it appears.
+- If `adb connect` is refused, the box has adb switched off, and then Developer options must be turned on by hand (Build row or the Developer Mode app). An agent cannot do it for you from outside.
+- Keep the agent on a short leash: it should ask before it changes, disables or uninstalls anything on your TV. Some boxes have a watchdog that deletes apps installed with adb, which is why the prompt says to use a file manager.
+
+---
+
+# For developers
+
+All the technical details (architecture, files, preferences, network requests, permissions by name, AirPlay stack, building from source, release steps and testing on a TV) are in **[docs/TECHNICAL.md](TECHNICAL.md)**.
+
+Pull requests are welcome. Please read [CONTRIBUTING.md](../.github/CONTRIBUTING.md), [`CLAUDE.md`](../CLAUDE.md), [CODE_OF_CONDUCT.md](../.github/CODE_OF_CONDUCT.md) and [SECURITY.md](../.github/SECURITY.md) first.
+
+---
+
+## Changelog
+
+The newest release is below. **[Every earlier release is in CHANGELOG.md](CHANGELOG.md).**
+
+<details open>
+<summary><b>1.5.4</b> — profiles, Google account link, updates install by themselves</summary>
+
+- **Update notifications:** a bell appears at the top of the home screen (and a red dot on Settings → Software update) when a new version is waiting. It disappears when there is nothing new. Press OK on the bell to read the update and install it.
+- **Sound effects drop-down** (Settings → Sound): choose Launcher tick, TV system sound, or Off in one list. Launcher and Off also switch off Android's own click sounds; Android asks you once to allow "modify system settings" for that.
+- **Profiles** (Settings → Profiles, and a first-run set-up): each person gets their own home screen, app order, hidden apps, wallpaper and settings. Switch from the new **Profile** tile in the Control Center. The original set-up is profile 1 and nothing is lost.
+- **Google account per profile:** link a Google account that is already on the TV (Android's own account picker) or add one on the TV's own Google sign-in screen. The launcher never asks for or stores a Google password.
+- After **Update now**, the launcher's helper presses **Install** on Android's installer for you (only for a few minutes after you choose Update now, and never "Install anyway"). The helper must be switched on once in Accessibility settings. To keep it on after each update, run once: `adb shell pm grant com.mb.appletvlauncher android.permission.WRITE_SECURE_SETTINGS`.
+</details>
+
+---
+
+## Licence
+
+The launcher's own code is released under the [MIT licence](../LICENSE). The AirPlay receiver is built on [RPiPlay](../third_party/rpiplay/LICENSE) (GPL-3.0), libplist (LGPL-2.1) and fdk-aac, so **a build that includes it is distributed under GPL-3.0**. Details and credits: [NOTICE.md](NOTICE.md). Please also read the [code of conduct](../.github/CODE_OF_CONDUCT.md) and [SECURITY.md](../.github/SECURITY.md). Why this project exists: [PURPOSE.md](PURPOSE.md).
+
+*Apple, Apple TV, AirPlay and tvOS are trademarks of Apple Inc. This is an independent project and is not affiliated with or endorsed by Apple.*
