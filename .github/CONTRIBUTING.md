@@ -7,7 +7,7 @@ Use [GitHub Issues](https://github.com/mbnetworku/Apple-TV-launcher/issues/new/c
 
 ## Send a change
 1. Fork the repository and make a branch.
-2. Read [CLAUDE.md](CLAUDE.md) (gotchas and rules) and [docs/TECHNICAL.md](docs/TECHNICAL.md) (how it is built).
+2. Read [CLAUDE.md](../CLAUDE.md) (gotchas and rules) and [docs/TECHNICAL.md](../docs/TECHNICAL.md) (how it is built).
 3. Build all three apps before you open the pull request:
    ```powershell
    gradle :app:assembleModernRelease :app:assembleLegacyRelease :airplay-app:assembleRelease
@@ -20,8 +20,8 @@ Use [GitHub Issues](https://github.com/mbnetworku/Apple-TV-launcher/issues/new/c
 - **No personal data in the repository:** no Wi-Fi names, IP addresses (use `<TV_IP>`), MAC addresses, e-mail addresses or local file paths.
 - Write plain-language comments in code, and keep wording in the app and the docs simple.
 - Keep the version of `airplay-app` equal to `app`.
-- Update the docs that your change touches, and add a line to [CHANGELOG.md](CHANGELOG.md) when it is user-visible.
+- Update the docs that your change touches, and add a line to [CHANGELOG.md](../docs/CHANGELOG.md) when it is user-visible.
 - Be kind: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 ## Licence
-Your contribution is released under the project's licences: MIT for the launcher code, GPL-3.0 for anything that is part of the AirPlay receiver. See [NOTICE.md](NOTICE.md).
+Your contribution is released under the project's licences: MIT for the launcher code, GPL-3.0 for anything that is part of the AirPlay receiver. See [NOTICE.md](../docs/NOTICE.md).

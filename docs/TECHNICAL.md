@@ -43,9 +43,9 @@ For developers and technical users. If you only want to use the launcher, the [R
 ├── third_party/          Native AirPlay sources: rpiplay (GPL-3.0), libplist (LGPL-2.1)
 ├── pictures/             Downloadable wallpapers + index.json (the launcher reads this path, do not rename)
 ├── tools/                Set-up script for a rooted box
-├── docs/                 Guides, this file, audit, screenshots
-├── .github/              Issue forms for bug reports and ideas
-└── README.md, CHANGELOG.md, CONTRIBUTING.md, LICENSE, NOTICE.md, SECURITY.md, CODE_OF_CONDUCT.md, CLAUDE.md
+├── docs/                 Guides, this file, CHANGELOG, NOTICE (licences), audit, screenshots
+├── .github/              Issue forms, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT (GitHub shows them as tabs)
+└── README.md, LICENSE, CLAUDE.md
 ```
 
 ## Architecture
@@ -144,7 +144,7 @@ Release builds are signed with the debug key so a new build installs over the ol
 3. **Beta first:** `gh release create vX.Y.Z AppleTVHome.apk AppleTVHome-Legacy.apk AirPlayTV.apk --prerelease --notes-file notes.md`. Only devices on the Beta channel see it.
 4. Try it (Settings → Software update → Beta → Check now).
 5. **Production:** `gh release edit vX.Y.Z --prerelease=false --latest`. The Downloader codes follow `releases/latest`.
-6. Add an entry at the top of [`CHANGELOG.md`](../CHANGELOG.md) and copy the newest entry into the README "Changelog" section. Keep `CLAUDE.md` current.
+6. Add an entry at the top of [`CHANGELOG.md`](CHANGELOG.md) and copy the newest entry into the README "Changelog" section. Keep `CLAUDE.md` current.
 
 Downloader codes: `4762958` Modern, `1004013` Legacy, `9658857` AirPlay TV (aftv.news short links to `releases/latest/download/<file>`). `DeveloperMode-TV` is released on its own tag `devmode-v2.0` with `--latest=false`.
 
@@ -177,4 +177,4 @@ Measured on a low-end box (Android 12, 2 GB RAM, 32-bit ARM, Mali GPU), where th
 
 ## Contributing
 
-See [`CONTRIBUTING.md`](../CONTRIBUTING.md). Pull requests are welcome. Read [`CLAUDE.md`](../CLAUDE.md) first (never commit personal data, test installs through a file manager on boxes with an operator watchdog), [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md) and [SECURITY.md](../SECURITY.md). Bugs and ideas go in [GitHub Issues](https://github.com/mbnetworku/Apple-TV-launcher/issues/new/choose).
+See [`CONTRIBUTING.md`](../.github/CONTRIBUTING.md). Pull requests are welcome. Read [`CLAUDE.md`](../CLAUDE.md) first (never commit personal data, test installs through a file manager on boxes with an operator watchdog), [CODE_OF_CONDUCT.md](../.github/CODE_OF_CONDUCT.md) and [SECURITY.md](../.github/SECURITY.md). Bugs and ideas go in [GitHub Issues](https://github.com/mbnetworku/Apple-TV-launcher/issues/new/choose).

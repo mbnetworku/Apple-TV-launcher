@@ -345,7 +345,7 @@ Tell us on GitHub, it is free and needs a GitHub account:
 
 **[Report a bug](https://github.com/mbnetworku/Apple-TV-launcher/issues/new?template=bug_report.yml)** · **[Suggest an idea](https://github.com/mbnetworku/Apple-TV-launcher/issues/new?template=feature_request.yml)** · [See open issues](https://github.com/mbnetworku/Apple-TV-launcher/issues)
 
-The form asks which app, its version, your TV box and what happened. Please leave out passwords, Wi-Fi names, IP addresses and e-mail addresses. A security problem goes through the private route in [SECURITY.md](SECURITY.md) instead.
+The form asks which app, its version, your TV box and what happened. Please leave out passwords, Wi-Fi names, IP addresses and e-mail addresses. A security problem goes through the private route in [SECURITY.md](.github/SECURITY.md) instead.
 
 More: [AUDIT.md](docs/AUDIT.md) (what was tested and fixed).
 
@@ -385,13 +385,13 @@ Good to know:
 
 All the technical details (architecture, files, preferences, network requests, permissions by name, AirPlay stack, building from source, release steps and testing on a TV) are in **[docs/TECHNICAL.md](docs/TECHNICAL.md)**.
 
-Pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md), [`CLAUDE.md`](CLAUDE.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) and [SECURITY.md](SECURITY.md) first.
+Pull requests are welcome. Please read [CONTRIBUTING.md](.github/CONTRIBUTING.md), [`CLAUDE.md`](CLAUDE.md), [CODE_OF_CONDUCT.md](.github/CODE_OF_CONDUCT.md) and [SECURITY.md](.github/SECURITY.md) first.
 
 ---
 
 ## Changelog
 
-The newest release is below. **[Every earlier release is in CHANGELOG.md](CHANGELOG.md).**
+The newest release is below. **[Every earlier release is in CHANGELOG.md](docs/CHANGELOG.md).**
 
 <details open>
 <summary><b>1.5.4</b> — profiles, Google account link, updates install by themselves</summary>
@@ -407,6 +407,6 @@ The newest release is below. **[Every earlier release is in CHANGELOG.md](CHANGE
 
 ## Licence
 
-The launcher's own code is released under the [MIT licence](LICENSE). The AirPlay receiver is built on [RPiPlay](third_party/rpiplay/LICENSE) (GPL-3.0), libplist (LGPL-2.1) and fdk-aac, so **a build that includes it is distributed under GPL-3.0**. Details and credits: [NOTICE.md](NOTICE.md). Please also read the [code of conduct](CODE_OF_CONDUCT.md) and [SECURITY.md](SECURITY.md). Why this project exists: [PURPOSE.md](docs/PURPOSE.md).
+The launcher's own code is released under the [MIT licence](LICENSE). The AirPlay receiver is built on [RPiPlay](third_party/rpiplay/LICENSE) (GPL-3.0), libplist (LGPL-2.1) and fdk-aac, so **a build that includes it is distributed under GPL-3.0**. Details and credits: [NOTICE.md](docs/NOTICE.md). Please also read the [code of conduct](.github/CODE_OF_CONDUCT.md) and [SECURITY.md](.github/SECURITY.md). Why this project exists: [PURPOSE.md](docs/PURPOSE.md).
 
 *Apple, Apple TV, AirPlay and tvOS are trademarks of Apple Inc. This is an independent project and is not affiliated with or endorsed by Apple.*

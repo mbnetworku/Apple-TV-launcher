@@ -5,10 +5,7 @@ Android TV launcher in Kotlin (minSdk 21 since the built-in AirPlay receiver in 
 Target device the project was built and tested on: an Android 5.1.1 TV box (Amlogic, model KII PRO, 1.8 GB RAM, 32-bit ARM, rooted, controlled with a USB mouse, no remote). Everything below assumes a box like that.
 
 ## Where things are
-The repository map is in `docs/TECHNICAL.md`. Every folder has its own `README.md`; guides are in `docs/`; `CONTRIBUTING.md` and `CHANGELOG.md` are in the root. Native AirPlay sources are in `third_party/`; `pictures/` must keep its path because installed launchers read it.
-
-## Where things are
-The repository map is in `docs/TECHNICAL.md`. Every folder has its own `README.md`; guides are in `docs/`; `CONTRIBUTING.md` and `CHANGELOG.md` are in the root. Native AirPlay sources are in `third_party/`; `pictures/` must keep its path because installed launchers read it.
+The repository map is in `docs/TECHNICAL.md`. Every folder has its own `README.md`; guides are in `docs/`; `CHANGELOG.md` and `NOTICE.md` are in `docs/`; `CONTRIBUTING.md`, `SECURITY.md` and `CODE_OF_CONDUCT.md` are in `.github/` (GitHub still finds them). Only `README.md`, `LICENSE` and `CLAUDE.md` stay in the root. Native AirPlay sources are in `third_party/`; `pictures/` must keep its path because installed launchers read it.
 
 ## Files
 - `app/src/main/java/com/mb/tvlauncher/MainActivity.kt`: home screen. Large clock and date top left (12/24-hour switch in Settings, key `clock24` in prefs `home`), top bar (volume, Bluetooth, LAN, Wi-Fi name, clock that opens Date and time settings, gear), dock row and grid of app tiles, "All apps" mode on Down, saved order and hidden apps in SharedPreferences `home`.

@@ -1,6 +1,6 @@
 # Third-party code and licences
 
-Apple TV Home is MIT-licensed (see [LICENSE](LICENSE)) **until version 1.2.x**. From version **1.3.0** it contains the AirPlay receiver below, so a build that includes it is distributed under the **GNU General Public License v3.0**.
+Apple TV Home is MIT-licensed (see [LICENSE](../LICENSE)) **until version 1.2.x**. From version **1.3.0** it contains the AirPlay receiver below, so a build that includes it is distributed under the **GNU General Public License v3.0**.
 
 | Part | Where | Licence |
 |---|---|---|
