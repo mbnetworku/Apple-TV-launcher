@@ -4,6 +4,12 @@ Android TV launcher in Kotlin (minSdk 21 since the built-in AirPlay receiver in 
 
 Target device the project was built and tested on: an Android 5.1.1 TV box (Amlogic, model KII PRO, 1.8 GB RAM, 32-bit ARM, rooted, controlled with a USB mouse, no remote). Everything below assumes a box like that.
 
+## Where things are
+The repository map is in `docs/TECHNICAL.md`. Every folder has its own `README.md`; guides are in `docs/`; `CONTRIBUTING.md` and `CHANGELOG.md` are in the root. Native AirPlay sources are in `third_party/`; `pictures/` must keep its path because installed launchers read it.
+
+## Where things are
+The repository map is in `docs/TECHNICAL.md`. Every folder has its own `README.md`; guides are in `docs/`; `CONTRIBUTING.md` and `CHANGELOG.md` are in the root. Native AirPlay sources are in `third_party/`; `pictures/` must keep its path because installed launchers read it.
+
 ## Files
 - `app/src/main/java/com/mb/tvlauncher/MainActivity.kt`: home screen. Large clock and date top left (12/24-hour switch in Settings, key `clock24` in prefs `home`), top bar (volume, Bluetooth, LAN, Wi-Fi name, clock that opens Date and time settings, gear), dock row and grid of app tiles, "All apps" mode on Down, saved order and hidden apps in SharedPreferences `home`.
 - `SettingsActivity.kt`: Apple TV-style settings (Wi-Fi, Bluetooth, Speed boost, status bar, clock 12/24, shortcuts to system screens). Accepts an intent extra `page` = `wifi` or `bt` to open that page directly.
@@ -51,7 +57,7 @@ Needs: JDK 17, Android SDK platform 34 + build-tools 34.0.0, platform-tools (`ad
 
 ## README and releases
 - The README offers only the latest download (`releases/latest/download/AppleTVHome.apk`); do not add per-version download links.
-- On every release add an entry at the top of the README "Release history": version, date, what is new, and each bug as issue and fix. Move the "latest" mark to it and keep the last entry open (`<details open>`).
+- On every release add an entry at the top of `CHANGELOG.md`: version, what is new, and each bug as issue and fix, then copy that newest entry into the README "Changelog" section (replace the old one there). Keep the newest entry open (`<details open>`).
 - Downloader codes: `4762958` = latest Modern APK (aftv.news/4762958 -> `releases/latest/download/AppleTVHome.apk`), `9658857` = latest AirPlayTV.apk (aftv.news/9658857 -> `.../releases/latest/download/AirPlayTV.apk`), `1004013` = latest Legacy APK (aftv.news/1004013 -> `.../AppleTVHome-Legacy.apk`); both are in the README "Get it in 3 steps" section; `5197647` (aftv.news/5197647) opens the GitHub page `blob/main/DeveloperMode-TV`, not the APK (make a new code for `releases/download/devmode-v2.0/DeveloperMode-TV.apk` if a direct download is wanted).
 
 ## Version history

@@ -1,7 +1,31 @@
-# Launcher audit (step by step)
+# Launcher audit
 
-Version being checked: 1.2.68 (code = GitHub `main`). Device: Android 12 TV box.
-Fill one step at a time. Result: ✅ works / 🐞 bug / 💡 upgrade idea. Nothing is checked yet.
+What was tested on real TVs, what was found and what was fixed. This file has three parts:
+
+1. **[Test log for 1.5.4](#test-log-for-154)**: the latest checks, with what was *not* checked.
+2. **Audit results** (further down): the full audit of 1.2.68 and the fixes that followed.
+3. **A blank checklist** (Steps 1 to 6): a template you can copy to check any version yourself. Result: ✅ works / 🐞 bug / 💡 upgrade idea. The cells are empty on purpose.
+
+## Test log for 1.5.4
+
+Checked on two TVs: an Android 12 operator box (Modern build) and an Android 8 box (Legacy build).
+
+| Area | Result |
+|---|---|
+| Update pop-up card (light and dark), three buttons side by side | ✅ |
+| In-app update, download and installer, on the Android 8 box | ✅ |
+| Helper presses **Install** by itself (installer opened, install sent about one second later) | ✅ |
+| Profiles: first-run set-up, picture grid, switcher, top-bar avatar, Control Center tile | ✅ both builds |
+| Google account chooser lists the TV's accounts (nothing was picked or stored) | ✅ both builds |
+| Sound effects drop-down; Android's click sound setting reads back as off after choosing Launcher tick or Off | ✅ both builds (not confirmed by ear) |
+| Screen resolution page | ✅ Modern build |
+| Update bell with red dot and the red dot on Settings → Software update (with a simulated waiting update) | ✅ Legacy build |
+| Focus lock: arrow keys no longer move the screen behind a pop-up | ✅ (the first attempt broke the keyboard and was replaced) |
+| "My photo" picture picker on a TV | ⬜ not checked |
+| Profile rename and delete | ⬜ not checked |
+| Bell after a genuine newer release (only a simulated update was tested) | ⬜ not checked |
+| Helper switching itself back on after an update (`WRITE_SECURE_SETTINGS`) | ⬜ not checked (granted on the Modern box only after the test) |
+| AirPlay TV app's new update card | ⬜ not checked |
 
 ## Step 1. Home screen
 | Item | Result | Notes |
