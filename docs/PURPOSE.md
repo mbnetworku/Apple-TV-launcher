@@ -15,7 +15,7 @@ It replaces the stock home screen with a clean, light one in the style of Apple 
 - **Works without a remote:** everything can be done with a USB mouse, including moving apps and setting the volume.
 - **Private:** no internet permission, no accounts, no ads, nothing is sent anywhere.
 - **Reversible:** the stock launcher is only disabled, never deleted, so one command brings it back.
-- **Repeatable:** `tools/Setup-New-Box.ps1` sets up the next box with one command, and `SETUP-NEW-BOX.md` lists every step.
+- **Repeatable:** `tools/Setup-New-Box.ps1` sets up the next box with one command, and `docs/SETUP-NEW-BOX.md` lists every step.
 - **Free and open:** MIT licensed, so you can change it for your own box.
 
 ## Who it is for

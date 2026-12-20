@@ -65,7 +65,7 @@ adb install -r AppleTVHome.apk
 ```
 Some operator boxes automatically delete apps installed this way. If it disappears seconds later, install it with Downloader or a file manager instead.
 
-**Guided set-up of a whole box.** [SETUP-ANDROID-12-TV-BOX.md](SETUP-ANDROID-12-TV-BOX.md) walks through an Android 12 box (without root). [SETUP-NEW-BOX.md](SETUP-NEW-BOX.md) is the one-command version for a rooted older box.
+**Guided set-up of a whole box.** [SETUP-ANDROID-12-TV-BOX.md](docs/SETUP-ANDROID-12-TV-BOX.md) walks through an Android 12 box (without root). [SETUP-NEW-BOX.md](docs/SETUP-NEW-BOX.md) is the one-command version for a rooted older box.
 
 **Want your old home screen back?** Uninstall Apple TV Home. If you switched the old launcher off, switch it on again in the TV's *Apps* settings.
 
@@ -320,7 +320,7 @@ Like any website visit, GitHub and YouTube can see your TV's public IP address w
 
 The **AirPlay TV** app asks for a smaller set: internet and network state, Wi-Fi state and multicast, display over other apps, wake lock, foreground service, start at boot, notifications and install packages (for its own updates). It has no Bluetooth, location, storage, usage or accessibility access.
 
-**Android permission names, every web address in the code and the full manifest lists** are in [TECHNICAL.md](TECHNICAL.md#permissions).
+**Android permission names, every web address in the code and the full manifest lists** are in [docs/TECHNICAL.md](docs/TECHNICAL.md#permissions).
 
 ---
 
@@ -347,7 +347,7 @@ Tell us on GitHub, it is free and needs a GitHub account:
 
 The form asks which app, its version, your TV box and what happened. Please leave out passwords, Wi-Fi names, IP addresses and e-mail addresses. A security problem goes through the private route in [SECURITY.md](SECURITY.md) instead.
 
-More: [AUDIT.md](AUDIT.md) (what was tested and fixed).
+More: [AUDIT.md](docs/AUDIT.md) (what was tested and fixed).
 
 ### Turn on Developer options (when pressing Build does nothing)
 
@@ -372,7 +372,7 @@ If pressing **Build** and the Developer Mode app both fail, a coding agent runni
 > adb shell settings put global adb_enabled 1
 > adb shell settings get global development_settings_enabled
 > ```
-> *Then tell me what happened and ask me before you change anything else on the TV. Read `CLAUDE.md` and `SETUP-ANDROID-12-TV-BOX.md` in this repository first. Never install the launcher with `adb install` on this box; copy the APK to the TV and install it with a file manager.*
+> *Then tell me what happened and ask me before you change anything else on the TV. Read `CLAUDE.md` and `docs/SETUP-ANDROID-12-TV-BOX.md` in this repository first. Never install the launcher with `adb install` on this box; copy the APK to the TV and install it with a file manager.*
 
 Good to know:
 - The agent needs a terminal on your PC and **adb** ([platform-tools](https://developer.android.com/tools/releases/platform-tools)). Accept the *Allow USB/network debugging?* question on the TV when it appears.
@@ -383,7 +383,7 @@ Good to know:
 
 # For developers
 
-All the technical details (architecture, files, preferences, network requests, permissions by name, AirPlay stack, building from source, release steps and testing on a TV) are in **[TECHNICAL.md](TECHNICAL.md)**.
+All the technical details (architecture, files, preferences, network requests, permissions by name, AirPlay stack, building from source, release steps and testing on a TV) are in **[docs/TECHNICAL.md](docs/TECHNICAL.md)**.
 
 Pull requests are welcome. Please read [`CLAUDE.md`](CLAUDE.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) and [SECURITY.md](SECURITY.md) first.
 
@@ -524,6 +524,6 @@ Older APKs are kept in [`releases/`](releases) and on the [Releases](https://git
 
 ## Licence
 
-The launcher's own code is released under the [MIT licence](LICENSE). The AirPlay receiver is built on [RPiPlay](rpiplay/LICENSE) (GPL-3.0), libplist (LGPL-2.1) and fdk-aac, so **a build that includes it is distributed under GPL-3.0**. Details and credits: [NOTICE.md](NOTICE.md). Please also read the [code of conduct](CODE_OF_CONDUCT.md) and [SECURITY.md](SECURITY.md). Why this project exists: [PURPOSE.md](PURPOSE.md).
+The launcher's own code is released under the [MIT licence](LICENSE). The AirPlay receiver is built on [RPiPlay](third_party/rpiplay/LICENSE) (GPL-3.0), libplist (LGPL-2.1) and fdk-aac, so **a build that includes it is distributed under GPL-3.0**. Details and credits: [NOTICE.md](NOTICE.md). Please also read the [code of conduct](CODE_OF_CONDUCT.md) and [SECURITY.md](SECURITY.md). Why this project exists: [PURPOSE.md](PURPOSE.md).
 
 *Apple, Apple TV, AirPlay and tvOS are trademarks of Apple Inc. This is an independent project and is not affiliated with or endorsed by Apple.*

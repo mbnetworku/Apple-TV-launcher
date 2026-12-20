@@ -4,9 +4,9 @@ Apple TV Home is MIT-licensed (see [LICENSE](LICENSE)) **until version 1.2.x**. 
 
 | Part | Where | Licence |
 |---|---|---|
-| RPiPlay (AirPlay server core: pairing, mirroring, audio) | `rpiplay/` | GPL-3.0 (`rpiplay/LICENSE`) |
-| libplist (reads and writes Apple property lists) | `libplist/` | LGPL-2.1 (`libplist/COPYING.LESSER`) |
-| fdk-aac (AAC-ELD audio decoder, bundled with RPiPlay) | `rpiplay/renderers/fdk-aac/` | Fraunhofer FDK AAC licence (`rpiplay/renderers/fdk-aac/NOTICE`) |
+| RPiPlay (AirPlay server core: pairing, mirroring, audio) | `third_party/rpiplay/` | GPL-3.0 (`third_party/rpiplay/LICENSE`) |
+| libplist (reads and writes Apple property lists) | `third_party/libplist/` | LGPL-2.1 (`third_party/libplist/COPYING.LESSER`) |
+| fdk-aac (AAC-ELD audio decoder, bundled with RPiPlay) | `third_party/rpiplay/renderers/fdk-aac/` | Fraunhofer FDK AAC licence (`third_party/rpiplay/renderers/fdk-aac/NOTICE`) |
 | OpenSSL 1.1.1 for Android | Gradle dependency | OpenSSL / SSLeay licence |
 | AndroidX Media3 (player for videos cast from an iPhone) | Gradle dependency | Apache-2.0 |
 

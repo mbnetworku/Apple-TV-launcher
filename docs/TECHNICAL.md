@@ -1,8 +1,8 @@
 # Apple TV Home: technical guide
 
-For developers and technical users. If you only want to use the launcher, the [README](README.md) is all you need.
+For developers and technical users. If you only want to use the launcher, the [README](../README.md) is all you need.
 
-**Contents:** [Overview](#overview) · [Project layout](#project-layout) · [Architecture](#architecture) · [Data and preferences](#data-and-preferences) · [Network and privacy](#network-and-privacy) · [Permissions](#permissions) · [AirPlay stack](#airplay-stack) · [Update system](#update-system) · [Build](#build-from-source) · [Release flow](#publishing-a-release) · [Testing on a TV](#testing-on-a-tv) · [Performance](#performance-and-4k) · [Gotchas](#gotchas) · [Contributing](#contributing)
+**Contents:** [Overview](#overview) · [Project layout](#project-layout) · [Repository map](#repository-map) · [Architecture](#architecture) · [Data and preferences](#data-and-preferences) · [Network and privacy](#network-and-privacy) · [Permissions](#permissions) · [AirPlay stack](#airplay-stack) · [Update system](#update-system) · [Build](#build-from-source) · [Release flow](#publishing-a-release) · [Testing on a TV](#testing-on-a-tv) · [Performance](#performance-and-4k) · [Gotchas](#gotchas) · [Contributing](#contributing)
 
 ---
 
@@ -11,7 +11,7 @@ For developers and technical users. If you only want to use the launcher, the [R
 | | |
 |---|---|
 | Language | **Kotlin**, no AndroidX in the launcher (light on 1 to 2 GB boxes). Views are built in code, there are no XML layouts for screens |
-| Native code | RPiPlay, libplist and fdk-aac through JNI (C/C++, CMake). Sources in `rpiplay/` and `libplist/` |
+| Native code | RPiPlay, libplist and fdk-aac through JNI (C/C++, CMake). Sources in `third_party/rpiplay/` and `third_party/libplist/` |
 | Package | `com.mb.appletvlauncher` (code in `com.mb.tvlauncher`, AirPlay in `com.mb.airplay`) |
 | Flavors | `modern`: minSdk 29, targetSdk 34 (Android 10+). `legacy`: minSdk 21, targetSdk 22 (Android 5 to 9). Same package, install only one |
 | Second app | `airplay-app`: AirPlay only, `com.mb.airplayreceiver`, label "AirPlay TV", release asset `AirPlayTV.apk` |
@@ -25,12 +25,29 @@ For developers and technical users. If you only want to use the launcher, the [R
 |---|---|
 | `app/src/main/java/com/mb/tvlauncher/` | `MainActivity` (home, Control Center, Recents, Spotlight, top bar, update bell), `SettingsActivity` (all settings pages), `PowerService` (accessibility helper), `UpdateChecker`, `InstallResultReceiver`, `Profiles`, `ProfileUi`, `Avatars`, `BellView`, `Resolution`, `Tick`, `WallpaperView`, `WallpaperUpdater`, `StandBy`, `DisplayScale`, `LToast`, `StatusIcon` |
 | `app/src/main/java/com/mb/airplay/` | AirPlay UI and logic (`AirPlayCore`, `AirPlayHost`, `DialServer`, `YouTubeBridge`, `VideoSession`, `AirPlayUpdater`), plus `TvDialog`, `LKeyboard`, `ReleaseNotes` shared by the whole app |
-| `app/src/main/cpp/`, `rpiplay/`, `libplist/` | Native AirPlay code and its CMake file |
+| `app/src/main/cpp/`, `third_party/rpiplay/`, `third_party/libplist/` | Native AirPlay code and its CMake file |
 | `airplay-app/` | Manifest, `AirPlayApp`, `AirPlayService`, `BootReceiver`. Adds the `com.mb.airplay` folder as a source dir and reuses the same CMake file |
 | `app/src/main/assets/wallpapers/`, `pictures/` | Built-in wallpapers (17) and the downloadable ones (`pictures/index.json`) |
 | `VolumeBar/`, `DeveloperMode-TV/` | Two small separate apps |
-| `tools/`, `docs/` | Set-up scripts, screenshots |
-| [`CLAUDE.md`](CLAUDE.md) | Notes and gotchas for contributors and AI coding tools |
+| `tools/`, `docs/` | Set-up script; guides, audit and screenshots |
+| [`CLAUDE.md`](../CLAUDE.md) | Notes and gotchas for contributors and AI coding tools |
+
+## Repository map
+
+```
+.
+├── app/                  Launcher (Gradle module, flavors modern and legacy)
+├── airplay-app/          AirPlay TV, the AirPlay-only app (Gradle module)
+├── VolumeBar/            Small separate app: volume in the notification area
+├── DeveloperMode-TV/     Small separate app: turns on Developer options
+├── third_party/          Native AirPlay sources: rpiplay (GPL-3.0), libplist (LGPL-2.1)
+├── pictures/             Downloadable wallpapers + index.json (the launcher reads this path, do not rename)
+├── releases/             Old APKs (before 1.3); new releases are on GitHub Releases
+├── tools/                Set-up script for a rooted box
+├── docs/                 Guides, this file, audit, screenshots
+├── .github/              Issue forms for bug reports and ideas
+└── README.md, LICENSE, NOTICE.md, SECURITY.md, CODE_OF_CONDUCT.md, CLAUDE.md
+```
 
 ## Architecture
 
@@ -71,7 +88,7 @@ No analytics, no crash reporting. AirPlay traffic stays on the local network.
 
 ## Permissions
 
-Full lists: [`app/src/main/AndroidManifest.xml`](app/src/main/AndroidManifest.xml) and [`airplay-app/src/main/AndroidManifest.xml`](airplay-app/src/main/AndroidManifest.xml). Plain-language reasons are in the README.
+Full lists: [`app/src/main/AndroidManifest.xml`](../app/src/main/AndroidManifest.xml) and [`airplay-app/src/main/AndroidManifest.xml`](../airplay-app/src/main/AndroidManifest.xml). Plain-language reasons are in the README.
 
 | Group | Android permissions |
 |---|---|
@@ -161,4 +178,4 @@ Measured on a low-end box (Android 12, 2 GB RAM, 32-bit ARM, Mali GPU), where th
 
 ## Contributing
 
-Pull requests are welcome. Read [`CLAUDE.md`](CLAUDE.md) first (never commit personal data, test installs through a file manager on boxes with an operator watchdog), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) and [SECURITY.md](SECURITY.md). Bugs and ideas go in [GitHub Issues](https://github.com/mbnetworku/Apple-TV-launcher/issues/new/choose).
+Pull requests are welcome. Read [`CLAUDE.md`](../CLAUDE.md) first (never commit personal data, test installs through a file manager on boxes with an operator watchdog), [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md) and [SECURITY.md](../SECURITY.md). Bugs and ideas go in [GitHub Issues](https://github.com/mbnetworku/Apple-TV-launcher/issues/new/choose).

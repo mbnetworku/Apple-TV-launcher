@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(airplayjni C CXX)
 
-set(RPI   ${CMAKE_CURRENT_SOURCE_DIR}/../../../../rpiplay)
-set(PLIST ${CMAKE_CURRENT_SOURCE_DIR}/../../../../libplist)
+set(RPI   ${CMAKE_CURRENT_SOURCE_DIR}/../../../../third_party/rpiplay)
+set(PLIST ${CMAKE_CURRENT_SOURCE_DIR}/../../../../third_party/libplist)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -w -fPIC -D_GNU_SOURCE")
