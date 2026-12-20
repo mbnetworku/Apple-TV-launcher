@@ -10,6 +10,9 @@ The repository map is in `docs/TECHNICAL.md`. Every folder has its own `README.m
 ## Where things are
 The repository map is in `docs/TECHNICAL.md`. Every folder has its own `README.md`; guides are in `docs/`; `CONTRIBUTING.md` and `CHANGELOG.md` are in the root. Native AirPlay sources are in `third_party/`; `pictures/` must keep its path because installed launchers read it.
 
+## Where things are
+The repository map is in `docs/TECHNICAL.md`. Every folder has its own `README.md`; guides are in `docs/`; `CONTRIBUTING.md` and `CHANGELOG.md` are in the root. Native AirPlay sources are in `third_party/`; `pictures/` must keep its path because installed launchers read it.
+
 ## Files
 - `app/src/main/java/com/mb/tvlauncher/MainActivity.kt`: home screen. Large clock and date top left (12/24-hour switch in Settings, key `clock24` in prefs `home`), top bar (volume, Bluetooth, LAN, Wi-Fi name, clock that opens Date and time settings, gear), dock row and grid of app tiles, "All apps" mode on Down, saved order and hidden apps in SharedPreferences `home`.
 - `SettingsActivity.kt`: Apple TV-style settings (Wi-Fi, Bluetooth, Speed boost, status bar, clock 12/24, shortcuts to system screens). Accepts an intent extra `page` = `wifi` or `bt` to open that page directly.

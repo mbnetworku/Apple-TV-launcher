@@ -11,6 +11,8 @@ No ads. No account. No tracking.
 ![Android 5 and newer](https://img.shields.io/badge/Android-5%20%E2%86%92%2014-3DDC84)
 ![Licence](https://img.shields.io/badge/licence-MIT%20%2B%20GPL--3.0%20(AirPlay)-lightgrey)
 
+### [📖 Read the full user guide](docs/USER-GUIDE.md)  ·  [🆕 Changelog](docs/CHANGELOG.md)  ·  [🐞 Report a bug](https://github.com/mbnetworku/Apple-TV-launcher/issues/new?template=bug_report.yml)
+
 </div>
 
 ---
