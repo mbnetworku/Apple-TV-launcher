@@ -411,4 +411,4 @@ The newest release is below. **[Every earlier release is in CHANGELOG.md](CHANGE
 
 The launcher's own code is released under the [MIT licence](../LICENSE). The AirPlay receiver is built on [RPiPlay](../third_party/rpiplay/LICENSE) (GPL-3.0), libplist (LGPL-2.1) and fdk-aac, so **a build that includes it is distributed under GPL-3.0**. Details and credits: [NOTICE.md](NOTICE.md). Please also read the [code of conduct](../.github/CODE_OF_CONDUCT.md) and [SECURITY.md](../.github/SECURITY.md). Why this project exists: [PURPOSE.md](PURPOSE.md).
 
-*Apple, Apple TV, AirPlay and tvOS are trademarks of Apple Inc. This is an independent project and is not affiliated with or endorsed by Apple.*
+*Apple, Apple TV and AirPlay are trademarks of Apple Inc. This is an independent project and is not affiliated with or endorsed by Apple.*

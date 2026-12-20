@@ -134,7 +134,7 @@ class SettingsActivity : Activity() {
         listScroll.addView(list)
         content.addView(listScroll, if (portrait) LinearLayout.LayoutParams(-1, 0, 1f) else LinearLayout.LayoutParams(0, -1, 6f))
         root.addView(content, FrameLayout.LayoutParams(-1, -1))
-        // tvOS puts a small grey Settings title in the middle at the top.
+        // The reference design puts a small grey Settings title in the middle at the top.
         settingsHeader = TextView(this).apply {
             text = "Settings"
             setTextColor(if (darkMode) 0xFFBCC5D4.toInt() else 0xFF7C8699.toInt())
@@ -299,7 +299,7 @@ class SettingsActivity : Activity() {
         }
     }
 
-    // value: a short grey text on the right of a one-line row (like tvOS). sub: a second line under the title.
+    // value: a short grey text on the right of a one-line row (like the reference design). sub: a second line under the title.
     private fun row(title: String, sub: String? = null, onFocus: (() -> Unit)? = null, compact: Boolean = false, value: String? = null, badge: Boolean = false, onClick: () -> Unit): View {
         // Every page gets the same compact one-line row, whatever way the page was written:
         //  - "Name: value" in the title is split into the name (left) and the value (right, grey);
@@ -356,7 +356,7 @@ class SettingsActivity : Activity() {
         val arrow = TextView(this).apply { text = "\u203A"; setTextColor(rowArrowColor); textSize = 22f }
         box.addView(arrow)
         box.setOnFocusChangeListener { v, has ->
-            // Like tvOS: the selected row is a bright white card with dark text, in dark and light mode, and it lifts with a shadow.
+            // Like reference design: the selected row is a bright white card with dark text, in dark and light mode, and it lifts with a shadow.
             (v.background as GradientDrawable).setColor(if (has) 0xFFF2F2F5.toInt() else rowColor)
             t.setTextColor(if (has) 0xFF111111.toInt() else rowTitleColor)
             s?.setTextColor(if (has) 0xFF4A4F5A.toInt() else rowSubtitleColor)
@@ -842,11 +842,11 @@ class SettingsActivity : Activity() {
         // How big the pop-up cards are (name / password boxes, lists): compact, normal or large.
         val sizeNames = listOf("Compact", "Normal", "Large")
         val curSize = getSharedPreferences("home", Context.MODE_PRIVATE).getInt("dialog_size", 1)
-        // How the app icons look on the home screen: glossy like the tvOS launcher, or flat.
+        // How the app icons look on the home screen: glossy like the reference launcher, or flat.
         val gloss = getSharedPreferences("home", Context.MODE_PRIVATE).getBoolean("icon_gloss", true)
         row("App icon style", onFocus = { setLeft("App icon style", "Glossy gives every icon a soft shine and a bright edge, and shows YouTube with its real icon. Flat is the plain look. Icon size is not changed.", StatusIcon.GEAR) }, value = if (gloss) "Glossy" else "Flat") {
             com.mb.airplay.TvDialog(this, "App icon style")
-                .items(listOf("Glossy (like tvOS)", "Flat"), if (gloss) 0 else 1) { w ->
+                .items(listOf("Glossy (like the reference design)", "Flat"), if (gloss) 0 else 1) { w ->
                     getSharedPreferences("home", Context.MODE_PRIVATE).edit().putBoolean("icon_gloss", w == 0).apply()
                     showAppearance(2)
                 }.button("Cancel").show()
@@ -1795,7 +1795,7 @@ class SettingsActivity : Activity() {
     }
 }
 
-// An on/off switch like tvOS: green when on, grey when off, with a round white knob.
+// An on/off switch like the reference design: green when on, grey when off, with a round white knob.
 private class SwitchPill(context: Context, on: Boolean) : View(context) {
     private val d = resources.displayMetrics.density
     private val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)

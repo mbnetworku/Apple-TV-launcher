@@ -24,7 +24,7 @@ object Ui {
     fun nightBackground(): GradientDrawable =
         GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xFF1B2334.toInt(), 0xFF080B12.toInt(), 0xFF020305.toInt()))
 
-    /** Pale tvOS-style background used by Settings. */
+    /** Pale TV-style background used by Settings. */
     fun pastelBackground(): GradientDrawable =
         GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xFFDCE8F8.toInt(), 0xFFEEF4FC.toInt()))
 

@@ -93,4 +93,4 @@ No ads, no account, no analytics, no servers of our own. The app only talks to G
 
 The launcher's own code is [MIT](LICENSE). The AirPlay receiver is built on RPiPlay (GPL-3.0), libplist and fdk-aac, so a build that includes it follows **GPL-3.0**. Details in [docs/NOTICE.md](docs/NOTICE.md).
 
-*Apple, Apple TV, AirPlay and tvOS are trademarks of Apple Inc. This is an independent project and is not affiliated with or endorsed by Apple.*
+*Apple, Apple TV and AirPlay are trademarks of Apple Inc. This is an independent project and is not affiliated with or endorsed by Apple.*

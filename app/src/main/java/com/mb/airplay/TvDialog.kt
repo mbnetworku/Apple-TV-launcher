@@ -47,7 +47,7 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
         // The same glass as the Control Center panel: see-through, with a thin light edge (the screen behind is blurred on Android 12+).
         panel.background = GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
-            // Same card as the tvOS launcher pop-ups: solid near-black (#1C1C1E), 28 dp corners, no edge line.
+            // Same card as the reference launcher pop-ups: solid near-black (#1C1C1E), 28 dp corners, no edge line.
             if (darkTheme) intArrayOf(0xFF1C1C1E.toInt(), 0xFF1C1C1E.toInt())
             else intArrayOf(0xE6F8FAFD.toInt(), 0xE6E4EAF3.toInt())
         ).apply {
@@ -160,7 +160,7 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
     fun text(): String = inputBuf?.toString() ?: ""
 
     /** Adds a button. The action runs, then the dialog closes. */
-    // Message pop-ups (no keyboard, no list) show their choices as full-width rows like the tvOS launcher: plain text, white pill when selected.
+    // Message pop-ups (no keyboard, no list) show their choices as full-width rows like the reference launcher: plain text, white pill when selected.
     private val rowMode get() = darkTheme && kb == null && listBox == null && inputBuf == null
 
     private var pairRow: LinearLayout? = null
@@ -366,7 +366,7 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
             textSize = 15f * scale; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
             typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
             setPadding(dp(12), 0, dp(12), 0)
-            minHeight = dp(42); gravity = Gravity.CENTER_VERTICAL   // rows are 42 dp high, like the tvOS launcher lists
+            minHeight = dp(42); gravity = Gravity.CENTER_VERTICAL   // rows are 42 dp high, like the reference launcher lists
             isFocusable = true; isClickable = true; isFocusableInTouchMode = true
             fun paint(has: Boolean) {
                 // Same colours as the rows on the Settings pages.
@@ -458,7 +458,7 @@ class TvDialog(private val act: Context, title: String, message: String? = null,
         (kb?.firstKey() ?: contentView?.let { cv -> (cv as? ViewGroup)?.let { g -> firstFocusable(g) } } ?: first.firstOrNull())?.requestFocus()
         // Pop-up animation (Settings > Animations > Pop-up animations): the card grows in and its rows rise one after another.
         if (act.getSharedPreferences("home", Context.MODE_PRIVATE).getBoolean("anim_popup", true)) {
-            // Exactly the tvOS launcher opening: the card grows from 90% over 280 ms while it fades in over 200 ms,
+            // Exactly the reference launcher opening: the card grows from 90% over 280 ms while it fades in over 200 ms,
             // then up to 7 rows rise 6 dp one after another (24 ms apart).
             val grow = android.view.animation.PathInterpolator(0.32f, 0.72f, 0f, 1f)
             val fade = android.view.animation.PathInterpolator(0.23f, 1f, 0.32f, 1f)

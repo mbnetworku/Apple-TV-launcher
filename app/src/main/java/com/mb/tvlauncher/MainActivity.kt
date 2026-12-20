@@ -251,7 +251,7 @@ class MainActivity : Activity() {
         val root = FrameLayout(this)
         wallpaperView = WallpaperView(this)
         root.addView(wallpaperView, FrameLayout.LayoutParams(-1, -1))
-        // "Top shelf": on tvOS the big picture above the dock follows the icon you are on. Android apps
+        // "Top shelf": in the reference design the big picture above the dock follows the icon you are on. Android apps
         // do not supply that artwork, so this shows the focused app art large, blurred and tinted, with
         // its logo and name in the middle. It fades out when you go down into the full app grid.
         shelfBack = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
@@ -435,7 +435,7 @@ class MainActivity : Activity() {
         }.apply { isVerticalScrollBarEnabled = false; clipChildren = false; clipToPadding = false }
         scroll.addView(rows)
         root.addView(scroll, FrameLayout.LayoutParams(-1, -1))
-        bigBox.visibility = View.GONE   // tvOS has no big left-hand clock, only the small one top right
+        bigBox.visibility = View.GONE   // The reference design has no big left-hand clock, only the small one top right
         root.addView(bigBox, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { topMargin = dp(24); marginStart = dp(48) })
         root.addView(pill, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { topMargin = dp(16); marginEnd = dp(24) })
         setContentView(root)
@@ -517,7 +517,7 @@ class MainActivity : Activity() {
     }
 
     // Calm backdrop colour for an app: its own colour, darkened. Whites and greys (YouTube) go near-black,
-    // like the real tvOS shelf, so the screen never turns into a bright block.
+    // like the real shelf in the reference design, so the screen never turns into a bright block.
     private fun shelfTint(art: android.graphics.Bitmap): Int {
         val hsv = FloatArray(3)
         Color.colorToHSV(edgeColor(art), hsv)
@@ -545,7 +545,7 @@ class MainActivity : Activity() {
         )
         shelfBack.setImageDrawable(fresh)
         shelfLogo.animate().cancel(); shelfName.animate().cancel(); shelfBox.animate().cancel()
-        // YouTube is shown like tvOS: the big red logo with the word beside it, and no separate name below.
+        // YouTube is shown like the reference design: the big red logo with the word beside it, and no separate name below.
         val lp = shelfLogo.layoutParams as FrameLayout.LayoutParams
         val wantW = if (youtube) dp(330) else dp(120)
         val wantH = if (youtube) dp(90) else dp(120)
@@ -584,7 +584,7 @@ class MainActivity : Activity() {
         // Keep the focused tile and its name fully on the screen, also on the last rows.
         if (on && focused != null) {
             val loc = IntArray(2); focused.getLocationOnScreen(loc)
-            // tvOS keeps the selected row around the middle of the screen; the rows above stay partly in view.
+            // The reference design keeps the selected row around the middle of the screen; the rows above stay partly in view.
             val centerY = loc[1] + scroll.scrollY + focused.height / 2
             target = maxOf(0, centerY - (resources.displayMetrics.heightPixels * 0.52f).toInt())
         }
@@ -594,7 +594,7 @@ class MainActivity : Activity() {
         val distance = kotlin.math.abs(target - scroll.scrollY)
         rowAnim = ObjectAnimator.ofInt(scroll, "scrollY", scroll.scrollY, target).apply {
             duration = (230 + distance * 0.16f).toLong().coerceIn(230L, 360L)
-            // Starts quickly and settles softly, like the tvOS row change.
+            // Starts quickly and settles softly, like the reference row change.
             interpolator = android.view.animation.PathInterpolator(0.22f, 0.8f, 0.2f, 1f)
             start()
         }
@@ -738,7 +738,7 @@ class MainActivity : Activity() {
         dlg.window?.apply {
             addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             attributes = attributes.apply { dimAmount = 0.22f }
-            // Heavy blur of everything behind, like the tvOS Control Center: only soft colour is left.
+            // Heavy blur of everything behind, like the reference Control Center: only soft colour is left.
             if (android.os.Build.VERSION.SDK_INT >= 31) {
                 addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
                 attributes = attributes.apply { blurBehindRadius = dp(60) }
@@ -752,7 +752,7 @@ class MainActivity : Activity() {
             GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 when {
-                    // Soft filled glass with no outline, like tvOS; the selected tile is a solid pale fill.
+                    // Soft filled glass with no outline, like the reference design; the selected tile is a solid pale fill.
                     power && focused -> intArrayOf(0xF2F4F4F8.toInt(), 0xF0E6E6EB.toInt())
                     power -> intArrayOf(0x30FFFFFF, 0x1CFFFFFF)
                     focused -> intArrayOf(0xF2F4F4F8.toInt(), 0xF0E6E6EB.toInt())
@@ -1237,7 +1237,7 @@ class MainActivity : Activity() {
                         }
                     }
                 }
-                // Paired devices with their state, like the tvOS panel (needs the Bluetooth permission on Android 12+).
+                // Paired devices with their state, like the reference panel (needs the Bluetooth permission on Android 12+).
                 if (adapter != null && !bluetoothPermissionMissing && runCatching { adapter.isEnabled }.getOrDefault(false)) {
                     runCatching { adapter.bondedDevices.toList().sortedBy { (it.name ?: it.address).lowercase() }.take(6) }.getOrNull()?.forEach { d ->
                         val connected = runCatching { android.bluetooth.BluetoothDevice::class.java.getMethod("isConnected").invoke(d) as Boolean }.getOrDefault(false)
@@ -1266,7 +1266,7 @@ class MainActivity : Activity() {
             buttons.firstOrNull()?.requestFocus()
         }
 
-        // On a cable connection the first tile says Ethernet and opens the TV network settings, like tvOS.
+        // On a cable connection the first tile says Ethernet and opens the TV network settings, like the reference design.
         val onEthernet = networkType == android.net.ConnectivityManager.TYPE_ETHERNET
         val wifiTile = if (onEthernet) statusTile(StatusIcon(this, StatusIcon.LAN), "Ethernet", "Connected") {
             val net = Intent().setClassName("com.android.tv.settings", "com.android.tv.settings.connectivity.NetworkActivity")
@@ -1366,7 +1366,7 @@ class MainActivity : Activity() {
                 setPadding(dp(40), dp(36), dp(40), dp(16))
                 setBackgroundColor(0xCC0B0E13.toInt())
             }
-            // The rounded search field with a magnifier, like the tvOS Search screen.
+            // The rounded search field with a magnifier, like the reference Search screen.
             val pill = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -1418,7 +1418,7 @@ class MainActivity : Activity() {
                         }
                         val img = ImageView(this).apply {
                             runCatching { setImageDrawable(app.info?.loadIcon(packageManager)) }
-                            // Rounded corners like tvOS app icons.
+                            // Rounded corners like the reference design app icons.
                             outlineProvider = object : android.view.ViewOutlineProvider() {
                                 override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, dp(16).toFloat()) }
                             }
@@ -1710,9 +1710,9 @@ class MainActivity : Activity() {
             clipChildren = false
             clipToPadding = false
             setPadding(dp(10), dp(10), dp(10), dp(10))
-            // No dark card: the tiles float on the blurred screen, as in tvOS.
+            // No dark card: the tiles float on the blurred screen, as in the reference design.
         }
-        // Header like tvOS: the time at the top left of the panel.
+        // Header like the reference design: the time at the top left of the panel.
         val clockFmt = if (prefs.getBoolean("clock24", false)) "HH:mm" else "h:mm a"
         panel.addView(TextView(this).apply {
             text = java.text.SimpleDateFormat(clockFmt, java.util.Locale.getDefault()).format(java.util.Date())
@@ -1782,7 +1782,7 @@ class MainActivity : Activity() {
         @Suppress("DEPRECATION") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
     }
 
-    // The press-and-hold menu of an app. Built to the same measurements as the tvOS launcher's menu:
+    // The press-and-hold menu of an app. Built to the same measurements as the reference launcher's menu:
     // card 220 wide, 20 corners, 8/12/8 padding, small grey title (11), rows 34 high (14 text, 12 corners),
     // placed 18 to the right of the tile (or to its left near the screen edge), centred on the tile, fading in over 180 ms.
     private fun showMenu(app: AppEntry) {
@@ -2180,8 +2180,8 @@ class MainActivity : Activity() {
         val width = resources.displayMetrics.widthPixels
         val gap = dp(18)
         val tileW = (width - dp(64) - dp(40) - gap * (perRow - 1)) / perRow
-        // Real tvOS icons are near-square, not a 16:9 banner - every app, streaming services
-        // included, uses the same uniform wide (about 3:2) tile (confirmed against an actual tvOS 27
+        // Reference icons are near-square, not a 16:9 banner - every app, streaming services
+        // included, uses the same uniform wide (about 3:2) tile (confirmed against an actual reference
         // home screen recording). The old 9:16 ratio was what made the grid look inconsistent.
         val tileH = tileW * 64 / 100
         rows.addView(View(this), LinearLayout.LayoutParams(-1, spacerH))
@@ -2221,7 +2221,7 @@ class MainActivity : Activity() {
         target?.post { target.requestFocus() }
     }
 
-    // tvOS app icons are flat, solid-color rounded squares with one simple white glyph and no
+    // The reference design app icons are flat, solid-color rounded squares with one simple white glyph and no
     // text baked into the icon itself (the name only appears below the icon, and only on focus).
     // A fixed, curated palette - not a random RGB hash - so the colors stay as clean as Apple's own.
     private val iconPalette = intArrayOf(
@@ -2229,8 +2229,8 @@ class MainActivity : Activity() {
         0xFF34C759.toInt(), 0xFF00C7BE.toInt(), 0xFF32ADE6.toInt(), 0xFF007AFF.toInt(),
         0xFF5856D6.toInt(), 0xFFAF52DE.toInt()
     )
-    // The Android TV YouTube icon ships with a white tile; tvOS uses a dark tile with the familiar red play mark.
-    // Draws the YouTube logo like tvOS shows it: the red play icon with the white "YouTube" word beside it.
+    // The Android TV YouTube icon ships with a white tile; the reference design uses a dark tile with the familiar red play mark.
+    // Draws the YouTube logo like the reference design shows it: the red play icon with the white "YouTube" word beside it.
     // The whole lockup is scaled to the given width and centred in the box (left, top, width, height).
     private fun drawYouTubeLockup(c: android.graphics.Canvas, left: Float, top: Float, width: Float, height: Float) {
         val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
@@ -2267,8 +2267,8 @@ class MainActivity : Activity() {
             drawYouTubeLockup(android.graphics.Canvas(b), 0f, 0f, 1000f, 260f)
         }
     }
-    // The tvOS Settings gear: silver toothed ring, round opening, three spokes and a hub. Drawn at any size.
-    private fun drawTvosGear(c: android.graphics.Canvas, cx: Float, cy: Float, r: Float) {
+    // The reference Settings gear: silver toothed ring, round opening, three spokes and a hub. Drawn at any size.
+    private fun drawSettingsGear(c: android.graphics.Canvas, cx: Float, cy: Float, r: Float) {
         val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
         p.shader = android.graphics.LinearGradient(cx, cy - r, cx, cy + r, 0xFFF2F2F5.toInt(), 0xFF8E8E96.toInt(), android.graphics.Shader.TileMode.CLAMP)
         val gear = android.graphics.Path().apply { fillType = android.graphics.Path.FillType.EVEN_ODD }
@@ -2294,19 +2294,19 @@ class MainActivity : Activity() {
         c.drawCircle(cx, cy, r * 0.17f, p)
     }
     // Dock tile: the gear on a dark card.
-    private val tvosSettingsTile: android.graphics.Bitmap by lazy {
+    private val settingsGearTile: android.graphics.Bitmap by lazy {
         android.graphics.Bitmap.createBitmap(600, 384, android.graphics.Bitmap.Config.ARGB_8888).also { b ->
             val c = android.graphics.Canvas(b)
             val bg = android.graphics.Paint().apply { shader = android.graphics.LinearGradient(0f, 0f, 0f, 384f, 0xFF3B3C41.toInt(), 0xFF1B1C1F.toInt(), android.graphics.Shader.TileMode.CLAMP) }
             c.drawRect(0f, 0f, 600f, 384f, bg)
-            drawTvosGear(c, 300f, 192f, 128f)
+            drawSettingsGear(c, 300f, 192f, 128f)
         }
     }
     // Top Shelf: just the big gear, no plate behind it.
-    private val tvosSettingsShelf: android.graphics.Bitmap by lazy {
-        android.graphics.Bitmap.createBitmap(420, 420, android.graphics.Bitmap.Config.ARGB_8888).also { b -> drawTvosGear(android.graphics.Canvas(b), 210f, 210f, 200f) }
+    private val settingsGearShelf: android.graphics.Bitmap by lazy {
+        android.graphics.Bitmap.createBitmap(420, 420, android.graphics.Bitmap.Config.ARGB_8888).also { b -> drawSettingsGear(android.graphics.Canvas(b), 210f, 210f, 200f) }
     }
-    // Only the launcher own Settings tile gets the tvOS gear; the Android system Settings keeps its Android icon.
+    // Only the launcher own Settings tile gets the reference gear; the Android system Settings keeps its Android icon.
     private fun isSettingsApp(app: AppEntry) = app.kind == 1
 
     // Play Store is shown with an App Store style icon: a blue tile with a white "A".
@@ -2361,7 +2361,7 @@ class MainActivity : Activity() {
     }
     private val appStoreArtwork: android.graphics.Bitmap by lazy { drawAppStoreIcon(384, 384) }
     private val appStoreWide: android.graphics.Bitmap by lazy { drawAppStoreIcon(600, 384) }
-    // tvOS shows the icon artwork edge to edge. Android launcher icons usually carry a transparent
+    // The reference design shows the icon artwork edge to edge. Android launcher icons usually carry a transparent
     // margin, so shrinking them into a tile leaves a visible frame. This draws the icon large,
     // finds the box that holds its real pixels and, when that box is a solid square-ish tile
     // (YouTube, Prime, Files...), returns just that crop. Glyph-style icons (gear, Play Store,
@@ -2429,18 +2429,18 @@ class MainActivity : Activity() {
     private fun tile(app: AppEntry, w: Int, h: Int, rowIndex: Int): View {
         val radius = dp(18).toFloat()
         val pm = packageManager
-        // Checked against an actual tvOS 27 recording: every app - streaming services included -
+        // Checked against an actual reference recording: every app - streaming services included -
         // uses the SAME uniform squarish icon tile with its own real app icon, never a big 16:9
         // banner. The oversized banner crop was never correct here and is why the grid looked
-        // inconsistent; a tvOS "Top Shelf" preview is one shared strip, not per-icon artwork.
+        // inconsistent; a reference "Top Shelf" preview is one shared strip, not per-icon artwork.
         val icon = app.info?.loadIcon(pm)
         // Override YouTube's white Android adaptive-icon plate; keep other apps' own artwork intact.
         val isYouTube = app.pkg == "com.google.android.youtube.tv"
-        // Settings > Appearance > App icon style: glossy (tvOS launcher look: the real app icon on a glossy tile) or flat (old look).
+        // Settings > Appearance > App icon style: glossy (reference launcher look: the real app icon on a glossy tile) or flat (old look).
         val gloss = prefs.getBoolean("icon_gloss", true)
         val ytArt = isYouTube && !gloss
         val art = when {
-            isSettingsApp(app) -> tvosSettingsTile
+            isSettingsApp(app) -> settingsGearTile
             ytArt -> youtubeArtwork
             app.pkg == "com.android.vending" -> appStoreArtwork
             icon != null -> iconArt(icon)
@@ -2462,7 +2462,7 @@ class MainActivity : Activity() {
             )) else ColorDrawable(Color.TRANSPARENT)
         }
         if (art != null) {
-            // tvOS dock icons are wide cards. Android icons are square, so the square art is shown
+            // The reference design dock icons are wide cards. Android icons are square, so the square art is shown
             // at full tile height in the middle and the card is filled with the art own edge colour,
             // which makes it read as one wide icon.
             val img = ImageView(this).apply {
@@ -2484,7 +2484,7 @@ class MainActivity : Activity() {
         }
         val label = TextView(this).apply {
             text = app.label; setTextColor(Color.WHITE); textSize = 14f; gravity = Gravity.START; maxLines = 1
-            // Like tvOS: small plain text just under the tile; a soft shadow keeps it readable on bright wallpapers.
+            // Like reference design: small plain text just under the tile; a soft shadow keeps it readable on bright wallpapers.
             setShadowLayer(dp(5).toFloat(), 0f, dp(1).toFloat(), 0xE6000000.toInt())
             setPadding(dp(6), 0, dp(6), 0)
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -2505,7 +2505,7 @@ class MainActivity : Activity() {
         card.setLayerType(View.LAYER_TYPE_HARDWARE, null)
         card.setOnFocusChangeListener { v, has ->
             // Icons that are not full-bleed have no cropped art; show the plain icon on the shelf instead of nothing.
-            if (has) { Tick.play(this, 0); setGridMode(rowIndex >= 1, wrapper); showShelf(if (isSettingsApp(app)) tvosSettingsShelf else (art ?: shelfFallback(icon)), app.label, rowIndex, isYouTube, plain = art == null || isSettingsApp(app)) }
+            if (has) { Tick.play(this, 0); setGridMode(rowIndex >= 1, wrapper); showShelf(if (isSettingsApp(app)) settingsGearShelf else (art ?: shelfFallback(icon)), app.label, rowIndex, isYouTube, plain = art == null || isSettingsApp(app)) }
             label.animate().alpha(if (has && rowIndex >= 1) 1f else 0f).setDuration(150).start()
             val s = if (has) 1.12f else 1f
             v.animate().cancel()

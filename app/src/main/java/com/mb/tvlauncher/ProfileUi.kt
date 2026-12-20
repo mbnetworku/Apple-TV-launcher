@@ -95,7 +95,7 @@ object ProfileUi {
             val cell = android.widget.FrameLayout(a).apply {
                 isFocusable = true; isClickable = true; isFocusableInTouchMode = true
                 addView(AvatarView(a, shown), android.widget.FrameLayout.LayoutParams(dp(56), dp(56), android.view.Gravity.CENTER))
-                // Same focus look as the tvOS launcher's profile picture: a thin white ring around the circle (fades in over 150 ms).
+                // Same focus look as the reference launcher's profile picture: a thin white ring around the circle (fades in over 150 ms).
                 val bg = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(Color.TRANSPARENT); setStroke(dp(2), Color.TRANSPARENT) }
                 background = bg
                 setOnFocusChangeListener { v, has -> bg.setStroke(dp(2), if (has) Color.WHITE else Color.TRANSPARENT); v.animate().scaleX(if (has) 1.1f else 1f).scaleY(if (has) 1.1f else 1f).setDuration(150).start() }

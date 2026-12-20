@@ -36,8 +36,8 @@ Every release of Apple TV Home and AirPlay TV, newest first. Downloads are on th
 
 - **Control Center redesigned:** full-screen blur behind it, glass pill tiles with a white edge, solid white when selected. **Edit Tiles** (OK changes a tile's size, hold OK moves it, hold OK on *Done* resets). The Bluetooth tile lists your paired devices.
 - **Animations** (Settings → Animations): four moving wallpapers (also shown first on the Wallpaper page), animation speed, panel and pop-up animations on or off, **StandBy** clock screen with a StandBy button in Control Center and an optional Android screensaver.
-- **Glossy app icons** like the tvOS launcher (Settings → Appearance → App icon style). Choosing a picture wallpaper now turns the moving wallpaper off.
-- **Pop-ups match the tvOS launcher:** the press-and-hold app menu (Open, Move tile, Hide from Home, Uninstall) is 220 wide, glass, placed beside the tile; lists and message pop-ups use the same solid card, 42-high rows and a white selected pill, with the same opening animation.
+- **Glossy app icons** like the reference launcher (Settings → Appearance → App icon style). Choosing a picture wallpaper now turns the moving wallpaper off.
+- **Pop-ups match the reference launcher:** the press-and-hold app menu (Open, Move tile, Hide from Home, Uninstall) is 220 wide, glass, placed beside the tile; lists and message pop-ups use the same solid card, 42-high rows and a white selected pill, with the same opening animation.
 - **AirPlay screen simplified:** three big steps over a blurred copy of the home screen (also in AirPlay TV).
 - **YouTube from iPhone:** the TV shows up in the YouTube app's cast list and opens its own YouTube app with the video; the phone controls it. Also answers the iPhone's newer pairing steps and shows the AirPlay screen instead of black when a phone sends only sound.
 - **TV no longer disappears from the iPhone:** the receiver keeps the Wi-Fi chip awake, keeps the multicast permission, and announces again when the network comes back.
@@ -99,7 +99,7 @@ Every release of Apple TV Home and AirPlay TV, newest first. Downloads are on th
 <summary><b>1.4.1</b> — new icon and banner, Developer Mode app, smoother rows</summary>
 
 - **New launcher icon:** a TV with a house on its screen, on a midnight-to-violet gradient (adaptive and round-safe), and a new **TV banner** that shows the name *Apple TV Home*.
-- **Developer Mode app redesigned** (tvOS look: live three-step checklist, one big button, a tip when nothing happens) and now part of this repository.
+- **Developer Mode app redesigned** (reference look: live three-step checklist, one big button, a tip when nothing happens) and now part of this repository.
 - README: new section on enabling Developer options when pressing *Build* does nothing.
 - The in-app updater only takes files whose name starts with `AppleTVHome`, so other files can be attached to a release safely.
 - One smooth animation for row changes; Spotlight search has a see-through background.
@@ -119,10 +119,10 @@ Every release of Apple TV Home and AirPlay TV, newest first. Downloads are on th
 <summary>1.3.x</summary>
 
 - **1.3.17** Settings → Control Center redesigned: switches and a live preview.
-- **1.3.15** Spotlight search. **1.3.14** tvOS-style Settings rows.
+- **1.3.15** Spotlight search. **1.3.14** TV-style Settings rows.
 - **1.3.13** Layout scales from the real screen size (720p–4K). **1.3.12** The installer's *Open* button works. **1.3.11** Closes the "App isn't available" box.
 - **1.3.10** Customisable Control Center. **1.3.9** 12 new wallpapers and *Get new wallpapers*.
-- **1.3.0–1.3.7** Built-in AirPlay receiver, Software update, Power Off and Sleep Timer through the accessibility service, tvOS icons and Top Shelf, Android 12 setup guide, black-screen mirroring fix.
+- **1.3.0–1.3.7** Built-in AirPlay receiver, Software update, Power Off and Sleep Timer through the accessibility service, reference icons and Top Shelf, Android 12 setup guide, black-screen mirroring fix.
 </details>
 
 <details>

@@ -76,7 +76,7 @@ class StatusIcon(context: Context, private val kind: Int) : View(context) {
             GEAR -> {
                 val cx = w / 2f
                 val cy = h / 2f
-                // tvOS Settings gear: toothed ring with a round opening and three spokes meeting in a hub.
+                // The reference design Settings gear: toothed ring with a round opening and three spokes meeting in a hub.
                 val r = w * 0.48f
                 val gear = path
                 gear.reset()
@@ -104,7 +104,7 @@ class StatusIcon(context: Context, private val kind: Int) : View(context) {
                 c.drawCircle(cx, cy, r * 0.17f, fill)
             }
             CONTROL_CENTER -> {
-                // Two horizontal toggles, one above the other (landscape), like the tvOS Control Center icon.
+                // Two horizontal toggles, one above the other (landscape), like the reference Control Center icon.
                 val trackHeight = h * 0.24f
                 for (i in 0..1) {
                     val y = h * (0.32f + 0.36f * i)
