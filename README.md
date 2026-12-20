@@ -517,7 +517,7 @@ Pull requests are welcome. Please read [`CLAUDE.md`](CLAUDE.md), [CODE_OF_CONDUC
 <details>
 <summary>1.2.x and older</summary>
 
-Older APKs are kept in [`releases/`](releases) and on the [Releases](https://github.com/mbnetworku/Apple-TV-launcher/releases) page. Highlights: Input button and Source key (1.1), Storage and Network pages (1.2.0), tick sounds, time zone display (1.2.3), wallpaper settings (1.2.5).
+Older versions are on the [Releases](https://github.com/mbnetworku/Apple-TV-launcher/releases) page. Highlights: Input button and Source key (1.1), Storage and Network pages (1.2.0), tick sounds, time zone display (1.2.3), wallpaper settings (1.2.5).
 </details>
 
 ---

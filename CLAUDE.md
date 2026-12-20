@@ -47,7 +47,7 @@ Needs: JDK 17, Android SDK platform 34 + build-tools 34.0.0, platform-tools (`ad
 - Push to GitHub only when the owner asks.
 
 ## Build
-`gradle assembleDebug` with JDK 17, Gradle 8.7, Android SDK platform 34 and build-tools 34.0.0. APK output: `app/build/outputs/apk/debug/app-debug.apk`. Published APKs: `releases/AppleTVLauncher-<version>.apk`, and every GitHub release since 1.2.5 also carries `AppleTVHome.apk` so `releases/latest/download/AppleTVHome.apk` always gives the newest version (Android 5.0+). `releases/AppleTVHome-1.0.apk` is the old 1.0 that needs Android 8.0.
+`gradle assembleDebug` with JDK 17, Gradle 8.7, Android SDK platform 34 and build-tools 34.0.0. APK output: `app/build/outputs/apk/debug/app-debug.apk`. Published APKs are only on the GitHub Releases page (the old `releases/` folder was removed from the repository in 1.5.4; it stays in git history), and every GitHub release since 1.2.5 also carries `AppleTVHome.apk` so `releases/latest/download/AppleTVHome.apk` always gives the newest version (Android 5.0+). The old 1.0 (`AppleTVHome-1.0.apk`, needs Android 8.0) is on the v1.0 release.
 
 ## README and releases
 - The README offers only the latest download (`releases/latest/download/AppleTVHome.apk`); do not add per-version download links.

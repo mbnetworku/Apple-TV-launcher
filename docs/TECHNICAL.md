@@ -42,7 +42,6 @@ For developers and technical users. If you only want to use the launcher, the [R
 ├── DeveloperMode-TV/     Small separate app: turns on Developer options
 ├── third_party/          Native AirPlay sources: rpiplay (GPL-3.0), libplist (LGPL-2.1)
 ├── pictures/             Downloadable wallpapers + index.json (the launcher reads this path, do not rename)
-├── releases/             Old APKs (before 1.3); new releases are on GitHub Releases
 ├── tools/                Set-up script for a rooted box
 ├── docs/                 Guides, this file, audit, screenshots
 ├── .github/              Issue forms for bug reports and ideas
