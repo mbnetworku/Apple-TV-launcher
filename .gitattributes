@@ -1,0 +1,5 @@
+# Third-party code is not counted in the language statistics
+third_party/** linguist-vendored
+# Old APKs are binary
+releases/** binary linguist-generated
+*.apk binary
