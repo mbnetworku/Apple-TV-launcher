@@ -14,11 +14,12 @@ class PowerService : AccessibilityService() {
     }
     override fun onUnbind(intent: android.content.Intent?): Boolean { instance = null; return super.onUnbind(intent) }
     // Android shows "App isn't available" (SuspendedAppActivity) when something opens an app that was switched off on purpose,
-    // for example the operator watchdog at every start. Press Back once to close it. Only the window name is looked at.
+    // for example the operator watchdog at every start. Press Back once to close it (see isSuspendedAppMessage).
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val e = event ?: return
-        if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && e.className?.toString()?.endsWith("SuspendedAppActivity") == true) {
-            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ performGlobalAction(GLOBAL_ACTION_BACK) }, 700)
+        if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && isSuspendedAppMessage(e)) {
+            // The message can report itself more than once: keep one Back press waiting, so a second one never reaches the screen behind it.
+            handler.removeCallbacks(closeMessage); handler.postDelayed(closeMessage, 700)
         }
         // An update that the user started from the launcher is waiting for Android's own "Install" question (see expectInstall):
         // press Install for them. Only for a few minutes after they chose Update now, and only in the system package installer.
@@ -31,7 +32,22 @@ class PowerService : AccessibilityService() {
         }
     }
 
+    // Tells whether this event is Android's own "App isn't available" message. Android 12 reports that window as a plain
+    // android.app.Dialog of the package "android", not as SuspendedAppActivity, so the title is compared with Android's own
+    // text for it (which also works in every language). Other system messages are left alone.
+    private fun isSuspendedAppMessage(e: AccessibilityEvent): Boolean {
+        if (e.className?.toString()?.endsWith("SuspendedAppActivity") == true) return true
+        if (e.packageName?.toString() != "android") return false
+        val system = android.content.res.Resources.getSystem()
+        val id = system.getIdentifier("app_suspended_title", "string", "android")
+        if (id == 0) return false
+        val title = system.getString(id)
+        return e.text.any { it?.toString() == title }
+    }
+
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    // Presses Back once to close the "App isn't available" message.
+    private val closeMessage = Runnable { performGlobalAction(GLOBAL_ACTION_BACK) }
     private val tryStep = Runnable { step() }
     // Presses the "Install" (or, on newer Android, "Update") button of the system installer. It never presses
     // "Install anyway", "Open" or anything else, so Google Play Protect questions stay with the user.

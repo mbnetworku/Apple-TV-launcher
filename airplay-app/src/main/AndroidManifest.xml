@@ -15,6 +15,15 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Updating AirPlay TV from inside the app. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- "More apps": lets the user remove one of the other apps. Android asks first. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- Android 11 and newer: lets "More apps" see which of these are installed. -->
+    <queries>
+        <package android:name="com.younew.tv" />
+        <package android:name="com.mbclone.tvfilemanager" />
+        <package android:name="com.musicplayer.lite" />
+        <package android:name="com.mb.appletvlauncher" />
+    </queries>
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
@@ -54,6 +63,7 @@
                 android:value="AirPlay receiver: announces the TV on the network and waits for phones" />
         </service>
         <receiver android:name="com.mb.airplay.AirPlayInstallReceiver" android:exported="false" />
+        <receiver android:name="com.mb.airplay.MoreAppsReceiver" android:exported="false" />
         <receiver android:name="com.mb.airplaytv.BootReceiver" android:exported="true">
             <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
         </receiver>

@@ -166,6 +166,7 @@ class SettingsActivity : Activity() {
             "appearance" -> showAppearance(0)
             "animations" -> { direct = true; showAnimations(0) }
             "resolution" -> { direct = true; showResolution(0) }
+            "moreapps" -> { direct = true; openMoreApps() }
             else -> showMain(0)
         }
     }
@@ -214,6 +215,7 @@ class SettingsActivity : Activity() {
         // Numbers on the main list (free storage) and the Storage page must never be out of date.
         PowerService.lastResult?.let { LToast.show(this, it); PowerService.lastResult = null }
         if (page == "appsizes" && resumedBefore) showAppSizes(currentFocus?.let { focusIndexOf(it) }?.takeIf { it >= 0 } ?: 0)
+        if (page == "moreapps" && resumedBefore) showMoreApps(currentFocus?.let { focusIndexOf(it) }?.takeIf { it >= 0 } ?: 0)
         if (page == "main" && resumedBefore) showMain(currentFocus?.let { focusIndexOf(it) }?.takeIf { it >= 0 } ?: lastMainIndex)
         resumedBefore = true
         handler.removeCallbacks(storageLive)
@@ -280,10 +282,10 @@ class SettingsActivity : Activity() {
             val t = title.lowercase()
             val g = when {
                 t.contains("home screen") -> GlyphView.HOME
-                t.contains("icon size") -> GlyphView.GRID
+                t.contains("icon size") || t.contains("more apps") -> GlyphView.GRID
                 t.contains("favorite") -> GlyphView.STAR
                 t.contains("picture") || t.contains("wallpaper") || t.contains("change every") || t.contains("motion") -> GlyphView.IMAGE
-                t.contains("date") || t.contains("time") || t.contains("clock") -> GlyphView.CLOCK
+                (t.contains("date") && !t.contains("update")) || t.contains("time") || t.contains("clock") -> GlyphView.CLOCK
                 t.contains("storage") -> GlyphView.STORAGE
                 t.contains("speed") || t.contains("animation") -> GlyphView.BOLT
                 else -> -1
@@ -472,9 +474,13 @@ class SettingsActivity : Activity() {
         row("Storage and speed", onFocus = { setLeft("Storage and speed", storage) }, value = storage) { lastMainIndex = 11; showGeneral(0) }
         row("System", onFocus = { setLeft("System", "Display, apps, language, accessibility and more") }) { lastMainIndex = 12; showSystem(0) }
 
+        header("Apps")
+        val more = com.mb.airplay.MoreApps.summary(this)
+        row("More apps", onFocus = { setLeft("More apps", "Free apps by the same maker: " + com.mb.airplay.MoreApps.others(this).joinToString(", ") { it.name } + ". Download, open, update or uninstall them here.") }, value = more) { lastMainIndex = 13; openMoreApps() }
+
         header("About")
-        row("About this TV", onFocus = { setLeft("About this TV", "Launcher version, Android version, storage and how long the TV has been on", StatusIcon.GEAR) }, value = "Android " + android.os.Build.VERSION.RELEASE) { lastMainIndex = 13; showAbout(0) }
-        row("Software update", onFocus = { setLeft("Software update", "Version $ver \u00B7 automatic check " + if (autoOn) "on" else "off") }, value = if (UpdateChecker.pending(this) != null) "Update available" else "Version $ver", badge = UpdateChecker.pending(this) != null) { lastMainIndex = 14; showUpdate(0) }
+        row("About this TV", onFocus = { setLeft("About this TV", "Launcher version, Android version, storage and how long the TV has been on", StatusIcon.GEAR) }, value = "Android " + android.os.Build.VERSION.RELEASE) { lastMainIndex = 14; showAbout(0) }
+        row("Software update", onFocus = { setLeft("Software update", "Version $ver \u00B7 automatic check " + if (autoOn) "on" else "off") }, value = if (UpdateChecker.pending(this) != null) "Update available" else "Version $ver", badge = UpdateChecker.pending(this) != null) { lastMainIndex = 15; showUpdate(0) }
         focusAt(focusIndex)
     }
 
@@ -784,6 +790,33 @@ class SettingsActivity : Activity() {
                 focusAt(focusIndex)
             }
         }.start()
+    }
+
+    // Opens the More apps page and looks for newer versions in the background; the page is drawn again when one is found.
+    private fun openMoreApps() {
+        showMoreApps(0)
+        com.mb.airplay.MoreApps.refresh(this) { redrawMoreApps() }
+    }
+
+    // Draws the More apps page again and keeps the selected row, but only while that page is open.
+    private fun redrawMoreApps() {
+        if (!isFinishing && page == "moreapps") showMoreApps(currentFocus?.let { focusIndexOf(it) }?.takeIf { it >= 0 } ?: 0)
+    }
+
+    // More apps: the other free apps by the same maker, each with its picture and what can be done with it (download, update, open).
+    private fun showMoreApps(focusIndex: Int) {
+        startPage("moreapps")
+        com.mb.airplay.MoreApps.others(this).forEach { a ->
+            val icon = com.mb.airplay.MoreApps.icon(this, a)
+            val r = row(a.name, null, {
+                setLeftApp(a.name, a.about, icon)
+                iconBox.removeAllViews()   // the same picture with rounded corners
+                iconBox.addView(com.mb.airplay.MoreApps.picture(this, icon), FrameLayout.LayoutParams(dp(150), dp(150), Gravity.CENTER))
+            }, value = com.mb.airplay.MoreApps.stateText(this, a),
+                badge = com.mb.airplay.MoreApps.state(this, a) == com.mb.airplay.MoreApps.State.UPDATE) { com.mb.airplay.MoreApps.press(this, a) { redrawMoreApps() } }
+            (r as LinearLayout).addView(com.mb.airplay.MoreApps.picture(this, icon), 0, LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginEnd = dp(14) })
+        }
+        focusAt(focusIndex)
     }
 
     // Software update: check now, switch the automatic check on or off, and bring back a skipped version.
@@ -1535,6 +1568,10 @@ class SettingsActivity : Activity() {
                 val keep = list.indexOfChild(currentFocus).coerceAtLeast(0)
                 handler.postDelayed({ showBluetooth(keep) }, 400)
             }
+            // Only on the TV box model this was made for (see G10Remote).
+            if (G10Remote.isThisBox()) {
+                switchRow("Auto-connect G10 remote", "Connects the G10 remote by itself. Does nothing when a remote is already connected.", G10Remote.isOn(this), StatusIcon.BLUETOOTH) { G10Remote.setOn(this, it) }
+            }
             b.bondedDevices.orEmpty().forEach { d ->
                 row(d.name ?: d.address, "Paired", { setLeft(d.name ?: d.address, "Paired", StatusIcon.BLUETOOTH) }) {
                     com.mb.airplay.TvDialog(this, d.name ?: d.address)
@@ -1731,7 +1768,8 @@ class SettingsActivity : Activity() {
     private var storageTicks = 0
     private val storageLive = object : Runnable {
         override fun run() {
-            val idx0 = currentFocus?.let { list.indexOfChild(it) }?.takeIf { it >= 0 } ?: 0
+            // The row the cursor is on, without the group titles: counting them moved the cursor down at every redraw.
+            val idx0 = currentFocus?.let { focusIndexOf(it) }?.takeIf { it >= 0 } ?: 0
             if (page == "main" && dataSpace().free != lastFree) showMain(idx0)
             if (page == "about" && runningText() != aboutSig) showAbout(currentFocus?.let { focusIndexOf(it) }?.takeIf { it >= 0 } ?: 0)
             if (page == "network") {
@@ -1739,7 +1777,7 @@ class SettingsActivity : Activity() {
                 if (sig != lastNetSig) showNetwork(idx0)
             }
             if (page == "storage") {
-                val idx = currentFocus?.let { list.indexOfChild(it) }?.takeIf { it >= 0 } ?: 0
+                val idx = idx0
                 if (dataSpace().free != lastFree) showStorage(idx, measure = true)
                 else if (++storageTicks % 5 == 0) Thread { // walking every file is heavy: only every ~20 s unless free space changed
                     val b = runCatching { measureUserFiles() }.getOrNull()

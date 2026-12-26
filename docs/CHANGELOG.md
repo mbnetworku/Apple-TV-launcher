@@ -3,6 +3,15 @@
 Every release of Apple TV Home and AirPlay TV, newest first. Downloads are on the [Releases](https://github.com/mbnetworku/Apple-TV-launcher/releases) page. Version numbers are the same for the launcher (Modern and Legacy) and AirPlay TV.
 
 <details open>
+<summary><b>1.5.7</b> — more apps: download our other apps, or remove them</summary>
+
+- **More apps** (Settings → More apps): our other free apps, YouTV Plus, File Manager Plus, Music Player and AirPlay TV. Press one to download it. If you have it already, you can open, update or uninstall it there. Android always asks you first. AirPlay TV has the same list in its own settings.
+- **Settings:** the cursor stays on its row. It could jump down by itself when the free storage changed.
+- **Android 12:** the "App isn't available" message that some TV boxes show at start-up closes by itself again (with the Accessibility helper on).
+- **G10 Bluetooth remote:** connects by itself (Settings → Bluetooth). Only on the TV box model it was made for, and only when no other remote is connected.
+</details>
+
+<details>
 <summary><b>1.5.4</b> — profiles, Google account link, updates install by themselves</summary>
 
 - **Update notifications:** a bell appears at the top of the home screen (and a red dot on Settings → Software update) when a new version is waiting. It disappears when there is nothing new. Press OK on the bell to read the update and install it.

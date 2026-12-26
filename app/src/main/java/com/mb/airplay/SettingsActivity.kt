@@ -84,12 +84,14 @@ class SettingsActivity : Activity() {
         root.addView(body, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
         build()
+        if (!AirPlayUpdater.isLauncher(this)) MoreApps.refresh(this) { if (!isFinishing) { currentFocus?.let { focusIndex = rowIndexOf(it) }; build() } }   // keeps the selected row
     }
 
-    private fun setLeft(title: String, sub: String, glyph: Int) {
+    private fun setLeft(title: String, sub: String, glyph: Int, icon: android.graphics.drawable.Drawable? = null) {
         leftTitle.text = title; leftSub.text = sub
         iconBox.removeAllViews()
-        iconBox.addView(Glyph(this, glyph), FrameLayout.LayoutParams(dp(100), dp(100), Gravity.CENTER))
+        if (icon != null) iconBox.addView(MoreApps.picture(this, icon), FrameLayout.LayoutParams(dp(140), dp(140), Gravity.CENTER))
+        else iconBox.addView(Glyph(this, glyph), FrameLayout.LayoutParams(dp(100), dp(100), Gravity.CENTER))
     }
 
     // A small grey group title above a few rows (cannot be focused).
@@ -102,7 +104,7 @@ class SettingsActivity : Activity() {
     }
 
     /** One compact line: the name on the left, the value (or an on/off switch) on the right. The longer text shows at the left while the row is selected. */
-    private fun row(title: String, value: String?, desc: String, glyph: Int, switch: Boolean? = null, onClick: () -> Unit): View {
+    private fun row(title: String, value: String?, desc: String, glyph: Int, switch: Boolean? = null, icon: android.graphics.drawable.Drawable? = null, onClick: () -> Unit): View {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(18), dp(7), dp(14), dp(7))
@@ -110,6 +112,8 @@ class SettingsActivity : Activity() {
             isFocusable = true; isClickable = true; isFocusableInTouchMode = true
         }
         val t = TextView(this).apply { text = title; setTextColor(rowTitle); textSize = 17f; maxLines = 1; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
+        // The picture of an app in front of its name ("More apps").
+        if (icon != null) box.addView(MoreApps.picture(this, icon), LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginEnd = dp(14) })
         box.addView(t, LinearLayout.LayoutParams(0, -2, 1f))
         var v: TextView? = null
         var sw: SwitchView? = null
@@ -132,7 +136,7 @@ class SettingsActivity : Activity() {
             chevron?.setTextColor(if (has) 0xFF4A4F5A.toInt() else arrow)
             sw?.focused = has
             x.animate().scaleX(if (has) 1.03f else 1f).scaleY(if (has) 1.03f else 1f).translationZ(if (has) dp(10).toFloat() else 0f).setDuration(160).start()
-            if (has) setLeft(title, desc, glyph)
+            if (has) setLeft(title, desc, glyph, icon)
         }
         box.setOnClickListener { focusIndex = rowIndexOf(it); onClick() }
         list.addView(box, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4) })
@@ -217,6 +221,14 @@ class SettingsActivity : Activity() {
                 startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                     android.net.Uri.parse("package:" + packageName)))
             }.onFailure { com.mb.tvlauncher.LToast.show(this, "Open Settings > Apps > Special access > Display over other apps") }
+        }
+
+        // The other free apps by the same maker. Inside the launcher they have their own page in its Settings.
+        header("More apps")
+        if (AirPlayUpdater.isLauncher(this)) row("More apps", MoreApps.summary(this), "Free apps by the same maker. Press OK to see them.", Glyph.DEVICES) {
+            runCatching { startActivity(android.content.Intent().setClassName(packageName, "com.mb.tvlauncher.SettingsActivity").putExtra("page", "moreapps")) }
+        } else MoreApps.others(this).forEach { a ->
+            row(a.name, MoreApps.stateText(this, a), a.about, Glyph.TV, icon = MoreApps.icon(this, a)) { MoreApps.press(this, a) { if (!isFinishing) build() } }
         }
 
         header("Software update")

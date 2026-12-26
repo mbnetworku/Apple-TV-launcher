@@ -477,6 +477,7 @@ class MainActivity : Activity() {
         wallpaperView.warmUp()
         // The built-in AirPlay receiver runs for as long as the launcher is alive, so phones always see the TV.
         com.mb.airplay.AirPlayHost.ensureStarted(this)
+        G10Remote.start(this)   // connect the G10 remote by itself (one TV box model only)
         // Quiet update check (at most every 6 hours, only when switched on in Settings > Software update).
         handler.postDelayed({ if (!isFinishing) UpdateChecker.autoCheck(this) { refreshNotifications() } }, 4000)
         // Recreate the lightweight launcher screen when the Appearance page changed its saved palette.
@@ -503,6 +504,7 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
+        G10Remote.stopSearch()
         SystemBar.stop()
         handler.removeCallbacks(tick)
         super.onPause()

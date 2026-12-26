@@ -79,6 +79,7 @@ The only web addresses in the code:
 |---|---|
 | `https://api.github.com/repos/mbnetworku/Apple-TV-launcher/releases` (`/latest` and `?per_page=10`) | Update check. User agent `AppleTVHome-updater` or `AirPlayTV-updater`. No version, device or account is sent |
 | GitHub release asset URLs | Downloading the new APK |
+| `https://github.com/mbnetworku/<project>/releases/latest` (and `/download/<file>`) | "More apps": newest version of the other apps (read from the redirect) and their download |
 | `https://raw.githubusercontent.com/mbnetworku/Apple-TV-launcher/main/pictures/` | "Get new wallpapers" |
 | `https://www.youtube.com/results?search_query=` | `YouTubeBridge.findVideo`: when a phone sends only YouTube audio over AirPlay, the title and channel are searched so the TV can open the video. Off with *Settings → AirPlay → YouTube from iPhone* |
 | `https://www.youtube.com/watch` and `/tv` | Intents that open a video in the TV's own YouTube app (no request from this app) |
@@ -104,7 +105,7 @@ Full lists: [`app/src/main/AndroidManifest.xml`](../app/src/main/AndroidManifest
 | System settings | `WRITE_SETTINGS` (sound effects), optional `WRITE_SECURE_SETTINGS` (helper stays on, grant with `pm grant`) |
 | Helper | accessibility service `PowerService` (`canRetrieveWindowContent`, used only for a few seconds after `start(job)` or `expectInstall()`) |
 
-The AirPlay TV app declares only: `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE`, `SYSTEM_ALERT_WINDOW`, `WAKE_LOCK`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, `RECEIVE_BOOT_COMPLETED`, `POST_NOTIFICATIONS`, `REQUEST_INSTALL_PACKAGES`.
+The AirPlay TV app declares only: `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE`, `SYSTEM_ALERT_WINDOW`, `WAKE_LOCK`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, `RECEIVE_BOOT_COMPLETED`, `POST_NOTIFICATIONS`, `REQUEST_INSTALL_PACKAGES`, `REQUEST_DELETE_PACKAGES`.
 
 ## AirPlay stack
 

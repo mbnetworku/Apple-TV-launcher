@@ -228,6 +228,7 @@ A **separate small app** with the same AirPlay features and nothing else: **[Air
 | **Date and time** | 12 or 24 hours, time zone display, link to the TV's own date screen |
 | **Storage and speed** | Free space, every app with its size, memory boost |
 | **System** | **Screen resolution**, and shortcuts to the TV's Display, Apps, Language, Accessibility and About screens |
+| **More apps** | Our other free apps: download, open, update or uninstall them |
 | **About this TV** | Rename the TV, model, hardware, Android version, build, storage, RAM, uptime |
 | **Software update** | Check now, Production or Beta channel, automatic check. Shows **Update available** with a red dot when one is waiting |
 
@@ -275,6 +276,8 @@ Change it in **Settings → Software update → Update channel**. **New wallpape
 |---|---|---|---|
 | Checking for an update (about every 6 hours, or when you press *Check now*). Can be switched off | `api.github.com` (GitHub) | A plain request for the list of releases of this project, with the label `AppleTVHome-updater` (`AirPlayTV-updater` in the AirPlay TV app). **No version number, device name, profile or account** | The release list and notes |
 | Pressing *Update now* | `github.com` release download | A plain download request for the APK | The new app file |
+| Opening *Settings → More apps* (in the AirPlay TV app: opening its settings) | `github.com` | A plain request for the newest version number of each of our other apps that is installed on this TV | The version numbers |
+| Pressing *Download* or *Update* for one of our other apps | `github.com` release download | A plain download request for that app | The app file |
 | *Get new wallpapers* (only when you press it) | `raw.githubusercontent.com` (GitHub) | A request for the picture list and for each missing picture | The pictures |
 | A phone sends only sound from YouTube over AirPlay (the title lookup) | `www.youtube.com` | **Only the title and channel name of what the phone is playing**, as an ordinary YouTube search, so the TV can open the same video in its own YouTube app. Nothing else | The search page. Switch it off in *Settings → AirPlay → YouTube from iPhone*. Casting with YouTube's cast icon does not use this lookup |
 | AirPlay mirroring and casting | **Your own Wi-Fi or network only.** Never the internet | The picture and sound from your phone to the TV | None |
@@ -396,13 +399,12 @@ Pull requests are welcome. Please read [CONTRIBUTING.md](../.github/CONTRIBUTING
 The newest release is below. **[Every earlier release is in CHANGELOG.md](CHANGELOG.md).**
 
 <details open>
-<summary><b>1.5.4</b> — profiles, Google account link, updates install by themselves</summary>
+<summary><b>1.5.7</b> — more apps: download our other apps, or remove them</summary>
 
-- **Update notifications:** a bell appears at the top of the home screen (and a red dot on Settings → Software update) when a new version is waiting. It disappears when there is nothing new. Press OK on the bell to read the update and install it.
-- **Sound effects drop-down** (Settings → Sound): choose Launcher tick, TV system sound, or Off in one list. Launcher and Off also switch off Android's own click sounds; Android asks you once to allow "modify system settings" for that.
-- **Profiles** (Settings → Profiles, and a first-run set-up): each person gets their own home screen, app order, hidden apps, wallpaper and settings. Switch from the new **Profile** tile in the Control Center. The original set-up is profile 1 and nothing is lost.
-- **Google account per profile:** link a Google account that is already on the TV (Android's own account picker) or add one on the TV's own Google sign-in screen. The launcher never asks for or stores a Google password.
-- After **Update now**, the launcher's helper presses **Install** on Android's installer for you (only for a few minutes after you choose Update now, and never "Install anyway"). The helper must be switched on once in Accessibility settings. To keep it on after each update, run once: `adb shell pm grant com.mb.appletvlauncher android.permission.WRITE_SECURE_SETTINGS`.
+- **More apps** (Settings → More apps): our other free apps, YouTV Plus, File Manager Plus, Music Player and AirPlay TV. Press one to download it. If you have it already, you can open, update or uninstall it there. Android always asks you first. AirPlay TV has the same list in its own settings.
+- **Settings:** the cursor stays on its row. It could jump down by itself when the free storage changed.
+- **Android 12:** the "App isn't available" message that some TV boxes show at start-up closes by itself again (with the Accessibility helper on).
+- **G10 Bluetooth remote:** connects by itself (Settings → Bluetooth). Only on the TV box model it was made for, and only when no other remote is connected.
 </details>
 
 ---

@@ -15,9 +15,11 @@ android {
         // The 32-bit ARM TV box is the main target; arm64 is added so it also runs on newer boxes.
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
         externalNativeBuild { cmake { cppFlags += "-std=c++14"; arguments += "-DANDROID_STL=c++_shared" } }
-        versionCode = 185
-        versionName = "1.5.4"
+        versionCode = 188
+        versionName = "1.5.7"
     }
+    // Pictures for Settings > More apps, used by the launcher and by AirPlay TV.
+    sourceSets { getByName("main") { res.srcDir("src/main/res-apps") } }
     // Some Android 8 TV firmware returns empty Wi-Fi scans when an app targets SDK 23 or newer.
     flavorDimensions += "compatibility"
     productFlavors {

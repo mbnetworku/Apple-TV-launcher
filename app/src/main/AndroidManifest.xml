@@ -138,5 +138,7 @@
         </service>
         <receiver android:name=".SleepReceiver" android:exported="false" />
         <receiver android:name=".InstallResultReceiver" android:exported="false" />
+        <!-- Answer of Android's installer for an app from Settings > More apps. -->
+        <receiver android:name="com.mb.airplay.MoreAppsReceiver" android:exported="false" />
     </application>
 </manifest>
